@@ -13,9 +13,15 @@ Abstract base classes forming the CodeDOM type hierarchy.
 
 - [x] `CodeElement` — abstract base for all CodeDOM elements, parent/child protocol
 - [x] `CodeTerminal` — leaf node base (no children except via base)
-- [ ] `CodeTerminalWithKind` — terminal with enum kind discriminator
+- [x] `CodeTerminalWithKind` — terminal with enum kind discriminator
 - [x] `CodeBlock` — element with start/end blocks and InnerChildElements (includes BlockDeclaration, BlockEnd)
-- [ ] `ProprietableBlock` — block that can own properties and methods
+- [x] `ProprietableBlock` — block that can own properties and methods (includes ProprietableBlockDeclaration)
+- [x] `CodeProperty` — minimal stub (CodePropertyKind enum, type, serialization name)
+- [x] `CodeMethod` — minimal stub (CodeMethodKind enum, return_type, async/static/abstract)
+- [x] `CodeClass` — minimal stub extending ProprietableBlock
+- [x] `CodeDocumentation` — stub (DescriptionTemplate, TypeReferences)
+- [x] `CodeTypeBase` — stub base for type references
+- [x] `IDocumentedElement` / `IProprietableBlock` — interface modules
 
 **Mapped:**
 - `CodeDOM/CodeElement.cs::class::CodeElement`
@@ -241,7 +247,7 @@ These are not in upstream manifests but are required by the extensions and build
 
 | Feature | Status |
 |---|---|
-| 1. CodeDOM Foundation | in progress (3/5) |
+| 1. CodeDOM Foundation | completed |
 | 2. CodeDOM Enums | in progress (1/8) |
 | 3. CodeDOM Interfaces / Mixins | in progress (2/8) |
 | 4. CodeDOM Core Types | not started |
