@@ -40,7 +40,10 @@ module OpenapiCr
       def self.array?(schema : OpenAPI::OpenApiSchema?) : Bool
         return false if schema.nil?
         t = schema.type
-        (t == "array") && !schema.items.nil?
+        return false unless t == "array"
+        items = schema.items
+        return false unless items
+        enum?(items) || array?(items) || semantically_meaningful?(items)
       end
 
       def self.object?(schema : OpenAPI::OpenApiSchema?) : Bool
@@ -59,14 +62,17 @@ module OpenapiCr
 
       def self.has_any_property?(schema : OpenAPI::OpenApiSchema?) : Bool
         return false if schema.nil?
-        props = schema.properties
-        props && !props.empty?
+        if props = schema.properties
+          !props.empty?
+        else
+          false
+        end
       end
 
       def self.semantically_meaningful?(schema : OpenAPI::OpenApiSchema?) : Bool
         return false if schema.nil?
-        return false if schema.ref.nil?
-        true
+        return true if !schema.type.nil? || !schema.ref.nil? || has_any_property?(schema) || enum?(schema)
+        false
       end
 
       def self.format_to_type(format : String?) : String

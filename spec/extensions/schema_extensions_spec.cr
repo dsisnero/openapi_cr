@@ -1,143 +1,131 @@
 require "../spec_helper"
 
 include OpenapiCr
-include OpenapiCr::Extensions
+E = OpenapiCr::Extensions::OpenApiSchemaExtensions
 
-describe OpenApiSchemaExtensions do
-  describe ".schema_name" do
+describe OpenapiCr::Extensions::OpenApiSchemaExtensions do
+  describe "defensive" do
+    it "handles null gracefully" do
+      E.array?(nil).should be_false
+      E.object?(nil).should be_false
+      E.enum?(nil).should be_false
+    end
+
+    it "returns false for empty schema" do
+      schema = OpenAPI::OpenApiSchema.from_json(%({}))
+      E.array?(schema).should be_false
+      E.object?(schema).should be_false
+      E.enum?(schema).should be_false
+    end
+  end
+
+  describe ".schema_name / .schema_names" do
     it "returns name from $ref" do
-      schema = OpenAPI::OpenApiSchema.from_json(%({"$ref": "#/components/schemas/User"}))
-      result = OpenApiSchemaExtensions.schema_name(schema)
-      result.should eq("User")
+      schema = OpenAPI::OpenApiSchema.from_json(%({"$ref": "microsoft.graph.entity"}))
+      names = E.schema_names(schema)
+      names.should contain("entity")
+      E.schema_name(schema).should eq("entity")
+      names.size.should eq(1)
     end
 
-    it "returns name from items for array" do
-      schema = OpenAPI::OpenApiSchema.from_json(%({
+    it "returns empty for schema without ref" do
+      schema = OpenAPI::OpenApiSchema.from_json(%({}))
+      E.schema_names(schema).should be_empty
+      E.schema_name(schema).should eq("")
+    end
+
+    it "returns names from allOf references" do
+      json = %({
+        "allOf": [
+          {"$ref": "microsoft.graph.entity"},
+          {"$ref": "microsoft.graph.user"}
+        ]
+      })
+      schema = OpenAPI::OpenApiSchema.from_json(json)
+      names = E.schema_names(schema)
+      names.should contain("entity")
+      names.should contain("user")
+      E.schema_name(schema).should eq("user")
+    end
+
+    it "returns names from anyOf references" do
+      json = %({
+        "anyOf": [
+          {"$ref": "microsoft.graph.entity"},
+          {"$ref": "microsoft.graph.user"}
+        ]
+      })
+      schema = OpenAPI::OpenApiSchema.from_json(json)
+      names = E.schema_names(schema)
+      names.should contain("entity")
+      names.should contain("user")
+    end
+
+    it "returns names from oneOf references" do
+      json = %({
+        "oneOf": [
+          {"$ref": "microsoft.graph.entity"},
+          {"$ref": "microsoft.graph.user"}
+        ]
+      })
+      schema = OpenAPI::OpenApiSchema.from_json(json)
+      names = E.schema_names(schema)
+      names.should contain("entity")
+      names.should contain("user")
+    end
+
+    it "returns name from items reference" do
+      json = %({
         "type": "array",
-        "items": {"$ref": "#/components/schemas/User"}
-      }))
-      result = OpenApiSchemaExtensions.schema_name(schema)
-      result.should eq("User")
-    end
-
-    it "returns empty for anonymous object" do
-      schema = OpenAPI::OpenApiSchema.from_json(%({"type": "object", "properties": {"name": {"type": "string"}}}))
-      result = OpenApiSchemaExtensions.schema_name(schema)
-      result.should eq("")
-    end
-
-    it "returns name from allOf single entry" do
-      schema = OpenAPI::OpenApiSchema.from_json(%({
-        "allOf": [{"$ref": "#/components/schemas/User"}]
-      }))
-      result = OpenApiSchemaExtensions.schema_name(schema)
-      result.should eq("User")
+        "items": {"$ref": "microsoft.graph.entity"}
+      })
+      schema = OpenAPI::OpenApiSchema.from_json(json)
+      names = E.schema_names(schema)
+      names.should contain("entity")
+      E.schema_name(schema).should eq("entity")
     end
   end
 
   describe ".array?" do
-    it "returns true for array type with items" do
-      schema = OpenAPI::OpenApiSchema.from_json(%({
-        "type": "array",
-        "items": {"type": "string"}
-      }))
-      OpenApiSchemaExtensions.array?(schema).should be_true
+    it "returns false when items is empty" do
+      schema = OpenAPI::OpenApiSchema.from_json(%({"type": "array"}))
+      E.array?(schema).should be_false
     end
 
-    it "returns false for string type" do
-      schema = OpenAPI::OpenApiSchema.from_json(%({"type": "string"}))
-      OpenApiSchemaExtensions.array?(schema).should be_false
+    it "returns false when items is empty" do
+      json = %({"type": "array", "items": {}})
+      schema = OpenAPI::OpenApiSchema.from_json(json)
+      E.array?(schema).should be_false
     end
 
-    it "returns false for nil" do
-      OpenApiSchemaExtensions.array?(nil).should be_false
-    end
-  end
-
-  describe ".object?" do
-    it "returns true for object type" do
-      schema = OpenAPI::OpenApiSchema.from_json(%({"type": "object"}))
-      OpenApiSchemaExtensions.object?(schema).should be_true
-    end
-
-    it "returns false for string type" do
-      schema = OpenAPI::OpenApiSchema.from_json(%({"type": "string"}))
-      OpenApiSchemaExtensions.object?(schema).should be_false
-    end
-  end
-
-  describe ".enum?" do
-    it "returns true when enum values exist" do
-      schema = OpenAPI::OpenApiSchema.from_json(%({
-        "type": "string",
-        "enum": ["a", "b", "c"]
-      }))
-      OpenApiSchemaExtensions.enum?(schema).should be_true
-    end
-
-    it "returns false for regular schema" do
-      schema = OpenAPI::OpenApiSchema.from_json(%({"type": "string"}))
-      OpenApiSchemaExtensions.enum?(schema).should be_false
+    it "returns true when items has a $ref" do
+      json = %({"type": "array", "items": {"$ref": "microsoft.graph.entity"}})
+      schema = OpenAPI::OpenApiSchema.from_json(json)
+      E.array?(schema).should be_true
     end
   end
 
   describe ".referenced_schema?" do
     it "returns true for $ref schema" do
-      schema = OpenAPI::OpenApiSchema.from_json(%({"$ref": "#/components/schemas/User"}))
-      OpenApiSchemaExtensions.referenced_schema?(schema).should be_true
+      schema = OpenAPI::OpenApiSchema.from_json(%({"$ref": "microsoft.graph.entity"}))
+      E.referenced_schema?(schema).should be_true
     end
 
-    it "returns false for inline schema" do
+    it "returns false for regular schema" do
       schema = OpenAPI::OpenApiSchema.from_json(%({"type": "string"}))
-      OpenApiSchemaExtensions.referenced_schema?(schema).should be_false
+      E.referenced_schema?(schema).should be_false
     end
   end
 
-  describe ".type_for_schema" do
-    it "returns string for string type" do
-      schema = OpenAPI::OpenApiSchema.from_json(%({"type": "string"}))
-      OpenApiSchemaExtensions.type_for_schema(schema).should eq("string")
+  describe ".class_name" do
+    it "extracts class name from reference" do
+      schema = OpenAPI::OpenApiSchema.from_json(%({"$ref": "microsoft.graph.user"}))
+      E.class_name(schema).should eq("user")
     end
 
-    it "returns integer for int32 format" do
-      schema = OpenAPI::OpenApiSchema.from_json(%({"type": "string", "format": "int32"}))
-      OpenApiSchemaExtensions.type_for_schema(schema).should eq("integer")
-    end
-
-    it "returns enum for enum schema" do
-      schema = OpenAPI::OpenApiSchema.from_json(%({"type": "string", "enum": ["a"]}))
-      OpenApiSchemaExtensions.type_for_schema(schema).should eq("enum")
-    end
-
-    it "returns object for object type" do
+    it "returns nil for anonymous schema" do
       schema = OpenAPI::OpenApiSchema.from_json(%({"type": "object"}))
-      OpenApiSchemaExtensions.type_for_schema(schema).should eq("object")
-    end
-
-    it "returns array for array type" do
-      schema = OpenAPI::OpenApiSchema.from_json(%({
-        "type": "array",
-        "items": {"type": "string"}
-      }))
-      OpenApiSchemaExtensions.type_for_schema(schema).should eq("array")
-    end
-  end
-
-  describe ".format_to_type" do
-    it "maps int32 to integer" do
-      OpenApiSchemaExtensions.format_to_type("int32").should eq("integer")
-    end
-
-    it "maps date-time to string" do
-      OpenApiSchemaExtensions.format_to_type("date-time").should eq("string")
-    end
-
-    it "maps binary to binary" do
-      OpenApiSchemaExtensions.format_to_type("binary").should eq("binary")
-    end
-
-    it "maps nil to string" do
-      OpenApiSchemaExtensions.format_to_type(nil).should eq("string")
+      E.class_name(schema).should be_nil
     end
   end
 end

@@ -53,5 +53,61 @@ module OpenapiCr
         create_request_builder_class(ns, child, root_node)
       end
     end
+
+    def create_model_class(
+      ns : CodeDOM::CodeNamespace,
+      schema : OpenAPI::OpenApiSchema,
+      class_name : String,
+    ) : CodeDOM::CodeClass
+      klass = CodeDOM::CodeClass.new(name: class_name)
+      klass.kind = CodeDOM::CodeClassKind::Model
+
+      if props = schema.properties
+        props.each do |prop_name, prop_schema|
+          create_property_for_schema(klass, prop_name, prop_schema)
+        end
+      end
+
+      ns.add_class(klass)
+      klass
+    end
+
+    private def create_property_for_schema(
+      parent_class : CodeDOM::CodeClass,
+      property_name : String,
+      schema : OpenAPI::OpenApiSchema,
+    )
+      prop = CodeDOM::CodeProperty.new(name: property_name)
+      prop.kind = CodeDOM::CodePropertyKind::Custom
+      prop.type = resolve_type_for_schema(schema)
+      if desc = schema.description
+        prop.documentation.description_template = desc
+      end
+      parent_class.add_property(prop)
+      prop
+    end
+
+    private def resolve_type_for_schema(schema : OpenAPI::OpenApiSchema) : CodeDOM::CodeType?
+      if name = Extensions::OpenApiSchemaExtensions.class_name(schema)
+        ct = CodeDOM::CodeType.new(name: name)
+        ct.type_definition = find_type_definition(name)
+        ct
+      elsif Extensions::OpenApiSchemaExtensions.enum?(schema)
+        CodeDOM::CodeType.new(name: "string")
+      elsif Extensions::OpenApiSchemaExtensions.array?(schema)
+        ct = CodeDOM::CodeType.new(name: "array")
+        ct.collection_kind = CodeDOM::CodeTypeCollectionKind::Array
+        ct
+      elsif Extensions::OpenApiSchemaExtensions.object?(schema)
+        CodeDOM::CodeType.new(name: "object")
+      else
+        type_name = Extensions::OpenApiSchemaExtensions.type_for_schema(schema)
+        CodeDOM::CodeType.new(name: type_name)
+      end
+    end
+
+    private def find_type_definition(name : String) : CodeDOM::CodeElement?
+      nil
+    end
   end
 end
