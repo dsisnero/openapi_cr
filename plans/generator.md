@@ -548,90 +548,166 @@ def render_property(prop : CodeProperty, writer : LanguageWriter)
 
 ### Phase 1: Writer Infrastructure (3 files)
 
-| # | File | Description |
-|---|---|---|
-| 1 | `src/openapi_cr/codegen/language_writer.cr` | Indentation, text output, block start/close |
-| 2 | `src/openapi_cr/codegen/code_renderer.cr` | Traverses CodeDOM tree, dispatches to writers |
-| 3 | `src/openapi_cr/codegen/conventions.cr` | Type mappings: `integer`→`Int32`, `string`→`String` |
+| # | File | Description | Done |
+|---|---|---|---|
+| 1 | `src/openapi_cr/codegen/language_writer.cr` | Indentation, text output, block start/close | [ ] |
+| 2 | `src/openapi_cr/codegen/code_renderer.cr` | Traverses CodeDOM tree, dispatches to writers | [ ] |
+| 3 | `src/openapi_cr/codegen/conventions.cr` | Type mappings: `integer`→`Int32`, `string`→`String` | [ ] |
 
 ### Phase 2: Element Writers (5 files)
 
-| # | File | Description |
-|---|---|---|
-| 4 | `src/openapi_cr/codegen/writers/class_writer.cr` | Full class: declaration + properties + methods + end |
-| 5 | `src/openapi_cr/codegen/writers/method_writer.cr` | `def name(param : Type) : Channel(T)` |
-| 6 | `src/openapi_cr/codegen/writers/property_writer.cr` | `property name : Type` or navigation property |
-| 7 | `src/openapi_cr/codegen/writers/enum_writer.cr` | `enum Name` with options |
-| 8 | `src/openapi_cr/codegen/writers/constructor_writer.cr` | `def initialize(@ivar : Type)` |
+| # | File | Description | Done |
+|---|---|---|---|
+| 4 | `src/openapi_cr/codegen/writers/class_writer.cr` | Full class: declaration + properties + methods + end | [ ] |
+| 5 | `src/openapi_cr/codegen/writers/method_writer.cr` | `def name(param : Type) : Channel(T)` | [ ] |
+| 6 | `src/openapi_cr/codegen/writers/property_writer.cr` | `property name : Type` or navigation property | [ ] |
+| 7 | `src/openapi_cr/codegen/writers/enum_writer.cr` | `enum Name` with options | [ ] |
+| 8 | `src/openapi_cr/codegen/writers/constructor_writer.cr` | `def initialize(@ivar : Type)` | [ ] |
 
 ### Phase 3: ECR Templates (5 files)
 
-| # | File | Description |
-|---|---|---|
-| 9 | `src/openapi_cr/codegen/templates/model.ecr` | Model class with `Parsable`, `AdditionalDataHolder`, field deserializers |
-| 10 | `src/openapi_cr/codegen/templates/request_builder.ecr` | Request builder: url_template, indexer `[]`, request info methods |
-| 11 | `src/openapi_cr/codegen/templates/executor_method.ecr` | `get`/`post` — returns `Channel(T)`, calls `@request_adapter.send(...)` |
-| 12 | `src/openapi_cr/codegen/templates/enum.ecr` | Crystal enum definition |
-| 13 | `src/openapi_cr/codegen/templates/api_client.ecr` | Root client: wires all top-level request builders |
+| # | File | Description | Done |
+|---|---|---|---|
+| 9 | `src/openapi_cr/codegen/templates/model.ecr` | Model class with `Parsable`, `AdditionalDataHolder`, field deserializers | [ ] |
+| 10 | `src/openapi_cr/codegen/templates/request_builder.ecr` | Request builder: url_template, indexer `[]`, request info methods | [ ] |
+| 11 | `src/openapi_cr/codegen/templates/executor_method.ecr` | `get`/`post` — returns `Channel(T)`, calls `@request_adapter.send(...)` | [ ] |
+| 12 | `src/openapi_cr/codegen/templates/enum.ecr` | Crystal enum definition | [ ] |
+| 13 | `src/openapi_cr/codegen/templates/api_client.ecr` | Root client: wires all top-level request builders | [ ] |
 
-### Phase 4: Runtime Types — Abstractions (7 files)
+### Phase 4: Runtime Types — Abstractions (9 files)
 
-| # | File | Description |
-|---|---|---|
-| 14 | `src/openapi_cr/http/request_adapter.cr` | `RequestAdapter` protocol — `send`, `send_collection`, etc. |
-| 15 | `src/openapi_cr/http/request_info.cr` | `RequestInfo` struct, `RequestOption`, `RequestConfiguration` |
-| 16 | `src/openapi_cr/http/auth_provider.cr` | `AuthenticationProvider`, `AnonymousAuthProvider`, `ApiKeyAuthProvider` |
-| 17 | `src/openapi_cr/http/serialization.cr` | `SerializationWriter`, `ParseNode`, factories |
-| 18 | `src/openapi_cr/http/parsable.cr` | `Parsable`, `AdditionalDataHolder` |
-| 19 | `src/openapi_cr/http/backing_store.cr` | `BackingStore` protocol |
-| 20 | `src/openapi_cr/http/middleware.cr` | `RequestMiddleware`, `RetryHandler`, `AuthMiddleware`, `TelemetryMiddleware` |
-| 21 | `src/openapi_cr/http/stdlib_adapter.cr` | `StdlibRequestAdapter` — `HTTP::Client` + `spawn` + error mapping |
-| 22 | `src/openapi_cr/http/paging.cr` | `PageLinkInfo`, `PagingService` |
+| # | File | Description | Done |
+|---|---|---|---|
+| 14 | `src/openapi_cr/http/request_adapter.cr` | `RequestAdapter` protocol — `send`, `send_collection`, etc. | [ ] |
+| 15 | `src/openapi_cr/http/request_info.cr` | `RequestInfo` struct, `RequestOption`, `RequestConfiguration` | [ ] |
+| 16 | `src/openapi_cr/http/auth_provider.cr` | `AuthenticationProvider`, `AnonymousAuthProvider`, `ApiKeyAuthProvider` | [ ] |
+| 17 | `src/openapi_cr/http/serialization.cr` | `SerializationWriter`, `ParseNode`, factories | [ ] |
+| 18 | `src/openapi_cr/http/parsable.cr` | `Parsable`, `AdditionalDataHolder` | [ ] |
+| 19 | `src/openapi_cr/http/backing_store.cr` | `BackingStore` protocol | [ ] |
+| 20 | `src/openapi_cr/http/middleware.cr` | `RequestMiddleware`, `RetryHandler`, `AuthMiddleware`, `TelemetryMiddleware` | [ ] |
+| 21 | `src/openapi_cr/http/stdlib_adapter.cr` | `StdlibRequestAdapter` — `HTTP::Client` + `spawn` + error mapping | [ ] |
+| 22 | `src/openapi_cr/http/paging.cr` | `PageLinkInfo`, `PagingService` | [ ] |
 
 ### Phase 5: Integration (1 file)
 
-| # | File | Description |
-|---|---|---|
-| 23 | `spec/codegen/integration_spec.cr` | End-to-end: builder → writer → `crystal build --no-codegen` on output |
+| # | File | Description | Done |
+|---|---|---|---|
+| 23 | `spec/codegen/integration_spec.cr` | End-to-end: builder → writer → `crystal build --no-codegen` on output | [ ] |
 
 ## Implementation Order
 
 Each phase follows red-green TDD: write spec → RED → implement → GREEN → refactor → commit.
 
 ### Milestone 1: Writer Infrastructure
-- [ ] `LanguageWriter` with indentation, block management
-- [ ] `CrystalConventions` type mapping
-- [ ] Spec: write an empty class to string buffer, verify output
+- [ ] `src/openapi_cr/codegen/language_writer.cr` — indentation, block start/close
+  - [ ] `LanguageWriter` class with `indent_level`, `output : IO`
+  - [ ] `def line(text : String)` with indent prefix
+  - [ ] `def start_block(opener : String = "")` — writes opener, increments indent
+  - [ ] `def close_block(closer : String = "end")` — decrements indent, writes closer
+- [ ] `src/openapi_cr/codegen/conventions.cr` — type mappings
+  - [ ] `CrystalConventions` module with `type_for(code_type) : String`
+  - [ ] Map: string→String, integer→Int32, int64→Int64, number→Float64, boolean→Bool, binary→Bytes, date-time→Time, void→Nil
+- [ ] `src/openapi_cr/codegen/code_renderer.cr` — tree traversal skeleton
+  - [ ] `CodeRenderer` class with `render_namespace(ns, root_path)`
+  - [ ] `PathSegmenter` reuse from existing `src/openapi_cr/path_segmenters/`
+- [ ] `spec/codegen/language_writer_spec.cr` — RED → GREEN
+  - [ ] Empty class writes correctly
+  - [ ] Indentation is correct after start_block/close_block calls
 
 ### Milestone 2: Property + Method + Constructor Writers
-- [ ] `PropertyWriter` — `property name : Type`, `getter name : Type?`
-- [ ] `MethodWriter` — `def get(...) : Channel(User)` signatures
-- [ ] `ConstructorWriter` — `def initialize(@ivar : Type)` ivar capture pattern
-- [ ] Spec: write class with properties, methods, and constructor to string buffer
+- [ ] `src/openapi_cr/codegen/writers/property_writer.cr` — property declarations
+  - [ ] `PropertyWriter.write(language_writer, code_property)` method
+  - [ ] `property name : Type` for regular properties
+  - [ ] `getter name : Type?` for optional properties
+  - [ ] `property name : RequestBuilder` for navigational properties
+- [ ] `src/openapi_cr/codegen/writers/method_writer.cr` — method signatures
+  - [ ] `MethodWriter.write(language_writer, code_method)` method
+  - [ ] `def name(param : Type) : Channel(T)` return type
+  - [ ] Multi-parameter signatures
+  - [ ] Access modifier prefix (private def)
+- [ ] `src/openapi_cr/codegen/writers/constructor_writer.cr` — initialize methods
+  - [ ] `ConstructorWriter.write(language_writer, constructor_params)`
+  - [ ] `def initialize(@param : Type)` ivar capture
+  - [ ] Multi-param constructors with default values
+- [ ] `spec/codegen/writer_spec.cr` — RED → GREEN
+  - [ ] Property with type annotation writes correctly
+  - [ ] Method with Channel(T) return writes correctly
+  - [ ] Constructor with ivar capture writes correctly
 
 ### Milestone 3: Class + Enum Writers + Runtime Abstractions
-- [ ] `ClassWriter` — declaration, includes/inheritance, composite from sub-writers
-- [ ] `EnumWriter` — `enum Name` with options
-- [ ] `CodeRenderer` — namespace traversal, per-element file output
-- [ ] `RequestInfo`, `RequestAdapter`, `AuthenticationProvider` (protocols)
-- [ ] `SerializationWriter`, `ParseNode`, `Parsable` (protocols)
-- [ ] `ErrorMappings`, `AdditionalDataHolder`
-- [ ] Model class template (`Parsable`, `AdditionalDataHolder`, field deserializers, serialize)
-- [ ] Spec: render model class + enum to string, verify Crystal compiles
+- [ ] `src/openapi_cr/codegen/writers/class_writer.cr` — full class
+  - [ ] Class declaration with optional superclass
+  - [ ] `include` statements (Parsable, AdditionalDataHolder)
+  - [ ] Composite: delegates to PropertyWriter + MethodWriter + ConstructorWriter
+  - [ ] `end` block close
+- [ ] `src/openapi_cr/codegen/writers/enum_writer.cr` — enum definition
+  - [ ] `enum Name` header
+  - [ ] Option values indented
+  - [ ] `end` block close
+- [ ] Runtime abstractions (Phase 4 files, all protocol modules):
+  - [ ] `RequestInfo` struct with all fields
+  - [ ] `RequestAdapter` module with abstract `send`, `send_collection`, `send_no_content`, `send_primitive`, `send_stream`
+  - [ ] `AuthenticationProvider` module
+  - [ ] `SerializationWriter` module (13 write_* methods)
+  - [ ] `ParseNode` module (14 get_* methods)
+  - [ ] `Parsable` module (`get_field_deserializers`, `serialize`)
+  - [ ] `AdditionalDataHolder` module
+  - [ ] `ErrorMappings` alias
+  - [ ] `RequestConfiguration` struct
+  - [ ] `AnonymousAuthenticationProvider`, `ApiKeyAuthenticationProvider`
+- [ ] `src/openapi_cr/codegen/templates/model.ecr` — model class template
+  - [ ] ECR template: class declaration, includes, properties, field_deserializers, serialize
+  - [ ] Rendered output must compile with `crystal build --no-codegen`
+- [ ] `spec/codegen/class_enum_spec.cr` — RED → GREEN
+  - [ ] Model class with Parsable renders correctly
+  - [ ] Enum with 3 options renders correctly
+  - [ ] Rendered Crystal code compiles
 
 ### Milestone 4: Request Builder + Non-blocking HTTP + Middleware
-- [ ] Request builder template: navigational properties, indexer `[]`
-- [ ] Executor method template: returns `Channel(T)`, calls `@request_adapter.send(...)` with error_mappings
-- [ ] `StdlibRequestAdapter` — `HTTP::Client` + `spawn` + error mapping resolution
-- [ ] `RequestMiddleware`, `RetryHandler`, `AuthMiddleware`, `TelemetryMiddleware`
-- [ ] `BackingStore`, `PagingService`
-- [ ] Spec: render request builder to string, verify pattern matches
+- [ ] `src/openapi_cr/codegen/templates/request_builder.ecr` — request builder template
+  - [ ] Constructor with `@request_adapter : RequestAdapter`, `@path_parameters`
+  - [ ] `def [](param : String) : ChildBuilder` indexer
+  - [ ] Navigation properties (getters returning sub-builders)
+  - [ ] Private `to_*_request_information` methods
+  - [ ] Private `error_mappings` method
+- [ ] `src/openapi_cr/codegen/templates/executor_method.ecr` — operation methods
+  - [ ] `def get(config)` with `Channel(T)` return
+  - [ ] `def post(body, config)` with `Channel(T)` return
+  - [ ] Calls `@request_adapter.send(request_info, T, error_mappings)`
+- [ ] `src/openapi_cr/codegen/templates/api_client.ecr` — root client
+  - [ ] Constructor taking `@request_adapter`
+  - [ ] Instantiates all top-level request builders
+- [ ] Runtime middleware + adapter:
+  - [ ] `RequestMiddleware` module with `next_adapter`
+  - [ ] `RetryHandler` — exponential backoff
+  - [ ] `AuthenticationMiddleware` — injects auth headers
+  - [ ] `TelemetryMiddleware` — OpenTelemetry spans (stub)
+  - [ ] `StdlibRequestAdapter` — full `HTTP::Client` + `spawn` + error resolution
+  - [ ] `BackingStore` module
+  - [ ] `PagingService` module, `PageLinkInfo` struct
+- [ ] `spec/codegen/request_builder_spec.cr` — RED → GREEN
+  - [ ] Request builder with indexer renders correctly
+  - [ ] Get method with Channel(User) return renders correctly
+  - [ ] API client wires all builders
+  - [ ] Rendered output compiles with `crystal build --no-codegen`
 
 ### Milestone 5: End-to-End Integration
-- [ ] API client template — root class wiring
-- [ ] `CodeRenderer` full pipeline: namespace → file per class → filesystem
-- [ ] Integration spec: parse OpenAPI → build CodeDOM → render files → `crystal build --no-codegen` passes
-- [ ] Integration spec: runtime unit test with mock `RequestAdapter` sends/receives via `Channel`+`Fiber.yield`+`select`
+- [ ] `CodeRenderer` full pipeline
+  - [ ] `render_namespace(ns, root_path)` — iterates classes/enums/etc.
+  - [ ] `render_class(klass, writer)` — orchestrates sub-writers
+  - [ ] `render_to_files(ns, output_dir)` — writes each class to a `.cr` file
+  - [ ] Handles nested namespaces (creates subdirectories)
+- [ ] `spec/codegen/integration_spec.cr` — full pipeline test
+  - [ ] Parse minimal OpenAPI JSON (paths + components/schemas)
+  - [ ] Build CodeDOM via `KiotaBuilder.create_source_model`
+  - [ ] Render to temp directory via `CodeRenderer.render_to_files`
+  - [ ] Verify `crystal build --no-codegen ./tmp/api_client.cr` passes
+  - [ ] Verify output contains expected patterns: `Channel(T)`, `@request_adapter.send`, `RequestAdapter`
+- [ ] Runtime integration test:
+  - [ ] Mock `RequestAdapter` that sends via `Channel`
+  - [ ] Call generated `get` method on request builder
+  - [ ] Verify request info matches API description
+  - [ ] Verify response flows through `Channel.receive`
 
 ## Concurrency Model Summary
 
@@ -645,38 +721,46 @@ Each phase follows red-green TDD: write spec → RED → implement → GREEN →
 | Method name | `send` (async underneath) |
 | Error propagation | Channel closed on error or sent error type via `error_mappings` |
 
-## Abstractions Summary (vs Kiota)
+## Abstractions Checklist (vs Kiota)
 
-| Kiota (Go) | Crystal | Source of Truth |
-|---|---|---|
-| `RequestAdapter` interface (18 methods) | `RequestAdapter` module (7 methods) | `microsoft/kiota-abstractions-go` |
-| `AuthenticationProvider` interface (1 method) | `AuthenticationProvider` module (1 method) | same |
-| `SerializationWriter` interface (13 methods) | `SerializationWriter` module (13 methods) | same |
-| `ParseNode` interface (14 methods) | `ParseNode` module (14 methods) | same |
-| `Parsable` interface (2 methods) | `Parsable` module (2 methods) | same |
-| `RequestInformation` struct | `RequestInfo` struct | same |
-| `ErrorMappings` type alias | `ErrorMappings` alias | same |
-| `RequestConfiguration` (query params + headers) | `RequestConfiguration` struct | same |
-| `BackingStore` interface (8 methods) | `BackingStore` module (7 methods) | same |
-| `AdditionalDataHolder` interface | `AdditionalDataHolder` module | same |
-| `PagingService` class | `PagingService` module | same |
-| `RequestOption` struct | `RequestOption` struct | same |
-| Middleware (implicit via HTTP client) | `RequestMiddleware` + composable middleware | Crystal-native |
+| # | Kiota (Go) | Crystal | Source of Truth | Done |
+|---|---|---|---|---|
+| 1 | `RequestAdapter` interface (18 methods) | `RequestAdapter` module (7 methods) | `microsoft/kiota-abstractions-go` | [ ] |
+| 2 | `AuthenticationProvider` interface (1 method) | `AuthenticationProvider` module (1 method) | same | [ ] |
+| 3 | `SerializationWriter` interface (13 methods) | `SerializationWriter` module (13 methods) | same | [ ] |
+| 4 | `ParseNode` interface (14 methods) | `ParseNode` module (14 methods) | same | [ ] |
+| 5 | `Parsable` interface (2 methods) | `Parsable` module (2 methods) | same | [ ] |
+| 6 | `RequestInformation` struct | `RequestInfo` struct | same | [ ] |
+| 7 | `ErrorMappings` type alias | `ErrorMappings` alias | same | [ ] |
+| 8 | `RequestConfiguration` (query params + headers) | `RequestConfiguration` struct | same | [ ] |
+| 9 | `BackingStore` interface (8 methods) | `BackingStore` module (7 methods) | same | [ ] |
+| 10 | `AdditionalDataHolder` interface | `AdditionalDataHolder` module | same | [ ] |
+| 11 | `PagingService` class | `PagingService` module | same | [ ] |
+| 12 | `RequestOption` struct | `RequestOption` struct | same | [ ] |
+| 13 | Middleware (implicit via HTTP client) | `RequestMiddleware` + composable middleware | Crystal-native | [ ] |
+| 14 | `TelemetryMiddleware` (OpenTelemetry) | `TelemetryMiddleware` | Crystal-native | [ ] |
 
 ## Test Strategy
 
 ### Unit Tests (per writer)
+- [ ] `spec/codegen/language_writer_spec.cr` — indentation + block management
+- [ ] `spec/codegen/writer_spec.cr` — property, method, constructor writers
+- [ ] `spec/codegen/class_enum_spec.cr` — class + enum writers
+- [ ] `spec/codegen/request_builder_spec.cr` — request builder + API client templates
 - Input: constructed CodeDOM element
 - Output: Crystal source string
 - Verify: exact pattern matching for key constructs
 
 ### Integration Tests
+- [ ] `spec/codegen/integration_spec.cr` — full pipeline
 - Input: minimal OpenAPI JSON
 - Pipeline: parse → build CodeDOM → render to files
 - Verify: `crystal build --no-codegen` on output directory passes (validates Crystal syntax)
 - Verify: output files contain expected request builder patterns (`Channel(T)` return, `@request_adapter.send(...)`, indexer `[]`)
 
 ### Runtime Tests
+- [ ] `spec/http/stdlib_adapter_spec.cr` — `StdlibRequestAdapter` with mock server
+- [ ] `spec/http/middleware_spec.cr` — middleware pipeline
 - Construct a mock `RequestAdapter` that responds via `Channel`
 - Call generated controller methods (`get`, `post`)
 - Verify: HTTP request info matches API description
@@ -700,12 +784,22 @@ Each phase follows red-green TDD: write spec → RED → implement → GREEN →
 
 ## Status
 
-| Milestone | Status |
-|---|---|
-| 1. Writer Infrastructure | not started |
-| 2. Property + Method Writers | not started |
-| 3. Class + Enum Writers + Runtime Types | not started |
-| 4. Request Builder + Non-blocking HTTP + Middleware | not started |
-| 5. End-to-End Integration | not started |
+| Milestone | Files | Status | Progress |
+|---|---|---|---|
+| 1. Writer Infrastructure | 3 source + 1 spec | not started | [ ] [ ] [ ] [ ] |
+| 2. Property + Method Writers | 3 source + 1 spec | not started | [ ] [ ] [ ] [ ] |
+| 3. Class + Enum Writers + Runtime Types | 10 source + 1 spec | not started | [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] |
+| 4. Request Builder + Middleware | 6 source + 1 spec | not started | [ ] [ ] [ ] [ ] [ ] [ ] [ ] |
+| 5. End-to-End Integration | 1 spec | not started | [ ] |
+
+**Overall**: 0/23 files created, 0/5 milestones complete
+
+| Category | Count | Done |
+|---|---|---|
+| Source files (codegen) | 8 | 0 |
+| Source files (runtime) | 9 | 0 |
+| ECR templates | 5 | 0 |
+| Spec files | 5 | 0 |
+| **Total** | **27** | **0** |
 
 Last updated: 2026-06-12
