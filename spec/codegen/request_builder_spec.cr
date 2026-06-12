@@ -51,7 +51,7 @@ describe "Request Builder Class rendering" do
     output.should contain("@request_adapter")
   end
 
-  it "renders a model class with JSON::Serializable include" do
+  it "renders a model class with full Parsable support" do
     klass = CodeDOM::CodeClass.new(name: "User")
     klass.kind = CodeDOM::CodeClassKind::Model
 
@@ -66,10 +66,12 @@ describe "Request Builder Class rendering" do
     output = render_class(klass)
 
     output.should contain("class User")
-    output.should contain("include JSON::Serializable")
+    output.should contain("include Parsable")
+    output.should contain("include AdditionalDataHolder")
     output.should contain("property id : String")
     output.should contain("property name : String")
-    output.should contain("def initialize(@request_adapter : RequestAdapter)")
+    output.should contain("def get_field_deserializers")
+    output.should contain("def serialize")
     output.should contain("end")
   end
 

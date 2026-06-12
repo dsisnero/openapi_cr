@@ -16,10 +16,21 @@ module OpenapiCr
 
         File.open(path, "w") do |file|
           writer = LanguageWriter.new(file)
+          write_preamble(writer, ns)
           write_element(element, writer)
         end
 
         path
+      end
+
+      private def write_preamble(writer : LanguageWriter, ns : CodeDOM::CodeNamespace) : Nil
+        depth = ns.name.split('.').count { |seg| !seg.empty? } + 2
+        prefix = "../" * depth
+        writer.line("require \"#{prefix}http/abstractions\"")
+        writer.line("require \"#{prefix}http/auth_provider\"")
+        writer.blank_line
+        writer.line("include OpenapiCr::Http")
+        writer.blank_line
       end
 
       def render_namespace(ns : CodeDOM::CodeNamespace) : Array(String)
