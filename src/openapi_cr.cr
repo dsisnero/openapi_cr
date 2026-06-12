@@ -56,6 +56,7 @@ require "./openapi_cr/codegen/code_renderer"
 require "./openapi_cr/codegen/writers/property_writer"
 require "./openapi_cr/codegen/writers/method_writer"
 require "./openapi_cr/codegen/writers/constructor_writer"
+require "./openapi_cr/codegen/writers/class_writer"
 
 require "./openapi_cr/http/abstractions"
 require "./openapi_cr/http/auth_provider"
