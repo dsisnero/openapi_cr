@@ -36,6 +36,9 @@ require "./openapi_cr/code_dom/i_type_definition"
 require "./openapi_cr/code_dom/namespace_differential_tracker"
 require "./openapi_cr/code_dom/code_composed_type"
 
+require "./openapi_cr/openapi/enums"
+require "./openapi_cr/openapi/model"
+
 module OpenapiCr
   VERSION = "0.1.0"
 end
