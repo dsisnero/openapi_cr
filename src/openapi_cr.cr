@@ -53,6 +53,9 @@ require "./openapi_cr/path_segmenters/common_path_segmenter"
 require "./openapi_cr/codegen/language_writer"
 require "./openapi_cr/codegen/conventions"
 require "./openapi_cr/codegen/code_renderer"
+require "./openapi_cr/codegen/writers/property_writer"
+require "./openapi_cr/codegen/writers/method_writer"
+require "./openapi_cr/codegen/writers/constructor_writer"
 
 module OpenapiCr
   VERSION = "0.1.0"

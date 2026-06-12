@@ -1,7 +1,14 @@
 module OpenapiCr
   module Codegen
     class CodeRenderer
+      @property_writer : PropertyWriter
+      @method_writer : MethodWriter
+      @constructor_writer : ConstructorWriter
+
       def initialize(@root_path : String)
+        @property_writer = PropertyWriter.new
+        @method_writer = MethodWriter.new
+        @constructor_writer = ConstructorWriter.new
       end
 
       def render_to_file(
@@ -25,14 +32,19 @@ module OpenapiCr
           write_class(element, writer)
         when CodeDOM::CodeEnum
           write_enum(element, writer)
+        when CodeDOM::CodeProperty
+          @property_writer.write(writer, element)
+        when CodeDOM::CodeMethod
+          @method_writer.write(writer, element)
         else
           writer.line("# (unhandled code element: #{element.class})")
         end
       end
 
       private def write_class(klass : CodeDOM::CodeClass, writer : LanguageWriter) : Nil
-        writer.line("class #{klass.name}")
-        writer.line("end")
+        writer.start_block("class #{klass.name}")
+        @constructor_writer.write(writer, klass)
+        writer.close_block
       end
 
       private def write_enum(enum_def : CodeDOM::CodeEnum, writer : LanguageWriter) : Nil
