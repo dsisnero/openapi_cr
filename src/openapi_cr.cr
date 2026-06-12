@@ -29,6 +29,11 @@ require "./openapi_cr/code_dom/code_indexer"
 require "./openapi_cr/code_dom/code_file"
 require "./openapi_cr/code_dom/deprecation_information"
 require "./openapi_cr/code_dom/discriminator_information"
+require "./openapi_cr/code_dom/i_deprecable_element"
+require "./openapi_cr/code_dom/i_accessible_element"
+require "./openapi_cr/code_dom/i_alternative_name"
+require "./openapi_cr/code_dom/i_type_definition"
+require "./openapi_cr/code_dom/namespace_differential_tracker"
 require "./openapi_cr/code_dom/code_composed_type"
 
 module OpenapiCr
