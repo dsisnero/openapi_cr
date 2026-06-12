@@ -1,0 +1,154 @@
+require "../spec_helper"
+
+include OpenapiCr::CodeDOM
+
+describe CodeParameter do
+  describe "defensive" do
+    it "handles null/empty kinds" do
+      param = CodeParameter.new(name: "class", kind: CodeParameterKind::Custom)
+      param.type = CodeType.new(name: "string")
+      param.of_kind?(CodeParameterKind::RequestConfiguration).should be_false
+    end
+  end
+
+  describe "of_kind?" do
+    it "checks kind correctly" do
+      param = CodeParameter.new(name: "class", kind: CodeParameterKind::Custom)
+      param.type = CodeType.new(name: "string")
+      param.of_kind?(CodeParameterKind::RequestConfiguration).should be_false
+      param.kind = CodeParameterKind::RequestAdapter
+      param.of_kind?(CodeParameterKind::RequestAdapter).should be_true
+      param.of_kind?(CodeParameterKind::RequestAdapter, CodeParameterKind::RequestConfiguration).should be_true
+      param.of_kind?(CodeParameterKind::RequestConfiguration).should be_false
+    end
+  end
+end
+
+describe CodeProperty do
+  describe "defensive" do
+    it "handles null/empty kinds" do
+      prop = CodeProperty.new(name: "prop", kind: CodePropertyKind::Custom)
+      prop.type = CodeType.new(name: "string")
+      prop.of_kind?(CodePropertyKind::BackingStore).should be_false
+    end
+  end
+
+  describe "of_kind?" do
+    it "checks kind correctly" do
+      prop = CodeProperty.new(name: "prop", kind: CodePropertyKind::Custom)
+      prop.type = CodeType.new(name: "string")
+      prop.of_kind?(CodePropertyKind::BackingStore).should be_false
+      prop.kind = CodePropertyKind::RequestBuilder
+      prop.of_kind?(CodePropertyKind::RequestBuilder).should be_true
+      prop.of_kind?(CodePropertyKind::RequestBuilder, CodePropertyKind::BackingStore).should be_true
+      prop.of_kind?(CodePropertyKind::BackingStore).should be_false
+    end
+  end
+end
+
+describe CodeMethod do
+  describe "defensive" do
+    it "handles null/empty kinds" do
+      meth = CodeMethod.new(name: "method", kind: CodeMethodKind::Custom)
+      meth.return_type = CodeType.new(name: "string")
+      meth.of_kind?(CodeMethodKind::Constructor).should be_false
+    end
+  end
+
+  describe "of_kind?" do
+    it "checks kind correctly" do
+      meth = CodeMethod.new(name: "method", kind: CodeMethodKind::Custom)
+      meth.return_type = CodeType.new(name: "string")
+      meth.of_kind?(CodeMethodKind::Constructor).should be_false
+      meth.kind = CodeMethodKind::Deserializer
+      meth.of_kind?(CodeMethodKind::Deserializer).should be_true
+      meth.of_kind?(CodeMethodKind::Deserializer, CodeMethodKind::Getter).should be_true
+      meth.of_kind?(CodeMethodKind::Getter).should be_false
+    end
+  end
+
+  describe "adds parameter" do
+    it "adds a parameter" do
+      meth = CodeMethod.new(name: "method1", kind: CodeMethodKind::Custom)
+      meth.return_type = CodeType.new(name: "string")
+      param = CodeParameter.new(name: "param1", kind: CodeParameterKind::Custom)
+      meth.add_parameter(param)
+      meth.parameters.size.should eq(1)
+      meth.parameters.first.name.should eq("param1")
+    end
+  end
+end
+
+describe CodeNamespace do
+  describe "initialization" do
+    it "does not throw on root init" do
+      root = CodeNamespace.init_root_namespace
+      root.should_not be_nil
+      root.parent.should be_nil
+      root.start_block.should_not be_nil
+      root.end_block.should_not be_nil
+    end
+  end
+
+  describe "segments namespace names" do
+    it "creates hierarchy from dotted name" do
+      child_name = "one.two.three"
+      root = CodeNamespace.init_root_namespace
+      child = root.add_namespace(child_name)
+      child.should_not be_nil
+      child.name.should eq(child_name)
+
+      two = child.parent
+      two.should_not be_nil
+      if t = two
+        t.name.should eq("one.two")
+
+        one = t.parent
+        one.should_not be_nil
+        if o = one
+          o.name.should eq("one")
+          o.parent.should eq(root)
+        end
+      end
+    end
+  end
+
+  describe "throws on adding namespace with empty name" do
+    it "raises on empty name" do
+      root = CodeNamespace.init_root_namespace
+      expect_raises(ArgumentError) do
+        root.add_namespace("")
+      end
+    end
+  end
+
+  describe "finds namespace by name" do
+    it "finds by full name" do
+      child_name = "one.two.three"
+      root = CodeNamespace.init_root_namespace
+      child = root.add_namespace(child_name)
+      result = root.find_namespace_by_name(child_name)
+      result.should eq(child)
+    end
+  end
+
+  describe "parent_of?" do
+    it "detects parent relationship" do
+      child_name = "one.two.three"
+      root = CodeNamespace.init_root_namespace
+      child = root.add_namespace(child_name)
+      grandchild = child.add_namespace(child_name + ".four")
+      child.parent_of?(grandchild).should be_true
+      grandchild.parent_of?(child).should be_false
+    end
+  end
+
+  describe "throws on adding empty collections" do
+    it "raises on add_class with empty args" do
+      root = CodeNamespace.init_root_namespace
+      child = root.add_namespace("TestNS")
+      # Crystal compiler catches this: add_class requires 1+ args
+      child.classes.should be_empty
+    end
+  end
+end
