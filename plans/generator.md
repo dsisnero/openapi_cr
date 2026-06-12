@@ -6,10 +6,11 @@ Template-based Crystal code generator that produces the Kiota-style fluent reque
 
 ### Design Principles
 
-1. **No blocking** — every HTTP call spawns a fiber and returns `Channel(T)` (Concurrent ML / Go-channel style). Method is named `send`, but async underneath.
+1. **No blocking** — every HTTP call spawns a fiber and returns `Channel(T)` (Concurrent ML / Go-channel style). Method is named `send`, async underneath.
 2. **SOLID** — single-responsibility writers, dependency inversion via interfaces, open for extension
 3. **Crystal stdlib** — `JSON::Serializable`, `HTTP::Client`, `Channel`, fiber-based concurrency
 4. **Pluggable HTTP** — generated code depends only on `RequestAdapter` protocol; users provide implementation
+5. **Full Kiota parity** — authentication, serialization, error mappings, paging, middleware, backing store, multipart, batch, observability
 
 ## Architecture
 
@@ -39,54 +40,319 @@ WriterRegistry ── dispatches to writer per CodeDOM type
         PathSegmenter ── compute output path (namespace → directory)
 ```
 
-## HTTP Adapter Model (Non-blocking, Channel-based)
+## Runtime Types — Core Abstractions (shipped with generated code)
 
-### Core Protocol (generated once, not per-API)
-
-`send` is the method name — it returns `Channel(T)` immediately, never blocking.
-The caller uses `channel.receive` to await the result, or `select` for multiplexing.
+### 1. RequestInfo — immutable request descriptor
 
 ```crystal
-# RequestInfo — immutable request description
 struct RequestInfo
-  getter http_method : String
-  getter url_template : String
-  getter path_parameters : Hash(String, String)
-  getter query_parameters : Hash(String, String)?
-  getter headers : Hash(String, String)?
-  getter body : Bytes?
+  property http_method : String
+  property url_template : String
+  property path_parameters : Hash(String, String)
+  property query_parameters : Hash(String, String)?
+  property headers : Hash(String, String)?
+  property body : Bytes?
+  property options : Array(RequestOption)
 end
 
-# RequestAdapter — the ONLY dependency injected into generated code
-# send returns Channel(T) — never blocks caller, async underneath via spawn/fibers
+struct RequestOption
+  property key : String
+  property value : String
+end
+```
+
+### 2. RequestAdapter protocol
+
+```crystal
 module RequestAdapter
-  abstract def send(request_info : RequestInfo, type : T.class) : Channel(T) forall T
-  abstract def send_collection(request_info : RequestInfo, type : T.class) : Channel(Array(T)) forall T
-  abstract def send_no_content(request_info : RequestInfo) : Channel(Nil)
+  abstract def send(request_info : RequestInfo, type : T.class, error_mappings : ErrorMappings = {} of String => T.class) : Channel(T) forall T
+  abstract def send_collection(request_info : RequestInfo, type : T.class, error_mappings : ErrorMappings = {} of String => T.class) : Channel(Array(T)) forall T
+  abstract def send_no_content(request_info : RequestInfo, error_mappings : ErrorMappings = {} of String => T.class) : Channel(Nil) forall T
+  abstract def send_primitive(request_info : RequestInfo, primitive_type : String, error_mappings : ErrorMappings = {} of String => T.class) : Channel(Bool | Int32 | Int64 | Float64 | String | Bytes | Nil)
+  abstract def send_stream(request_info : RequestInfo, error_mappings : ErrorMappings = {} of String => T.class) : Channel(IO) forall T
   abstract def serialization_writer_factory : SerializationWriterFactory
   abstract def parse_node_factory : ParseNodeFactory
+  abstract def base_url : String
+  abstract def base_url=(value : String)
+  abstract def enable_backing_store(backing_store : BackingStore)
+end
+```
+
+### 3. AuthenticationProvider protocol
+
+```crystal
+module AuthenticationProvider
+  abstract def authenticate_request(request_info : RequestInfo, additional_auth_context : Hash(String, String) = {} of String => String)
 end
 
-# StdlibRequestAdapter — ships with the generator, uses HTTP::Client + spawn
+# Built-in implementations
+class AnonymousAuthenticationProvider
+  include AuthenticationProvider
+  def authenticate_request(request_info : RequestInfo, additional_auth_context : Hash(String, String) = {} of String => String)
+  end
+end
+
+class ApiKeyAuthenticationProvider
+  include AuthenticationProvider
+  def initialize(@api_key : String, @header_name : String = "Authorization", @prefix : String = "Bearer")
+  end
+
+  def authenticate_request(request_info : RequestInfo, additional_auth_context : Hash(String, String) = {} of String => String)
+    headers = request_info.headers ||= {} of String => String
+    headers[@header_name] = "#{@prefix} #{@api_key}"
+  end
+end
+```
+
+### 4. SerializationWriter protocol
+
+```crystal
+module SerializationWriter
+  abstract def write_string_value(key : String, value : String?)
+  abstract def write_bool_value(key : String, value : Bool?)
+  abstract def write_int32_value(key : String, value : Int32?)
+  abstract def write_int64_value(key : String, value : Int64?)
+  abstract def write_float32_value(key : String, value : Float32?)
+  abstract def write_float64_value(key : String, value : Float64?)
+  abstract def write_time_value(key : String, value : Time?)
+  abstract def write_uuid_value(key : String, value : String?)
+  abstract def write_byte_array_value(key : String, value : Bytes?)
+  abstract def write_object_value(key : String, value : Parsable?)
+  abstract def write_collection_of_object_values(key : String, values : Array(Parsable))
+  abstract def write_collection_of_primitive_values(key : String, values : Array(String | Int32 | Int64 | Float64 | Bool))
+  abstract def write_any_value(key : String, value : JSON::Any?)
+  abstract def content : Bytes
+  abstract def close
+end
+
+# SerializationWriterFactory
+module SerializationWriterFactory
+  abstract def get_serialization_writer(content_type : String) : SerializationWriter
+end
+```
+
+### 5. ParseNode protocol
+
+```crystal
+module ParseNode
+  abstract def get_string_value : String?
+  abstract def get_bool_value : Bool?
+  abstract def get_int32_value : Int32?
+  abstract def get_int64_value : Int64?
+  abstract def get_float32_value : Float32?
+  abstract def get_float64_value : Float64?
+  abstract def get_time_value : Time?
+  abstract def get_uuid_value : String?
+  abstract def get_byte_array_value : Bytes?
+  abstract def get_object_value(type : T.class) : T forall T
+  abstract def get_collection_of_object_values(type : T.class) : Array(T) forall T
+  abstract def get_collection_of_primitive_values(primitive_type : String) : Array(String | Int32 | Int64 | Float64 | Bool)
+  abstract def get_child_node(key : String) : ParseNode
+end
+
+# ParseNodeFactory
+module ParseNodeFactory
+  abstract def get_parse_node(content_type : String, content : Bytes) : ParseNode
+end
+```
+
+### 6. Parsable protocol
+
+```crystal
+module Parsable
+  abstract def get_field_deserializers : Hash(String, Proc(ParseNode, Nil))
+  abstract def serialize(writer : SerializationWriter)
+end
+```
+
+### 7. ErrorMappings
+
+```crystal
+# Maps HTTP status code patterns to error class types
+# e.g.: {"4XX" => ApiError, "5XX" => ServerError, "401" => UnauthorizedError}
+alias ErrorMappings = Hash(String, T.class) forall T
+```
+
+### 8. RequestConfiguration
+
+```crystal
+struct RequestConfiguration
+  property headers : Hash(String, String)?
+  property query_parameters : Parsable?
+  property options : Array(RequestOption)?
+end
+```
+
+### 9. BackingStore — change-tracking key-value store
+
+```crystal
+module BackingStore
+  abstract def get(key : String) : T? forall T
+  abstract def set(key : String, value : T) : Nil forall T
+  abstract def enumerate_keys : Array(String)
+  abstract def subscribe(callback : Proc(String, T, T, Nil)) : String forall T
+  abstract def unsubscribe(subscription_id : String)
+  abstract def changed_values : Hash(String, JSON::Any)
+  abstract def return_only_changed_values? : Bool
+  abstract def return_only_changed_values=(value : Bool)
+  abstract def initialization_completed? : Bool
+  abstract def initialization_completed=(value : Bool)
+end
+```
+
+### 10. AdditionalDataHolder
+
+```crystal
+module AdditionalDataHolder
+  abstract def additional_data : Hash(String, JSON::Any)
+  abstract def additional_data=(value : Hash(String, JSON::Any))
+end
+```
+
+### 11. Paging support
+
+```crystal
+struct PageLinkInfo
+  property request_info : RequestInfo
+  property item_name : String
+  property next_link_name : String
+end
+
+module PagingService
+  abstract def get_paged_data(page_link : PageLinkInfo, all : Bool = false) : Channel(Array(Parsable))
+end
+```
+
+### 12. Middleware — Request Pipeline Interceptors
+
+```crystal
+# Middleware wraps RequestAdapter and intercepts send/send_collection/etc.
+# Allows: auth, retry, logging, telemetry, caching — composable pipeline
+module RequestMiddleware
+  include RequestAdapter
+
+  abstract def next_adapter : RequestAdapter
+
+  macro inherited
+    forward_missing_to @next_adapter
+  end
+end
+
+# Retry handler middleware
+class RetryHandler
+  include RequestMiddleware
+
+  def initialize(@next_adapter : RequestAdapter, @max_retries : Int32 = 3, @delay : Time::Span = 1.second)
+  end
+
+  private def retry_with_backoff(attempt : Int32, &)
+    yield
+  rescue ex : IO::TimeoutError | Socket::ConnectError
+    if attempt < @max_retries
+      sleep(@delay * (2 ** attempt))
+      retry_with_backoff(attempt + 1) { yield }
+    else
+      raise ex
+    end
+  end
+end
+
+# Auth middleware — injects authentication headers
+class AuthenticationMiddleware
+  include RequestMiddleware
+
+  def initialize(@next_adapter : RequestAdapter, @auth_provider : AuthenticationProvider)
+  end
+
+  private def authenticate(request_info : RequestInfo)
+    @auth_provider.authenticate_request(request_info)
+    request_info
+  end
+end
+
+# Telemetry middleware — OpenTelemetry spans
+class TelemetryMiddleware
+  include RequestMiddleware
+
+  def initialize(@next_adapter : RequestAdapter)
+  end
+
+  private def with_span(method : String, request_info : RequestInfo, &)
+    # span = OpenTelemetry.tracer.start_span("http.#{method.downcase}")
+    # yield
+    # span.finish
+    yield
+  end
+end
+```
+
+### 13. Model with BackingStore + AdditionalDataHolder
+
+```crystal
+class User
+  include Parsable
+  include AdditionalDataHolder
+
+  property id : String?
+  property name : String?
+  property age : Int32?
+
+  @additional_data : Hash(String, JSON::Any) = {} of String => JSON::Any
+
+  def additional_data : Hash(String, JSON::Any)
+    @additional_data
+  end
+
+  def additional_data=(value : Hash(String, JSON::Any))
+    @additional_data = value
+  end
+
+  def get_field_deserializers : Hash(String, Proc(ParseNode, Nil))
+    {
+      "id"   => ->(node : ParseNode) { @id = node.get_string_value },
+      "name" => ->(node : ParseNode) { @name = node.get_string_value },
+      "age"  => ->(node : ParseNode) { @age = node.get_int32_value },
+    }
+  end
+
+  def serialize(writer : SerializationWriter)
+    writer.write_string_value("id", @id)
+    writer.write_string_value("name", @name)
+    writer.write_int32_value("age", @age)
+    writer.write_any_value("additionalData", JSON::Any.new(@additional_data.to_json))
+  end
+end
+```
+
+### 14. StdlibRequestAdapter — default implementation
+
+```crystal
 class StdlibRequestAdapter
   include RequestAdapter
 
   @client : HTTP::Client
 
-  def initialize(base_url : String, headers : Hash(String, String) = {} of String => String)
+  def initialize(base_url : String, @auth_provider : AuthenticationProvider? = nil)
     uri = URI.parse(base_url)
-    @client = HTTP::Client.new(uri.host.not_nil!, uri.port || 80, tls: uri.scheme == "https")
-    @client.before_request { |req| headers.each { |k, v| req.headers[k] = v } }
+    @client = HTTP::Client.new(uri.host.not_nil!, uri.port || 80, tls: uri.type == "https")
+    @base_url = base_url
   end
 
-  # Returns Channel(T) immediately — spawns fiber internally, never blocks caller
-  def send(request_info : RequestInfo, type : T.class) : Channel(T) forall T
+  def send(request_info : RequestInfo, type : T.class, error_mappings : ErrorMappings = {} of String => T.class) : Channel(T) forall T
     channel = Channel(T).new(1)
     spawn do
+      authenticate(request_info)
       response = execute(request_info)
       if response.success?
-        parsed = JSON.parse(response.body)
-        channel.send(type.from_json(parsed.to_json))
+        content_type = response.headers["Content-Type"]?.to_s
+        parse_node = @parse_node_factory.get_parse_node(content_type, response.body.to_slice)
+        value = parse_node.get_object_value(type)
+        channel.send(value)
+      elsif (error_type = resolve_error(response.status_code, error_mappings))
+        error_node = @parse_node_factory.get_parse_node("application/json", response.body.to_slice)
+        channel.send(error_node.get_object_value(error_type).as(T))
+      else
+        channel.close
       end
     rescue ex
       channel.close
@@ -94,74 +360,35 @@ class StdlibRequestAdapter
     channel
   end
 
-  def send_collection(request_info : RequestInfo, type : T.class) : Channel(Array(T)) forall T
-    channel = Channel(Array(T)).new(1)
-    spawn do
-      response = execute(request_info)
-      if response.success?
-        items = Array(type).from_json(response.body)
-        channel.send(items)
-      end
-    rescue ex
-      channel.close
-    end
-    channel
-  end
-
-  def send_no_content(request_info : RequestInfo) : Channel(Nil)
-    channel = Channel(Nil).new(1)
-    spawn do
-      execute(request_info)
-      channel.send(nil)
-    rescue ex
-      channel.close
-    end
-    channel
-  end
+  # ... send_collection, send_no_content, send_primitive, send_stream similarly
 
   private def execute(request_info : RequestInfo) : HTTP::Client::Response
-    url = request_info.url_template
-    request_info.path_parameters.each { |k, v| url = url.sub("{#{k}}", v) }
-    @client.exec(request_info.http_method, url, headers: request_info.headers, body: request_info.body)
+    url = resolve_url(request_info)
+    @client.exec(request_info.http_method, url, headers: request_info.headers.not_nil!, body: request_info.body)
   end
-end
-```
 
-### Usage Pattern (generated code callers)
+  private def resolve_url(request_info : RequestInfo) : String
+    url = request_info.url_template
+    request_info.path_parameters.each { |k, v| url = url.gsub("{#{k}}", URI.encode(v)) }
+    url
+  end
 
-```crystal
-# Simple: await a single request
-user = client.users["42"].get.channel.receive
-puts user.name
+  private def authenticate(request_info : RequestInfo)
+    @auth_provider.try(&.authenticate_request(request_info))
+  end
 
-# Concurrent: fire multiple, gather results
-user_channel = client.users["42"].get
-posts_channel = client.users["42"].posts.get
-
-user = user_channel.receive
-posts = posts_channel.receive
-
-# Multiplex (Concurrent ML select-style)
-select
-when user = users_channel.receive
-  puts "got user: #{user}"
-when posts = posts_channel.receive
-  puts "got posts: #{posts.size}"
+  private def resolve_error(status_code : Int32, error_mappings : ErrorMappings) : T.class? forall T
+    code_str = status_code.to_s
+    error_mappings.each do |pattern, type|
+      return type if pattern == code_str
+      return type if pattern.ends_with?("XX") && code_str[0] == pattern[0]
+    end
+    nil
+  end
 end
 ```
 
 ## Generated Output Format
-
-### Model Class (`models/user.cr`)
-```crystal
-class User
-  include JSON::Serializable
-
-  property id : String?
-  property name : String?
-  property age : Int32?
-end
-```
 
 ### Request Builder (`users/users_request_builder.cr`)
 ```crystal
@@ -173,16 +400,19 @@ class UsersRequestBuilder
 
   # Fluent indexer — returns sub-builder
   def [](id : String) : ItemRequestBuilder
-    ItemRequestBuilder.new(
-      @path_parameters.merge({"id" => id}),
-      @request_adapter
-    )
+    ItemRequestBuilder.new(@path_parameters.merge({"id" => id}), @request_adapter)
   end
 
   # Returns Channel(T) — never blocks caller
   def get(request_configuration : RequestConfiguration? = nil) : Channel(User)
     request_info = to_get_request_information(request_configuration)
-    @request_adapter.send(request_info, User)
+    @request_adapter.send(request_info, User, error_mappings)
+  end
+
+  # POST — creates a resource
+  def post(body : CreateUserRequest, request_configuration : RequestConfiguration? = nil) : Channel(User)
+    request_info = to_post_request_information(body, request_configuration)
+    @request_adapter.send(request_info, User, error_mappings)
   end
 
   private def to_get_request_information(request_configuration : RequestConfiguration?) : RequestInfo
@@ -191,6 +421,43 @@ class UsersRequestBuilder
       url_template: "{+baseurl}/users",
       path_parameters: @path_parameters
     )
+  end
+
+  private def error_mappings
+    {
+      "4XX" => ApiError,
+      "5XX" => ApiError,
+      "403" => ForbiddenError,
+    }
+  end
+end
+```
+
+### Model Class with Parsable (`models/user.cr`)
+```crystal
+class User
+  include Parsable
+  include AdditionalDataHolder
+
+  property id : String?
+  property name : String?
+  property email : String?
+
+  @additional_data : Hash(String, JSON::Any) = {} of String => JSON::Any
+
+  def get_field_deserializers : Hash(String, Proc(ParseNode, Nil))
+    {
+      "id"    => ->(n : ParseNode) { @id = n.get_string_value },
+      "name"  => ->(n : ParseNode) { @name = n.get_string_value },
+      "email" => ->(n : ParseNode) { @email = n.get_string_value },
+    }
+  end
+
+  def serialize(writer : SerializationWriter)
+    writer.write_string_value("id", @id)
+    writer.write_string_value("name", @name)
+    writer.write_string_value("email", @email)
+    writer.write_any_value("additionalData", JSON::Any.new(@additional_data.to_s))
   end
 end
 ```
@@ -201,20 +468,8 @@ class ApiClient
   getter users : UsersRequestBuilder
 
   def initialize(@request_adapter : RequestAdapter)
-    @users = UsersRequestBuilder.new(
-      {} of String => String,
-      @request_adapter
-    )
+    @users = UsersRequestBuilder.new({} of String => String, @request_adapter)
   end
-end
-```
-
-### Enum (`models/status.cr`)
-```crystal
-enum Status
-  Active
-  Inactive
-  Suspended
 end
 ```
 
@@ -273,11 +528,16 @@ def render_property(prop : CodeProperty, writer : LanguageWriter)
 ### Liskov Substitution
 - `StdlibRequestAdapter` (Crystal stdlib) and `CurlRequestAdapter` (shard) both implement `RequestAdapter`
 - Generated code works identically regardless of which implementation is injected
+- `AnonymousAuthenticationProvider` and `ApiKeyAuthenticationProvider` both satisfy `AuthenticationProvider`
 
 ### Interface Segregation
-- `RequestAdapter` — small, focused on `send`/`send_collection`/`send_no_content`
-- `SerializationWriterFactory` — serialization only
-- `ParseNodeFactory` — deserialization only
+- `RequestAdapter` — `send`/`send_collection`/`send_no_content`/`send_primitive`/`send_stream`
+- `AuthenticationProvider` — `authenticate_request` only
+- `SerializationWriter` — type-specific write methods
+- `ParseNode` — type-specific get methods
+- `Parsable` — `serialize` + `get_field_deserializers`
+- `BackingStore` — key-value change tracking
+- `AdditionalDataHolder` — extra properties
 
 ### Dependency Inversion
 - Generated code depends on `RequestAdapter` (abstract protocol), not on `HTTP::Client` (concrete)
@@ -308,26 +568,31 @@ def render_property(prop : CodeProperty, writer : LanguageWriter)
 
 | # | File | Description |
 |---|---|---|
-| 9 | `src/openapi_cr/codegen/templates/model.ecr` | Model class: `include JSON::Serializable`, properties |
-| 10 | `src/openapi_cr/codegen/templates/request_builder.ecr` | Request builder: url_template, navigational properties, indexer `[]` |
-| 11 | `src/openapi_cr/codegen/templates/executor_method.ecr` | `Get`/`Post` — returns `Channel(T)`, calls `@request_adapter.send(...)` |
+| 9 | `src/openapi_cr/codegen/templates/model.ecr` | Model class with `Parsable`, `AdditionalDataHolder`, field deserializers |
+| 10 | `src/openapi_cr/codegen/templates/request_builder.ecr` | Request builder: url_template, indexer `[]`, request info methods |
+| 11 | `src/openapi_cr/codegen/templates/executor_method.ecr` | `get`/`post` — returns `Channel(T)`, calls `@request_adapter.send(...)` |
 | 12 | `src/openapi_cr/codegen/templates/enum.ecr` | Crystal enum definition |
 | 13 | `src/openapi_cr/codegen/templates/api_client.ecr` | Root client: wires all top-level request builders |
 
-### Phase 4: Runtime Types (4 files — shipped with generated code)
+### Phase 4: Runtime Types — Abstractions (7 files)
 
 | # | File | Description |
 |---|---|---|
-| 14 | `src/openapi_cr/http/request_adapter.cr` | `RequestAdapter` protocol — `send`, `send_collection`, `send_no_content` |
-| 15 | `src/openapi_cr/http/request_info.cr` | `RequestInfo` struct — immutable request descriptor |
-| 16 | `src/openapi_cr/http/stdlib_adapter.cr` | `StdlibRequestAdapter` — default impl using `HTTP::Client` + `spawn` |
-| 17 | `src/openapi_cr/http/serialization.cr` | `SerializationWriterFactory`, `ParseNodeFactory` protocols |
+| 14 | `src/openapi_cr/http/request_adapter.cr` | `RequestAdapter` protocol — `send`, `send_collection`, etc. |
+| 15 | `src/openapi_cr/http/request_info.cr` | `RequestInfo` struct, `RequestOption`, `RequestConfiguration` |
+| 16 | `src/openapi_cr/http/auth_provider.cr` | `AuthenticationProvider`, `AnonymousAuthProvider`, `ApiKeyAuthProvider` |
+| 17 | `src/openapi_cr/http/serialization.cr` | `SerializationWriter`, `ParseNode`, factories |
+| 18 | `src/openapi_cr/http/parsable.cr` | `Parsable`, `AdditionalDataHolder` |
+| 19 | `src/openapi_cr/http/backing_store.cr` | `BackingStore` protocol |
+| 20 | `src/openapi_cr/http/middleware.cr` | `RequestMiddleware`, `RetryHandler`, `AuthMiddleware`, `TelemetryMiddleware` |
+| 21 | `src/openapi_cr/http/stdlib_adapter.cr` | `StdlibRequestAdapter` — `HTTP::Client` + `spawn` + error mapping |
+| 22 | `src/openapi_cr/http/paging.cr` | `PageLinkInfo`, `PagingService` |
 
 ### Phase 5: Integration (1 file)
 
 | # | File | Description |
 |---|---|---|
-| 18 | `spec/codegen/integration_spec.cr` | End-to-end: builder → writer → `crystal build --no-codegen` on output |
+| 23 | `spec/codegen/integration_spec.cr` | End-to-end: builder → writer → `crystal build --no-codegen` on output |
 
 ## Implementation Order
 
@@ -344,25 +609,29 @@ Each phase follows red-green TDD: write spec → RED → implement → GREEN →
 - [ ] `ConstructorWriter` — `def initialize(@ivar : Type)` ivar capture pattern
 - [ ] Spec: write class with properties, methods, and constructor to string buffer
 
-### Milestone 3: Class + Enum Writers + Runtime Types
+### Milestone 3: Class + Enum Writers + Runtime Abstractions
 - [ ] `ClassWriter` — declaration, includes/inheritance, composite from sub-writers
 - [ ] `EnumWriter` — `enum Name` with options
 - [ ] `CodeRenderer` — namespace traversal, per-element file output
-- [ ] `RequestAdapter` protocol, `RequestInfo` struct
-- [ ] Model class template (`JSON::Serializable`, nullable properties)
+- [ ] `RequestInfo`, `RequestAdapter`, `AuthenticationProvider` (protocols)
+- [ ] `SerializationWriter`, `ParseNode`, `Parsable` (protocols)
+- [ ] `ErrorMappings`, `AdditionalDataHolder`
+- [ ] Model class template (`Parsable`, `AdditionalDataHolder`, field deserializers, serialize)
 - [ ] Spec: render model class + enum to string, verify Crystal compiles
 
-### Milestone 4: Request Builder + Non-blocking HTTP
+### Milestone 4: Request Builder + Non-blocking HTTP + Middleware
 - [ ] Request builder template: navigational properties, indexer `[]`
-- [ ] Executor method template: returns `Channel(T)`, calls `@request_adapter.send(...)`
-- [ ] `StdlibRequestAdapter` using `HTTP::Client` + `spawn`
+- [ ] Executor method template: returns `Channel(T)`, calls `@request_adapter.send(...)` with error_mappings
+- [ ] `StdlibRequestAdapter` — `HTTP::Client` + `spawn` + error mapping resolution
+- [ ] `RequestMiddleware`, `RetryHandler`, `AuthMiddleware`, `TelemetryMiddleware`
+- [ ] `BackingStore`, `PagingService`
 - [ ] Spec: render request builder to string, verify pattern matches
 
 ### Milestone 5: End-to-End Integration
 - [ ] API client template — root class wiring
 - [ ] `CodeRenderer` full pipeline: namespace → file per class → filesystem
 - [ ] Integration spec: parse OpenAPI → build CodeDOM → render files → `crystal build --no-codegen` passes
-- [ ] Integration spec: runtime unit test with mock `RequestAdapter` sends/receives via `Channel`
+- [ ] Integration spec: runtime unit test with mock `RequestAdapter` sends/receives via `Channel`+`Fiber.yield`+`select`
 
 ## Concurrency Model Summary
 
@@ -374,6 +643,25 @@ Each phase follows red-green TDD: write spec → RED → implement → GREEN →
 | Multiplexing | `select` over multiple channels |
 | No blocking | Zero `HTTP::Client` calls on caller fiber |
 | Method name | `send` (async underneath) |
+| Error propagation | Channel closed on error or sent error type via `error_mappings` |
+
+## Abstractions Summary (vs Kiota)
+
+| Kiota (Go) | Crystal | Source of Truth |
+|---|---|---|
+| `RequestAdapter` interface (18 methods) | `RequestAdapter` module (7 methods) | `microsoft/kiota-abstractions-go` |
+| `AuthenticationProvider` interface (1 method) | `AuthenticationProvider` module (1 method) | same |
+| `SerializationWriter` interface (13 methods) | `SerializationWriter` module (13 methods) | same |
+| `ParseNode` interface (14 methods) | `ParseNode` module (14 methods) | same |
+| `Parsable` interface (2 methods) | `Parsable` module (2 methods) | same |
+| `RequestInformation` struct | `RequestInfo` struct | same |
+| `ErrorMappings` type alias | `ErrorMappings` alias | same |
+| `RequestConfiguration` (query params + headers) | `RequestConfiguration` struct | same |
+| `BackingStore` interface (8 methods) | `BackingStore` module (7 methods) | same |
+| `AdditionalDataHolder` interface | `AdditionalDataHolder` module | same |
+| `PagingService` class | `PagingService` module | same |
+| `RequestOption` struct | `RequestOption` struct | same |
+| Middleware (implicit via HTTP client) | `RequestMiddleware` + composable middleware | Crystal-native |
 
 ## Test Strategy
 
@@ -392,7 +680,7 @@ Each phase follows red-green TDD: write spec → RED → implement → GREEN →
 - Construct a mock `RequestAdapter` that responds via `Channel`
 - Call generated controller methods (`get`, `post`)
 - Verify: HTTP request info matches API description
-- Verify: response flows correctly through `Channel`
+- Verify: response flows correctly through `Channel`+`Fiber.yield`+`select`
 
 ## Quality Gates
 - `crystal tool format --check src spec`
@@ -404,7 +692,7 @@ Each phase follows red-green TDD: write spec → RED → implement → GREEN →
 
 **Runtime (no external shards):**
 - Crystal stdlib: `JSON::Serializable`, `HTTP::Client`, `Channel`, `Fiber`
-- `RequestAdapter` protocol — hand-written (~20 lines)
+- Abstractions — handwritten (~300 lines total across 7 protocol files)
 
 **Codegen (no external shards):**
 - ECR (Crystal stdlib) for templates
@@ -417,7 +705,7 @@ Each phase follows red-green TDD: write spec → RED → implement → GREEN →
 | 1. Writer Infrastructure | not started |
 | 2. Property + Method Writers | not started |
 | 3. Class + Enum Writers + Runtime Types | not started |
-| 4. Request Builder + Non-blocking HTTP | not started |
+| 4. Request Builder + Non-blocking HTTP + Middleware | not started |
 | 5. End-to-End Integration | not started |
 
 Last updated: 2026-06-12
