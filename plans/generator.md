@@ -550,9 +550,9 @@ def render_property(prop : CodeProperty, writer : LanguageWriter)
 
 | # | File | Description | Done |
 |---|---|---|---|
-| 1 | `src/openapi_cr/codegen/language_writer.cr` | Indentation, text output, block start/close | [ ] |
-| 2 | `src/openapi_cr/codegen/code_renderer.cr` | Traverses CodeDOM tree, dispatches to writers | [ ] |
-| 3 | `src/openapi_cr/codegen/conventions.cr` | Type mappings: `integer`→`Int32`, `string`→`String` | [ ] |
+| 1 | `src/openapi_cr/codegen/language_writer.cr` | Indentation, text output, block start/close | [x] |
+| 2 | `src/openapi_cr/codegen/code_renderer.cr` | Traverses CodeDOM tree, dispatches to writers | [x] |
+| 3 | `src/openapi_cr/codegen/conventions.cr` | Type mappings: `integer`→`Int32`, `string`→`String` | [x] |
 
 ### Phase 2: Element Writers (5 files)
 
@@ -786,7 +786,7 @@ Each phase follows red-green TDD: write spec → RED → implement → GREEN →
 
 | Milestone | Files | Status | Progress |
 |---|---|---|---|
-| 1. Writer Infrastructure | 3 source + 1 spec | not started | [ ] [ ] [ ] [ ] |
+| 1. Writer Infrastructure | 3 source + 2 specs | **completed** | [x] [x] [x] [x] [x] |
 | 2. Property + Method Writers | 3 source + 1 spec | not started | [ ] [ ] [ ] [ ] |
 | 3. Class + Enum Writers + Runtime Types | 10 source + 1 spec | not started | [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] |
 | 4. Request Builder + Middleware | 6 source + 1 spec | not started | [ ] [ ] [ ] [ ] [ ] [ ] [ ] |

@@ -50,6 +50,10 @@ require "./openapi_cr/openapi_document_download_service"
 require "./openapi_cr/path_segmenters/i_path_segmenter"
 require "./openapi_cr/path_segmenters/common_path_segmenter"
 
+require "./openapi_cr/codegen/language_writer"
+require "./openapi_cr/codegen/conventions"
+require "./openapi_cr/codegen/code_renderer"
+
 module OpenapiCr
   VERSION = "0.1.0"
 end
