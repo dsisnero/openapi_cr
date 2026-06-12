@@ -57,6 +57,10 @@ require "./openapi_cr/codegen/writers/property_writer"
 require "./openapi_cr/codegen/writers/method_writer"
 require "./openapi_cr/codegen/writers/constructor_writer"
 
+require "./openapi_cr/http/abstractions"
+require "./openapi_cr/http/auth_provider"
+require "./openapi_cr/http/stdlib_adapter"
+
 module OpenapiCr
   VERSION = "0.1.0"
 end

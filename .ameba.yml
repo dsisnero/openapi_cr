@@ -7,3 +7,6 @@ Excluded:
   - lib/**/*
   - temp/**/*
   - vendor/**/*
+
+Naming/AccessorMethodName:
+  Enabled: false
