@@ -9,6 +9,9 @@ module OpenapiCr
     end
 
     class CodeClass < ProprietableBlock(CodeClassKind, ProprietableBlockDeclaration)
+      def add_child_element(child : CodeElement)
+        add_range(child)
+      end
     end
   end
 end

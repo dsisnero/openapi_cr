@@ -196,4 +196,95 @@ describe KiotaBuilder do
       end
     end
   end
+
+  it "creates request builder classes with properties for child nodes" do
+    json = %({
+      "openapi": "3.0.1",
+      "info": {"title": "Test", "version": "1.0.0"},
+      "paths": {
+        "/users": {
+          "get": {
+            "operationId": "getUsers",
+            "responses": {"200": {"description": "OK"}}
+          }
+        },
+        "/groups": {
+          "get": {
+            "operationId": "getGroups",
+            "responses": {"200": {"description": "OK"}}
+          }
+        }
+      }
+    })
+    doc = OpenAPI::OpenApiDocument.from_json(json)
+    builder = KiotaBuilder.new("ApiClient", "models")
+    tree = builder.create_uri_space(doc)
+    root_ns = builder.create_source_model(tree)
+
+    client_ns = root_ns.find_namespace_by_name("ApiClient")
+    client_ns.should_not be_nil
+
+    if cn = client_ns
+      api_class = cn.find_child_by_name("ApiClient", find_in_child_elements: false)
+      api_class.should_not be_nil
+
+      if ac = api_class
+        klass = ac.as(CodeDOM::CodeClass)
+        klass.kind.should eq(CodeDOM::CodeClassKind::RequestBuilder)
+        klass.properties.size.should eq(2)
+
+        users_prop = klass.properties.find { |prop| prop.name == "Users" }
+        users_prop.should_not be_nil
+        if up = users_prop
+          up.kind.should eq(CodeDOM::CodePropertyKind::RequestBuilder)
+          up.type.should_not be_nil
+          if ut = up.type
+            ut.name.should eq("UsersRequestBuilder")
+          end
+        end
+      end
+    end
+  end
+
+  it "creates request builder classes recursively" do
+    json = %({
+      "openapi": "3.0.1",
+      "info": {"title": "Test", "version": "1.0.0"},
+      "paths": {
+        "/users": {
+          "get": {
+            "operationId": "getUsers",
+            "responses": {"200": {"description": "OK"}}
+          }
+        },
+        "/users/{id}": {
+          "get": {
+            "operationId": "getUser",
+            "responses": {"200": {"description": "OK"}}
+          }
+        }
+      }
+    })
+    doc = OpenAPI::OpenApiDocument.from_json(json)
+    builder = KiotaBuilder.new("ApiClient", "models")
+    tree = builder.create_uri_space(doc)
+    root_ns = builder.create_source_model(tree)
+
+    users_ns = root_ns.find_namespace_by_name("ApiClient.users")
+    users_ns.should_not be_nil
+
+    if un = users_ns
+      users_class = un.find_child_by_name("UsersRequestBuilder", find_in_child_elements: false)
+      users_class.should_not be_nil
+
+      if uc = users_class
+        klass = uc.as(CodeDOM::CodeClass)
+        klass.kind.should eq(CodeDOM::CodeClassKind::RequestBuilder)
+
+        children = klass.get_child_elements(inner_only: true)
+        indexer = children.find { |elem| elem.is_a?(CodeDOM::CodeIndexer) }
+        indexer.should_not be_nil
+      end
+    end
+  end
 end

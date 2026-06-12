@@ -3,11 +3,16 @@ module OpenapiCr
     getter root_namespace : CodeDOM::CodeNamespace?
     getter models_namespace : CodeDOM::CodeNamespace?
 
+    REQUEST_BUILDER_SUFFIX      = "RequestBuilder"
+    ITEM_REQUEST_BUILDER_SUFFIX = "ItemRequestBuilder"
+
     @client_namespace_name : String
     @models_namespace_name : String
     @doc : OpenAPI::OpenApiDocument?
+    @class_map : Hash(String, CodeDOM::CodeClass)
 
     def initialize(@client_namespace_name : String = "ApiClient", @models_namespace_name : String = "Models")
+      @class_map = {} of String => CodeDOM::CodeClass
     end
 
     def create_uri_space(doc : OpenAPI::OpenApiDocument) : OpenAPI::OpenApiUrlTreeNode
@@ -30,7 +35,6 @@ module OpenapiCr
 
     private def create_models_from_components
       return unless (doc = @doc) && (mn = @models_namespace)
-
       if components = doc.components
         if schemas = components.schemas
           schemas.each do |schema_name, schema|
@@ -45,9 +49,10 @@ module OpenapiCr
       current_node : OpenAPI::OpenApiUrlTreeNode,
       root_node : OpenAPI::OpenApiUrlTreeNode,
     )
+      is_root = current_node == root_node
       ns = current_namespace
 
-      if current_node != root_node
+      unless is_root
         namespace_name = Extensions::OpenApiUrlTreeNodeExtensions.node_namespace_from_path(
           current_node, @client_namespace_name
         )
@@ -56,16 +61,86 @@ module OpenapiCr
         end
       end
 
-      create_child_request_builders(ns, current_node, root_node)
+      class_name = if is_root
+                     @client_namespace_name
+                   elsif current_node.item_subnamespace?
+                     "#{node_navigation_name(current_node)}#{ITEM_REQUEST_BUILDER_SUFFIX}"
+                   else
+                     "#{node_navigation_name(current_node)}#{REQUEST_BUILDER_SUFFIX}"
+                   end
+
+      code_class = CodeDOM::CodeClass.new(name: class_name)
+      code_class.kind = CodeDOM::CodeClassKind::RequestBuilder
+      ns.add_class(code_class)
+
+      @class_map[current_node.path] = code_class
+
+      current_node.children.each_value do |child|
+        if child.single_simple_parameter?
+          create_indexer_for_child(code_class, child, current_node)
+        else
+          create_property_for_child(code_class, child)
+        end
+      end
+
+      current_node.children.each_value do |child|
+        child_ns_name = Extensions::OpenApiUrlTreeNodeExtensions.node_namespace_from_path(
+          child, @client_namespace_name
+        )
+        child_ns = if child_ns_name.empty? || child_ns_name.ends_with?('.')
+                     current_namespace
+                   else
+                     current_namespace.find_or_add_namespace(child_ns_name)
+                   end
+        create_request_builder_class(child_ns, child, root_node)
+      end
     end
 
-    private def create_child_request_builders(
-      ns : CodeDOM::CodeNamespace,
-      current_node : OpenAPI::OpenApiUrlTreeNode,
-      root_node : OpenAPI::OpenApiUrlTreeNode,
+    private def create_indexer_for_child(
+      parent_class : CodeDOM::CodeClass,
+      child_node : OpenAPI::OpenApiUrlTreeNode,
+      parent_node : OpenAPI::OpenApiUrlTreeNode,
     )
-      current_node.children.each_value do |child|
-        create_request_builder_class(ns, child, root_node)
+      indexer = CodeDOM::CodeIndexer.new(name: "#{node_navigation_name(child_node)}-indexer")
+      param = CodeDOM::CodeParameter.new(name: "requestAdapter")
+      indexer.index_parameter = param
+
+      child_nav_name = if child_node.item_subnamespace?
+                         "#{node_navigation_name(child_node)}#{ITEM_REQUEST_BUILDER_SUFFIX}"
+                       else
+                         "#{node_navigation_name(child_node)}#{REQUEST_BUILDER_SUFFIX}"
+                       end
+      return_type = CodeDOM::CodeType.new(name: child_nav_name)
+      indexer.return_type = return_type
+
+      parent_class.add_child_element(indexer)
+    end
+
+    private def create_property_for_child(
+      parent_class : CodeDOM::CodeClass,
+      child_node : OpenAPI::OpenApiUrlTreeNode,
+    )
+      prop_name = node_navigation_name(child_node)
+      prop_type_name = if child_node.item_subnamespace?
+                         "#{prop_name}#{ITEM_REQUEST_BUILDER_SUFFIX}"
+                       else
+                         "#{prop_name}#{REQUEST_BUILDER_SUFFIX}"
+                       end
+
+      prop = CodeDOM::CodeProperty.new(name: prop_name)
+      prop.kind = CodeDOM::CodePropertyKind::RequestBuilder
+      ct = CodeDOM::CodeType.new(name: prop_type_name)
+      prop.type = ct
+      parent_class.add_property(prop)
+    end
+
+    private def node_navigation_name(node : OpenAPI::OpenApiUrlTreeNode) : String
+      segment = node.deduplicated_segment
+      if segment.starts_with?('{') && segment.ends_with?('}')
+        inner = segment[1..-2]
+        Extensions::OpenApiUrlTreeNodeExtensions.cleanup_parameters_from_path(inner)
+      else
+        segment.capitalize
       end
     end
 
@@ -76,13 +151,11 @@ module OpenapiCr
     ) : CodeDOM::CodeClass
       klass = CodeDOM::CodeClass.new(name: class_name)
       klass.kind = CodeDOM::CodeClassKind::Model
-
       if props = schema.properties
         props.each do |prop_name, prop_schema|
           create_property_for_schema(klass, prop_name, prop_schema)
         end
       end
-
       ns.add_class(klass)
       klass
     end
@@ -105,7 +178,6 @@ module OpenapiCr
     private def resolve_type_for_schema(schema : OpenAPI::OpenApiSchema) : CodeDOM::CodeType?
       if name = Extensions::OpenApiSchemaExtensions.class_name(schema)
         ct = CodeDOM::CodeType.new(name: name)
-        ct.type_definition = find_type_definition(name)
         ct
       elsif Extensions::OpenApiSchemaExtensions.enum?(schema)
         CodeDOM::CodeType.new(name: "string")
@@ -119,10 +191,6 @@ module OpenapiCr
         type_name = Extensions::OpenApiSchemaExtensions.type_for_schema(schema)
         CodeDOM::CodeType.new(name: type_name)
       end
-    end
-
-    private def find_type_definition(name : String) : CodeDOM::CodeElement?
-      nil
     end
   end
 end
