@@ -3,18 +3,12 @@ module OpenapiCr
     class CodeEnum < CodeBlock
       include IDocumentedElement
 
-      @flags : Bool = false
-
-      def flags? : Bool
-        @flags
-      end
-
-      def flags=(value : Bool)
-        @flags = value
-      end
+      property access : AccessModifier = AccessModifier::Public
 
       @documentation : CodeDocumentation
       @options_queue : Array(CodeEnumOption)
+      @flags : Bool = false
+      @enum_object : CodeConstant?
 
       def initialize(name : String = "")
         super(name)
@@ -24,6 +18,14 @@ module OpenapiCr
 
       def documentation : CodeDocumentation
         @documentation
+      end
+
+      def flags? : Bool
+        @flags
+      end
+
+      def flags=(value : Bool)
+        @flags = value
       end
 
       def add_option(option : CodeEnumOption, *options_list) : Array(CodeEnumOption)
@@ -36,6 +38,14 @@ module OpenapiCr
 
       def options : Array(CodeEnumOption)
         @options_queue.select { |opt| get_child_elements(inner_only: true).includes?(opt) }
+      end
+
+      def enum_object : CodeConstant?
+        @enum_object
+      end
+
+      def enum_object=(value : CodeConstant?)
+        @enum_object = value
       end
     end
   end
