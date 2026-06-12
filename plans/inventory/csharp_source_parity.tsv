@@ -1,0 +1,46 @@
+# source_api_id	status	crystal_refs	notes
+src/Kiota.Builder/CodeDOM/CodeElement.cs::class::CodeElement	ported	src/openapi_cr/code_dom/code_element.cr	baseline - abstract base class for all CodeDOM elements
+src/Kiota.Builder/CodeDOM/CodeTerminal.cs::class::CodeTerminal	ported	src/openapi_cr/code_dom/code_terminal.cr	baseline - leaf node base (no children except via base)
+src/Kiota.Builder/CodeDOM/CodeTerminalWithKind.cs::class::CodeTerminalWithKind	missing	-	baseline - terminal with enum kind discriminator
+src/Kiota.Builder/CodeDOM/CodeBlock.cs::class::CodeBlock	ported	src/openapi_cr/code_dom/code_block.cr	baseline - element with start/end blocks and InnerChildElements (includes BlockDeclaration/BlockEnd)
+src/Kiota.Builder/CodeDOM/ProprietableBlock.cs::class::ProprietableBlock	missing	-	baseline - block that can own properties and methods
+src/Kiota.Builder/CodeDOM/CodeNamespace.cs::class::CodeNamespace	missing	-	baseline - top-level namespace container
+src/Kiota.Builder/CodeDOM/CodeFile.cs::class::CodeFile	missing	-	baseline - file representation
+src/Kiota.Builder/CodeDOM/CodeClass.cs::class::CodeClass	missing	-	baseline - class definition with CodeClassKind enum
+src/Kiota.Builder/CodeDOM/CodeEnum.cs::class::CodeEnum	missing	-	baseline - enum definition
+src/Kiota.Builder/CodeDOM/CodeEnumOption.cs::class::CodeEnumOption	missing	-	baseline - enum member option
+src/Kiota.Builder/CodeDOM/CodeMethod.cs::class::CodeMethod	missing	-	baseline - method definition with CodeMethodKind enum
+src/Kiota.Builder/CodeDOM/CodeProperty.cs::class::CodeProperty	missing	-	baseline - property definition with CodePropertyKind enum
+src/Kiota.Builder/CodeDOM/CodeParameter.cs::class::CodeParameter	missing	-	baseline - parameter definition
+src/Kiota.Builder/CodeDOM/CodeInterface.cs::class::CodeInterface	missing	-	baseline - interface definition
+src/Kiota.Builder/CodeDOM/CodeFunction.cs::class::CodeFunction	missing	-	baseline - function definition
+src/Kiota.Builder/CodeDOM/CodeConstant.cs::class::CodeConstant	missing	-	baseline - constant definition
+src/Kiota.Builder/CodeDOM/CodeIndexer.cs::class::CodeIndexer	missing	-	baseline - indexer definition
+src/Kiota.Builder/CodeDOM/CodeType.cs::class::CodeType	missing	-	baseline - type reference with TypeDefinition and CollectionKind
+src/Kiota.Builder/CodeDOM/CodeTypeBase.cs::class::CodeTypeBase	missing	-	baseline - abstract base for type references (CodeTypeCollectionKind)
+src/Kiota.Builder/CodeDOM/CodeComposedTypeBase.cs::class::CodeComposedTypeBase	missing	-	baseline - abstract base for union/intersection types
+src/Kiota.Builder/CodeDOM/CodeUnionType.cs::class::CodeUnionType	missing	-	baseline - union type (oneOf)
+src/Kiota.Builder/CodeDOM/CodeIntersectionType.cs::class::CodeIntersectionType	missing	-	baseline - intersection type (allOf)
+src/Kiota.Builder/CodeDOM/CodeUsing.cs::class::CodeUsing	missing	-	baseline - import/using statement
+src/Kiota.Builder/CodeDOM/CodeDocumentation.cs::class::CodeDocumentation	missing	-	baseline - doc comments
+src/Kiota.Builder/CodeDOM/DiscriminatorInformation.cs::class::DiscriminatorInformation	missing	-	baseline - polymorphic discriminator info
+src/Kiota.Builder/CodeDOM/DeprecationInformation.cs::class::DeprecationInformation	missing	-	baseline - deprecation metadata
+src/Kiota.Builder/CodeDOM/AccessModifier.cs::enum::AccessModifier	ported	src/openapi_cr/code_dom/access_modifier.cr	baseline - Public, Protected, Private
+src/Kiota.Builder/CodeDOM/ICodeElement.cs::interface::ICodeElement	ported	src/openapi_cr/code_dom/i_code_element.cr	baseline
+src/Kiota.Builder/CodeDOM/IBlock.cs::interface::IBlock	ported	src/openapi_cr/code_dom/i_block.cr	baseline
+src/Kiota.Builder/CodeDOM/IDocumentedElement.cs::interface::IDocumentedElement	missing	-	baseline
+src/Kiota.Builder/CodeDOM/IDeprecableElement.cs::interface::IDeprecableElement	missing	-	baseline
+src/Kiota.Builder/CodeDOM/IAccessibleElement.cs::interface::IAccessibleElement	missing	-	baseline
+src/Kiota.Builder/CodeDOM/IAlternativeName.cs::interface::IAlternativeName	missing	-	baseline
+src/Kiota.Builder/CodeDOM/ITypeDefinition.cs::interface::ITypeDefinition	missing	-	baseline
+src/Kiota.Builder/CodeDOM/IDiscriminatorInformationHolder.cs::interface::IDiscriminatorInformationHolder	missing	-	baseline
+src/Kiota.Builder/CodeDOM/NamespaceDifferentialTracker.cs::class::NamespaceDifferentialTracker	missing	-	baseline
+src/Kiota.Builder/Extensions/OpenApiUrlTreeNodeExtensions.cs::class::OpenApiUrlTreeNodeExtensions	missing	-	baseline - URL tree node manipulation (GetNodeNamespaceFromPath, MergeIndexNodes, etc.)
+src/Kiota.Builder/Extensions/OpenApiSchemaExtensions.cs::class::OpenApiSchemaExtensions	missing	-	baseline - schema manipulation (reference IDs, composed types, format detection)
+src/Kiota.Builder/Extensions/OpenApiDocumentExtensions.cs::class::OpenApiDocumentExtensions	missing	-	baseline - document-level utilities (inheritance index, API root URL)
+src/Kiota.Builder/Extensions/OpenApiOperationExtensions.cs::class::OpenApiOperationExtensions	missing	-	baseline - response/request schema extraction, mime type handling
+src/Kiota.Builder/Extensions/OpenApiSettingsExtensions.cs::class::OpenApiSettingsExtensions	missing	-	baseline - reader settings configuration (AddGenerationExtensions, AddPluginsExtensions)
+src/Kiota.Builder/KiotaBuilder.cs::class::KiotaBuilder	missing	-	baseline - core pipeline (CreateUriSpace, CreateSourceModel, CreateRequestBuilderClass)
+src/Kiota.Builder/OpenApiDocumentDownloadService.cs::class::OpenApiDocumentDownloadService	missing	-	baseline - document loading from HTTP/file/workspace
+src/Kiota.Builder/PathSegmenters/IPathSegmenter.cs::interface::IPathSegmenter	missing	-	baseline
+src/Kiota.Builder/PathSegmenters/CommonPathSegmenter.cs::class::CommonPathSegmenter	missing	-	baseline - shared path segmentation logic

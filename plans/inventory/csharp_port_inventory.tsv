@@ -1,0 +1,52 @@
+# source_id	kind	status	crystal_refs	notes
+src/Kiota.Builder/CodeDOM/CodeElement.cs::class::CodeElement	class	ported	src/openapi_cr/code_dom/code_element.cr	abstract base class for all CodeDOM elements
+src/Kiota.Builder/CodeDOM/CodeTerminal.cs::class::CodeTerminal	class	ported	src/openapi_cr/code_dom/code_terminal.cr	leaf node base
+src/Kiota.Builder/CodeDOM/ICodeElement.cs::interface::ICodeElement	module	ported	src/openapi_cr/code_dom/i_code_element.cr	element identity/hierarchy
+src/Kiota.Builder/CodeDOM/IBlock.cs::interface::IBlock	module	ported	src/openapi_cr/code_dom/i_block.cr	block structure
+src/Kiota.Builder/CodeDOM/AccessModifier.cs::enum::AccessModifier	enum	ported	src/openapi_cr/code_dom/access_modifier.cr	Public, Protected, Private
+src/Kiota.Builder/CodeDOM/CodeBlock.cs::class::CodeBlock	class	ported	src/openapi_cr/code_dom/code_block.cr	element with start/end blocks, includes BlockDeclaration and BlockEnd
+src/Kiota.Builder/CodeDOM/CodeUsing.cs::class::CodeUsing	class	partial	src/openapi_cr/code_dom/code_using.cr	initial stub - Declaration, Alias, IsErasable, IsExternal
+src/Kiota.Builder/CodeDOM/CodeType.cs::class::CodeType	class	partial	src/openapi_cr/code_dom/code_type.cr	initial stub
+src/Kiota.Builder/CodeDOM/CodeTerminalWithKind.cs::class::CodeTerminalWithKind	class	missing	-	terminal with enum kind discriminator
+src/Kiota.Builder/CodeDOM/CodeBlock.cs::class::CodeBlock	class	missing	-	element with start/end blocks
+src/Kiota.Builder/CodeDOM/ProprietableBlock.cs::class::ProprietableBlock	class	missing	-	block that can own properties and methods
+src/Kiota.Builder/CodeDOM/CodeNamespace.cs::class::CodeNamespace	class	missing	-	top-level namespace container
+src/Kiota.Builder/CodeDOM/CodeFile.cs::class::CodeFile	class	missing	-	file representation
+src/Kiota.Builder/CodeDOM/CodeClass.cs::class::CodeClass	class	missing	-	class definition
+src/Kiota.Builder/CodeDOM/CodeEnum.cs::class::CodeEnum	class	missing	-	enum definition
+src/Kiota.Builder/CodeDOM/CodeEnumOption.cs::class::CodeEnumOption	class	missing	-	enum member option
+src/Kiota.Builder/CodeDOM/CodeMethod.cs::class::CodeMethod	class	missing	-	method definition
+src/Kiota.Builder/CodeDOM/CodeProperty.cs::class::CodeProperty	class	missing	-	property definition
+src/Kiota.Builder/CodeDOM/CodeParameter.cs::class::CodeParameter	class	missing	-	parameter definition
+src/Kiota.Builder/CodeDOM/CodeInterface.cs::class::CodeInterface	class	missing	-	interface definition
+src/Kiota.Builder/CodeDOM/CodeFunction.cs::class::CodeFunction	class	missing	-	function definition
+src/Kiota.Builder/CodeDOM/CodeConstant.cs::class::CodeConstant	class	missing	-	constant definition
+src/Kiota.Builder/CodeDOM/CodeIndexer.cs::class::CodeIndexer	class	missing	-	indexer definition
+src/Kiota.Builder/CodeDOM/CodeType.cs::class::CodeType	class	missing	-	type reference
+src/Kiota.Builder/CodeDOM/CodeTypeBase.cs::class::CodeTypeBase	class	missing	-	abstract base for type references
+src/Kiota.Builder/CodeDOM/CodeComposedTypeBase.cs::class::CodeComposedTypeBase	class	missing	-	abstract base for union/intersection types
+src/Kiota.Builder/CodeDOM/CodeUnionType.cs::class::CodeUnionType	class	missing	-	union type (oneOf)
+src/Kiota.Builder/CodeDOM/CodeIntersectionType.cs::class::CodeIntersectionType	class	missing	-	intersection type (allOf)
+src/Kiota.Builder/CodeDOM/CodeUsing.cs::class::CodeUsing	class	missing	-	import/using statement
+src/Kiota.Builder/CodeDOM/CodeDocumentation.cs::class::CodeDocumentation	class	missing	-	doc comments
+src/Kiota.Builder/CodeDOM/DiscriminatorInformation.cs::class::DiscriminatorInformation	class	missing	-	polymorphic discriminator info
+src/Kiota.Builder/CodeDOM/DeprecationInformation.cs::class::DeprecationInformation	class	missing	-	deprecation metadata
+src/Kiota.Builder/CodeDOM/AccessModifier.cs::enum::AccessModifier	enum	missing	-	Public, Protected, Private
+src/Kiota.Builder/CodeDOM/ICodeElement.cs::interface::ICodeElement	module	missing	-	element identity/hierarchy
+src/Kiota.Builder/CodeDOM/IBlock.cs::interface::IBlock	module	missing	-	block structure
+src/Kiota.Builder/CodeDOM/IDocumentedElement.cs::interface::IDocumentedElement	module	missing	-	documentation comments
+src/Kiota.Builder/CodeDOM/IDeprecableElement.cs::interface::IDeprecableElement	module	missing	-	deprecation metadata
+src/Kiota.Builder/CodeDOM/IAccessibleElement.cs::interface::IAccessibleElement	module	missing	-	access modifiers
+src/Kiota.Builder/CodeDOM/IAlternativeName.cs::interface::IAlternativeName	module	missing	-	alternative serialization names
+src/Kiota.Builder/CodeDOM/ITypeDefinition.cs::interface::ITypeDefinition	module	missing	-	type definition protocol
+src/Kiota.Builder/CodeDOM/IDiscriminatorInformationHolder.cs::interface::IDiscriminatorInformationHolder	module	missing	-	polymorphic discriminator
+src/Kiota.Builder/CodeDOM/NamespaceDifferentialTracker.cs::class::NamespaceDifferentialTracker	class	missing	-	namespace diff tracking
+src/Kiota.Builder/Extensions/OpenApiUrlTreeNodeExtensions.cs::class::OpenApiUrlTreeNodeExtensions	module	missing	-	URL tree node manipulation
+src/Kiota.Builder/Extensions/OpenApiSchemaExtensions.cs::class::OpenApiSchemaExtensions	module	missing	-	schema manipulation
+src/Kiota.Builder/Extensions/OpenApiDocumentExtensions.cs::class::OpenApiDocumentExtensions	module	missing	-	document-level utilities
+src/Kiota.Builder/Extensions/OpenApiOperationExtensions.cs::class::OpenApiOperationExtensions	module	missing	-	response/request schema extraction
+src/Kiota.Builder/Extensions/OpenApiSettingsExtensions.cs::class::OpenApiSettingsExtensions	module	missing	-	reader settings configuration
+src/Kiota.Builder/KiotaBuilder.cs::class::KiotaBuilder	class	missing	-	core pipeline
+src/Kiota.Builder/OpenApiDocumentDownloadService.cs::class::OpenApiDocumentDownloadService	class	missing	-	document loading
+src/Kiota.Builder/PathSegmenters/IPathSegmenter.cs::interface::IPathSegmenter	module	missing	-	path segmenter interface
+src/Kiota.Builder/PathSegmenters/CommonPathSegmenter.cs::class::CommonPathSegmenter	class	missing	-	shared path segmentation

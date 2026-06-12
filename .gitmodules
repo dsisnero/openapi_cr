@@ -1,0 +1,4 @@
+[submodule "vendor/kiota"]
+	path = vendor/kiota
+	url = https://github.com/microsoft/kiota.git
+	branch = main

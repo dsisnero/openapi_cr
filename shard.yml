@@ -1,0 +1,19 @@
+name: openapi_cr
+version: 0.1.0
+
+authors:
+  - Dominic Sisneros <dsisnero@gmail.com>
+
+targets:
+  openapi_cr:
+    main: src/openapi_cr.cr
+
+crystal: '>= 1.20.2'
+
+dependencies:
+
+development_dependencies:
+  ameba:
+    github: crystal-ameba/ameba
+
+license: MIT
