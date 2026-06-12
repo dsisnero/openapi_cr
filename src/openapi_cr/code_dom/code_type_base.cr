@@ -1,6 +1,51 @@
 module OpenapiCr
   module CodeDOM
-    class CodeTypeBase < CodeElement
+    enum CodeTypeCollectionKind
+      None
+      Array
+      Complex
+    end
+
+    abstract class CodeTypeBase < CodeTerminal
+      @action_of : Bool = false
+      @nullable : Bool = true
+
+      def action_of : Bool
+        @action_of
+      end
+
+      def action_of=(value : Bool)
+        @action_of = value
+      end
+
+      def nullable? : Bool
+        @nullable
+      end
+
+      def nullable=(value : Bool)
+        @nullable = value
+      end
+
+      property collection_kind : CodeTypeCollectionKind = CodeTypeCollectionKind::None
+
+      def collection? : Bool
+        collection_kind != CodeTypeCollectionKind::None
+      end
+
+      def array? : Bool
+        collection_kind == CodeTypeCollectionKind::Array
+      end
+
+      def all_types : Array(CodeType)
+        case self
+        when CodeType
+          [self]
+        when CodeComposedTypeBase
+          types
+        else
+          [] of CodeType
+        end
+      end
     end
   end
 end
