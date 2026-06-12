@@ -37,11 +37,10 @@ module OpenapiCr
       end
 
       def all_types : Array(CodeType)
-        case self
-        when CodeType
+        if self.is_a?(CodeType)
           [self]
-        when CodeComposedTypeBase
-          types
+        elsif self.is_a?(CodeComposedTypeBase)
+          self.as(CodeComposedTypeBase).types
         else
           [] of CodeType
         end
