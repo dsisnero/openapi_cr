@@ -5,11 +5,13 @@ module OpenapiCr
 
     @client_namespace_name : String
     @models_namespace_name : String
+    @doc : OpenAPI::OpenApiDocument?
 
     def initialize(@client_namespace_name : String = "ApiClient", @models_namespace_name : String = "Models")
     end
 
     def create_uri_space(doc : OpenAPI::OpenApiDocument) : OpenAPI::OpenApiUrlTreeNode
+      @doc = doc
       OpenAPI::OpenApiUrlTreeNode.create(doc)
     end
 
@@ -19,9 +21,22 @@ module OpenapiCr
         code_namespace = rn.add_namespace(@client_namespace_name)
         @models_namespace = rn.add_namespace(@models_namespace_name)
         create_request_builder_class(code_namespace, root, root)
+        create_models_from_components
         rn
       else
         raise "failed to initialize root namespace"
+      end
+    end
+
+    private def create_models_from_components
+      return unless (doc = @doc) && (mn = @models_namespace)
+
+      if components = doc.components
+        if schemas = components.schemas
+          schemas.each do |schema_name, schema|
+            create_model_class(mn, schema, schema_name)
+          end
+        end
       end
     end
 

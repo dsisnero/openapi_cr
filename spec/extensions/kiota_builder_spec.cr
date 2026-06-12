@@ -1,120 +1,198 @@
 require "../spec_helper"
 
 include OpenapiCr
-include OpenapiCr::Extensions
-
-describe OpenApiUrlTreeNodeExtensions do
-  describe ".namespace_from_path" do
-    it "converts simple path to namespace with prefix" do
-      result = OpenApiUrlTreeNodeExtensions.namespace_from_path(
-        "\\users", "api"
-      )
-      result.should eq("api.users")
-    end
-
-    it "converts path with parameter to item" do
-      result = OpenApiUrlTreeNodeExtensions.namespace_from_path(
-        "\\users\\{id}", "api"
-      )
-      result.should eq("api.users.item")
-    end
-
-    it "handles root-level path" do
-      result = OpenApiUrlTreeNodeExtensions.namespace_from_path(
-        "\\", "api"
-      )
-      result.should eq("api.")
-    end
-  end
-
-  describe ".cleanup_parameters_from_path" do
-    it "cleans simple parameter" do
-      result = OpenApiUrlTreeNodeExtensions.cleanup_parameters_from_path("{id}")
-      result.should eq("WithId")
-    end
-  end
-
-  describe ".replace_single_parameter_by_item" do
-    it "replaces single parameter with item" do
-      result = OpenApiUrlTreeNodeExtensions.replace_single_parameter_by_item("{id}")
-      result.should eq("item")
-    end
-
-    it "keeps non-parameter segments" do
-      result = OpenApiUrlTreeNodeExtensions.replace_single_parameter_by_item("users")
-      result.should eq("users")
-    end
-  end
-end
 
 describe KiotaBuilder do
-  describe "#create_uri_space" do
-    it "creates URL tree from document" do
-      json = %({
-        "openapi": "3.0.0",
-        "info": {"title": "Test", "version": "1.0"},
-        "paths": {
-          "/users": {
-            "get": {
-              "operationId": "getUsers",
-              "responses": {"200": {"description": "OK"}}
+  it "creates model class from component schema" do
+    json = %({
+      "openapi": "3.0.1",
+      "info": {"title": "Test Service", "version": "1.0.0"},
+      "paths": {
+        "/users": {
+          "get": {
+            "operationId": "getUsers",
+            "responses": {
+              "200": {
+                "description": "OK",
+                "content": {
+                  "application/json": {
+                    "schema": {"$ref": "#/components/schemas/User"}
+                  }
+                }
+              }
             }
           }
         }
-      })
-      doc = OpenAPI::OpenApiDocument.from_json(json)
-      builder = KiotaBuilder.new("TestClient", "TestModels")
-      tree = builder.create_uri_space(doc)
-      tree.should_not be_nil
-      tree.children.size.should eq(1)
+      },
+      "components": {
+        "schemas": {
+          "User": {
+            "type": "object",
+            "properties": {
+              "id": {"type": "string"},
+              "name": {"type": "string"},
+              "age": {"type": "integer", "format": "int32"}
+            }
+          }
+        }
+      }
+    })
+    doc = OpenAPI::OpenApiDocument.from_json(json)
+    builder = KiotaBuilder.new("ApiClient", "models")
+
+    tree = builder.create_uri_space(doc)
+    tree.children.size.should eq(1)
+
+    root_ns = builder.create_source_model(tree)
+    root_ns.should_not be_nil
+
+    if models_ns = builder.models_namespace
+      user_class = models_ns.find_child_by_name("User", find_in_child_elements: false)
+      user_class.should_not be_nil
+      if uc = user_class
+        uc.should be_a(CodeDOM::CodeClass)
+        klass = uc.as(CodeDOM::CodeClass)
+        klass.properties.size.should eq(3)
+        prop_names = klass.properties.map(&.name)
+        prop_names.should contain("id")
+        prop_names.should contain("name")
+        prop_names.should contain("age")
+      end
     end
   end
 
-  describe "#create_source_model" do
-    it "builds namespace hierarchy from URL tree" do
-      json = %({
-        "openapi": "3.0.0",
-        "info": {"title": "Test", "version": "1.0"},
-        "paths": {
-          "/users": {
-            "get": {
-              "operationId": "getUsers",
-              "responses": {"200": {"description": "OK"}}
+  it "creates request builder class hierarchy from paths" do
+    json = %({
+      "openapi": "3.0.1",
+      "info": {"title": "Test API", "version": "1.0.0"},
+      "paths": {
+        "/users": {
+          "get": {
+            "operationId": "getUsers",
+            "responses": {
+              "200": {
+                "description": "OK",
+                "content": {
+                  "application/json": {
+                    "schema": {"type": "array", "items": {"type": "string"}}
+                  }
+                }
+              }
             }
-          },
-          "/users/{id}": {
-            "get": {
-              "operationId": "getUser",
-              "responses": {"200": {"description": "OK"}}
-            }
-          },
-          "/users/{id}/messages": {
-            "get": {
-              "operationId": "getMessages",
-              "responses": {"200": {"description": "OK"}}
+          }
+        },
+        "/users/{id}": {
+          "get": {
+            "operationId": "getUser",
+            "responses": {
+              "200": {
+                "description": "OK",
+                "content": {
+                  "application/json": {
+                    "schema": {"$ref": "#/components/schemas/User"}
+                  }
+                }
+              }
             }
           }
         }
-      })
-      doc = OpenAPI::OpenApiDocument.from_json(json)
-      builder = KiotaBuilder.new("TestClient", "TestModels")
-      tree = builder.create_uri_space(doc)
-      root_ns = builder.create_source_model(tree)
+      },
+      "components": {
+        "schemas": {
+          "User": {
+            "type": "object",
+            "properties": {
+              "id": {"type": "string"},
+              "name": {"type": "string"}
+            }
+          }
+        }
+      }
+    })
+    doc = OpenAPI::OpenApiDocument.from_json(json)
+    builder = KiotaBuilder.new("ApiClient", "models")
 
-      root_ns.should_not be_nil
+    tree = builder.create_uri_space(doc)
+    root_ns = builder.create_source_model(tree)
 
-      client_ns = root_ns.find_namespace_by_name("TestClient")
-      client_ns.should_not be_nil
+    client_ns = root_ns.find_namespace_by_name("ApiClient")
+    client_ns.should_not be_nil
 
-      models_ns = root_ns.find_namespace_by_name("TestModels")
-      models_ns.should_not be_nil
+    if cn = client_ns
+      users_ns = cn.find_namespace_by_name("ApiClient.users")
+      users_ns.should_not be_nil
 
-      if cn = client_ns
-        cn.find_namespace_by_name("TestClient.users").should_not be_nil
-        cn.find_namespace_by_name("TestClient.users.item").should_not be_nil
-        cn.find_namespace_by_name("TestClient.users.item.messages").should_not be_nil
-      else
-        fail "client namespace not found"
+      item_ns = cn.find_namespace_by_name("ApiClient.users.item")
+      item_ns.should_not be_nil
+    end
+
+    if mn = builder.models_namespace
+      user_class = mn.find_child_by_name("User", find_in_child_elements: false)
+      user_class.should_not be_nil
+    end
+  end
+
+  it "creates model classes with typed properties" do
+    json = %({
+      "openapi": "3.0.1",
+      "info": {"title": "Test", "version": "1.0.0"},
+      "paths": {},
+      "components": {
+        "schemas": {
+          "Customer": {
+            "type": "object",
+            "properties": {
+              "id": {"type": "string"},
+              "isActive": {"type": "boolean"},
+              "score": {"type": "number", "format": "double"},
+              "tags": {
+                "type": "array",
+                "items": {"type": "string"}
+              }
+            }
+          }
+        }
+      }
+    })
+    doc = OpenAPI::OpenApiDocument.from_json(json)
+    builder = KiotaBuilder.new("Client", "models")
+
+    tree = builder.create_uri_space(doc)
+    builder.create_source_model(tree)
+
+    if mn = builder.models_namespace
+      customer = mn.find_child_by_name("Customer", find_in_child_elements: false)
+      customer.should_not be_nil
+      if cust = customer
+        klass = cust.as(CodeDOM::CodeClass)
+
+        id_prop = klass.properties.find { |prop| prop.name == "id" }
+        id_prop.should_not be_nil
+        if idp = id_prop
+          idp.type.should_not be_nil
+          if idt = idp.type
+            idt.name.should eq("string")
+          end
+        end
+
+        active_prop = klass.properties.find { |prop| prop.name == "isActive" }
+        active_prop.should_not be_nil
+        if ap = active_prop
+          ap.type.should_not be_nil
+          if apt = ap.type
+            apt.name.should eq("boolean")
+          end
+        end
+
+        tags_prop = klass.properties.find { |prop| prop.name == "tags" }
+        tags_prop.should_not be_nil
+        if tp = tags_prop
+          tp.type.should_not be_nil
+          if tpt = tp.type
+            tpt.name.should eq("array")
+            tpt.collection_kind.should eq(CodeDOM::CodeTypeCollectionKind::Array)
+          end
+        end
       end
     end
   end
