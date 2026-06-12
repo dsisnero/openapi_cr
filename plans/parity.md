@@ -79,14 +79,13 @@ C# interfaces mapped to Crystal modules with abstract methods.
 
 The primary CodeDOM node types used in tree construction.
 
-- [ ] `CodeNamespace` — top-level namespace container
-- [ ] `CodeFile` — file representation
-- [ ] `CodeClass` — class definition
-- [ ] `CodeEnum` — enum definition
-- [ ] `CodeEnumOption` — enum member option
-- [ ] `CodeMethod` — method definition
-- [ ] `CodeProperty` — property definition
-- [ ] `CodeParameter` — parameter definition
+- [x] `CodeNamespace` — top-level namespace container (InitRootNamespace, AddClass, AddEnum, FindNamespaceByName, AddNamespace, Depth)
+- [x] `CodeClass` — minimal stub extending ProprietableBlock
+- [x] `CodeEnum` — enum definition (Options, Flags, AddOption)
+- [x] `CodeEnumOption` — enum member option
+- [x] `CodeMethod` — method definition (Parameters, ReturnType, async?/static?/abstract?)
+- [x] `CodeProperty` — property definition (CodePropertyKind, Type, wire_name)
+- [x] `CodeParameter` — parameter definition (CodeParameterKind, Type, optional?, wire_name)
 
 **Mapped:**
 - `CodeDOM/CodeNamespace.cs::class::CodeNamespace`
@@ -250,7 +249,7 @@ These are not in upstream manifests but are required by the extensions and build
 | 1. CodeDOM Foundation | completed |
 | 2. CodeDOM Enums | in progress (1/8) |
 | 3. CodeDOM Interfaces / Mixins | in progress (2/8) |
-| 4. CodeDOM Core Types | not started |
+| 4. CodeDOM Core Types | in progress (7/8 - CodeFile remaining) |
 | 5. CodeDOM Advanced Types | not started |
 | 6. CodeDOM Type System | not started |
 | 7. CodeDOM Utilities | not started |

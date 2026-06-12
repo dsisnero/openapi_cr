@@ -22,6 +22,12 @@ require "./openapi_cr/code_dom/code_enum"
 require "./openapi_cr/code_dom/proprietable_block"
 require "./openapi_cr/code_dom/code_class"
 require "./openapi_cr/code_dom/code_namespace"
+require "./openapi_cr/code_dom/code_interface"
+require "./openapi_cr/code_dom/code_function"
+require "./openapi_cr/code_dom/code_constant"
+require "./openapi_cr/code_dom/code_indexer"
+require "./openapi_cr/code_dom/code_file"
+require "./openapi_cr/code_dom/deprecation_information"
 
 module OpenapiCr
   VERSION = "0.1.0"
