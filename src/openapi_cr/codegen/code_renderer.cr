@@ -22,6 +22,19 @@ module OpenapiCr
         path
       end
 
+      def render_namespace(ns : CodeDOM::CodeNamespace) : Array(String)
+        paths = [] of String
+        children = ns.get_child_elements(inner_only: true)
+        children.each do |child|
+          if child.is_a?(CodeDOM::CodeClass) || child.is_a?(CodeDOM::CodeEnum)
+            paths << render_to_file(child, ns)
+          elsif child.is_a?(CodeDOM::CodeNamespace)
+            paths.concat(render_namespace(child))
+          end
+        end
+        paths
+      end
+
       def write_element(element : CodeDOM::CodeElement, writer : LanguageWriter) : Nil
         case element
         when CodeDOM::CodeClass
