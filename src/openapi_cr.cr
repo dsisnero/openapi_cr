@@ -38,6 +38,7 @@ require "./openapi_cr/code_dom/code_composed_type"
 
 require "./openapi_cr/openapi/enums"
 require "./openapi_cr/openapi/model"
+require "./openapi_cr/openapi/url_tree_node"
 
 module OpenapiCr
   VERSION = "0.1.0"
