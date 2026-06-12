@@ -41,6 +41,7 @@ require "./openapi_cr/openapi/model"
 require "./openapi_cr/openapi/url_tree_node"
 
 require "./openapi_cr/extensions/url_tree_node_extensions"
+require "./openapi_cr/extensions/schema_extensions"
 require "./openapi_cr/kiota_builder"
 
 module OpenapiCr
