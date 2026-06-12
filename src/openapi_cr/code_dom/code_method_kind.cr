@@ -21,5 +21,17 @@ module OpenapiCr
       RawUrlBuilder
       ErrorMessageOverride
     end
+
+    enum HttpMethod
+      Get
+      Post
+      Patch
+      Put
+      Delete
+      Options
+      Connect
+      Head
+      Trace
+    end
   end
 end

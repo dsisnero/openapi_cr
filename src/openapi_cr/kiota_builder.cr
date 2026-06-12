@@ -83,6 +83,8 @@ module OpenapiCr
         end
       end
 
+      create_operation_methods(code_class, current_node)
+
       current_node.children.each_value do |child|
         child_ns_name = Extensions::OpenApiUrlTreeNodeExtensions.node_namespace_from_path(
           child, @client_namespace_name
@@ -132,6 +134,65 @@ module OpenapiCr
       ct = CodeDOM::CodeType.new(name: prop_type_name)
       prop.type = ct
       parent_class.add_property(prop)
+    end
+
+    private def create_operation_methods(
+      parent_class : CodeDOM::CodeClass,
+      current_node : OpenAPI::OpenApiUrlTreeNode,
+    )
+      label = OpenAPI::OpenApiUrlTreeNode::DEFAULT_LABEL
+      return unless current_node.has_operations?(label)
+
+      path_item = current_node.path_items[label]?
+      return unless path_item
+
+      path_item.operations.each do |http_method, operation|
+        code_method = create_single_operation_method(http_method, operation)
+        parent_class.add_method(code_method)
+      end
+    end
+
+    private def create_single_operation_method(
+      http_method : String,
+      operation : OpenAPI::OpenApiOperation,
+    ) : CodeDOM::CodeMethod
+      code_method = CodeDOM::CodeMethod.new(name: http_method.downcase.capitalize)
+      code_method.kind = method_kind_for_http_method(http_method)
+      code_method.http_method = http_method_enum(http_method)
+
+      if summary = operation.summary
+        code_method.documentation.description_template = summary
+      end
+
+      response_schema = Extensions::OpenApiOperationExtensions.response_schema(operation)
+      if response_schema
+        code_method.return_type = resolve_type_for_schema(response_schema)
+      end
+
+      code_method
+    end
+
+    private def method_kind_for_http_method(http_method : String) : CodeDOM::CodeMethodKind
+      case http_method
+      when "GET", "DELETE", "HEAD"
+        CodeDOM::CodeMethodKind::RequestExecutor
+      else
+        CodeDOM::CodeMethodKind::RequestGenerator
+      end
+    end
+
+    private def http_method_enum(http_method : String) : CodeDOM::HttpMethod
+      case http_method
+      when "GET"     then CodeDOM::HttpMethod::Get
+      when "POST"    then CodeDOM::HttpMethod::Post
+      when "PUT"     then CodeDOM::HttpMethod::Put
+      when "PATCH"   then CodeDOM::HttpMethod::Patch
+      when "DELETE"  then CodeDOM::HttpMethod::Delete
+      when "OPTIONS" then CodeDOM::HttpMethod::Options
+      when "HEAD"    then CodeDOM::HttpMethod::Head
+      when "TRACE"   then CodeDOM::HttpMethod::Trace
+      else                CodeDOM::HttpMethod::Get
+      end
     end
 
     private def node_navigation_name(node : OpenAPI::OpenApiUrlTreeNode) : String

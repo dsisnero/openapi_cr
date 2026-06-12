@@ -287,4 +287,84 @@ describe KiotaBuilder do
       end
     end
   end
+
+  it "creates operation methods for path items" do
+    json = %({
+      "openapi": "3.0.1",
+      "info": {"title": "Test", "version": "1.0.0"},
+      "paths": {
+        "/users": {
+          "get": {
+            "operationId": "getUsers",
+            "summary": "Get all users",
+            "responses": {
+              "200": {
+                "description": "OK",
+                "content": {
+                  "application/json": {
+                    "schema": {"$ref": "#/components/schemas/User"}
+                  }
+                }
+              }
+            }
+          },
+          "post": {
+            "operationId": "createUser",
+            "summary": "Create a user",
+            "responses": {
+              "201": {
+                "description": "Created",
+                "content": {
+                  "application/json": {
+                    "schema": {"$ref": "#/components/schemas/User"}
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "components": {
+        "schemas": {
+          "User": {
+            "type": "object",
+            "properties": {"id": {"type": "string"}, "name": {"type": "string"}}
+          }
+        }
+      }
+    })
+    doc = OpenAPI::OpenApiDocument.from_json(json)
+    builder = KiotaBuilder.new("ApiClient", "models")
+    tree = builder.create_uri_space(doc)
+    root_ns = builder.create_source_model(tree)
+
+    users_ns = root_ns.find_namespace_by_name("ApiClient.users")
+    users_ns.should_not be_nil
+
+    if un = users_ns
+      users_class = un.find_child_by_name("UsersRequestBuilder", find_in_child_elements: false)
+      users_class.should_not be_nil
+
+      if uc = users_class
+        klass = uc.as(CodeDOM::CodeClass)
+        methods = klass.methods
+        methods.size.should eq(2)
+
+        get_method = methods.find { |meth| meth.name == "Get" }
+        get_method.should_not be_nil
+        if gm = get_method
+          gm.kind.should eq(CodeDOM::CodeMethodKind::RequestExecutor)
+          gm.http_method.should eq(CodeDOM::HttpMethod::Get)
+          gm.return_type.should_not be_nil
+        end
+
+        post_method = methods.find { |meth| meth.name == "Post" }
+        post_method.should_not be_nil
+        if pm = post_method
+          pm.kind.should eq(CodeDOM::CodeMethodKind::RequestGenerator)
+          pm.http_method.should eq(CodeDOM::HttpMethod::Post)
+        end
+      end
+    end
+  end
 end

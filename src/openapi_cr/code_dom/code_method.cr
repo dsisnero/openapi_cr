@@ -7,6 +7,7 @@ module OpenapiCr
       property accessed_property : CodeProperty?
       property base_url : String = ""
       property path_segment : String = ""
+      property http_method : HttpMethod?
       @documentation : CodeDocumentation
       @parameters : Hash(String, CodeParameter)
 
