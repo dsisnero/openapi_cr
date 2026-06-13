@@ -1,6 +1,6 @@
 require "../spec_helper"
 
-include OpenapiCr::CodeDOM
+include OpenapiGenerator::CodeDOM
 
 class TestCodeBlock < CodeBlock
   def add_child(element : CodeElement)

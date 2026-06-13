@@ -1,11 +1,11 @@
-name: openapi_cr
+name: openapi
 version: 0.1.0
 
 authors:
   - Dominic Sisneros <dsisnero@gmail.com>
 
 targets:
-  openapi_cr:
+  openapi:
     main: src/cli.cr
 
 crystal: '>= 1.20.2'

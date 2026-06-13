@@ -1,0 +1,28 @@
+module OpenapiGenerator
+  module Codegen
+    module CrystalConventions
+      TYPE_MAP = {
+        "string"    => "String",
+        "integer"   => "Int32",
+        "int32"     => "Int32",
+        "int64"     => "Int64",
+        "number"    => "Float64",
+        "float"     => "Float64",
+        "double"    => "Float64",
+        "float64"   => "Float64",
+        "boolean"   => "Bool",
+        "bool"      => "Bool",
+        "binary"    => "Bytes",
+        "date-time" => "Time",
+        "date"      => "Time",
+        "time"      => "Time",
+        "void"      => "Nil",
+      }
+
+      def self.crystal_type(code_type_name : String?) : String
+        return "Nil" unless code_type_name
+        TYPE_MAP[code_type_name.downcase]? || code_type_name
+      end
+    end
+  end
+end

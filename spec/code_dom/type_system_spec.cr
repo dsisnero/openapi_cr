@@ -1,6 +1,6 @@
 require "../spec_helper"
 
-include OpenapiCr::CodeDOM
+include OpenapiGenerator::CodeDOM
 
 describe CodeTypeBase do
   describe "#initialize" do

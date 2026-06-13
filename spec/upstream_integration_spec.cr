@@ -1,7 +1,7 @@
 require "./spec_helper"
 require "yaml"
 
-include OpenapiCr
+include OpenapiGenerator
 
 describe "Upstream Integration Tests" do
   describe "ToDoApi.yaml" do

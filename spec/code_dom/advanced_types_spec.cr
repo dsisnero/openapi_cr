@@ -1,6 +1,6 @@
 require "../spec_helper"
 
-include OpenapiCr::CodeDOM
+include OpenapiGenerator::CodeDOM
 
 describe CodeInterface do
   describe "#initialize" do
@@ -120,7 +120,7 @@ describe CodeIndexer do
   describe "#return_type" do
     it "can be set and read" do
       indexer = CodeIndexer.new(name: "idx")
-      type = CodeTypeBase.new(name: "String")
+      type = CodeType.new(name: "String")
       indexer.return_type = type
       indexer.return_type.should eq(type)
     end

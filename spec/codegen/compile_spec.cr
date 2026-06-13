@@ -1,6 +1,6 @@
 require "../spec_helper"
 
-include OpenapiCr
+include OpenapiGenerator
 
 describe "Generated code compiles" do
   it "renders a model class with shard require paths" do
@@ -38,8 +38,8 @@ describe "Generated code compiles" do
     File.exists?(customer_file).should be_true
 
     content = File.read(customer_file)
-    content.should contain("require \"openapi_cr/http/abstractions\"")
-    content.should contain("require \"openapi_cr/http/auth_provider\"")
+    content.should contain("require \"openapi/http/abstractions\"")
+    content.should contain("require \"openapi/http/auth_provider\"")
     content.should contain("class Customer")
     content.should contain("include JSON::Serializable")
   end

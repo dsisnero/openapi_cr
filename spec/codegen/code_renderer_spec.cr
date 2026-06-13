@@ -1,7 +1,7 @@
 require "../spec_helper"
 
-include OpenapiCr
-include OpenapiCr::Codegen
+include OpenapiGenerator
+include OpenapiGenerator::Codegen
 
 describe CrystalConventions do
   describe ".crystal_type" do

@@ -3,3 +3,6 @@
 /.shards/
 *.dwarf
 .crystal-cache/
+.lattice-cache/
+temp/
+todo/

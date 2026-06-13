@@ -1,6 +1,6 @@
 require "../spec_helper"
 
-include OpenapiCr
+include OpenapiGenerator
 
 describe OpenApiDocumentDownloadService do
   describe "#load_from_file" do

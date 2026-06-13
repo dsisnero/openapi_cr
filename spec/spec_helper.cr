@@ -1,2 +1,3 @@
 require "spec"
-require "../src/openapi_cr"
+require "../src/openapi"
+require "../src/openapi_generator"

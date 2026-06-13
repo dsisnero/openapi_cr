@@ -1,8 +1,8 @@
 require "clip"
 require "file_utils"
-require "./openapi_cr"
+require "./openapi_generator"
 
-module OpenapiCr
+module OpenapiGenerator
   @[Clip::Doc("Generate a Crystal API client from an OpenAPI description.")]
   class GenerateCommand
     include Clip::Mapper
@@ -82,12 +82,12 @@ class OpenapiCLI
   include Clip::Mapper
 
   Clip.add_commands({
-    "generate" => OpenapiCr::GenerateCommand,
+    "generate" => OpenapiGenerator::GenerateCommand,
   })
 
   def run
-    puts "openapi_cr #{OpenapiCr::VERSION}"
-    puts "Usage: openapi_cr generate -d <openapi.json> [-o ./output] [-c ApiClient] [--models-name Models] [--co]"
+    puts "openapi #{Openapi::VERSION}"
+    puts "Usage: openapi generate -d <openapi.json> [-o ./output] [-c ApiClient] [--models-name Models] [--co]"
   end
 
   def self.main

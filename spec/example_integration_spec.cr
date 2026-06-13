@@ -1,6 +1,6 @@
 require "./spec_helper"
 
-include OpenapiCr
+include OpenapiGenerator
 
 describe "Real OpenAPI examples" do
   it "processes ModelWithDefaultValues.json end-to-end" do

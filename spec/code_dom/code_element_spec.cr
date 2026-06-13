@@ -1,6 +1,6 @@
 require "../spec_helper"
 
-include OpenapiCr::CodeDOM
+include OpenapiGenerator::CodeDOM
 
 # Concrete subclass for testing abstract CodeElement
 class TestElement < CodeElement
@@ -48,12 +48,12 @@ describe CodeElement do
     end
   end
 
-  describe "#is_child_of" do
+  describe "#child_of?" do
     it "returns true when element is direct child" do
       parent = TestElement.new(name: "parent")
       child = TestElement.new(name: "child")
       child.parent = parent
-      child.is_child_of(parent).should be_true
+      child.child_of?(parent).should be_true
     end
 
     it "returns true for transitive parent relationship" do
@@ -62,7 +62,7 @@ describe CodeElement do
       leaf = TestElement.new(name: "leaf")
       mid.parent = root
       leaf.parent = mid
-      leaf.is_child_of(root).should be_true
+      leaf.child_of?(root).should be_true
     end
 
     it "returns false with immediate_only when only transitive" do
@@ -71,19 +71,19 @@ describe CodeElement do
       leaf = TestElement.new(name: "leaf")
       mid.parent = root
       leaf.parent = mid
-      leaf.is_child_of(root, immediate_only: true).should be_false
+      leaf.child_of?(root, immediate_only: true).should be_false
     end
 
     it "returns false when element is unrelated" do
       a = TestElement.new(name: "a")
       b = TestElement.new(name: "b")
-      a.is_child_of(b).should be_false
+      a.child_of?(b).should be_false
     end
 
     it "raises on nil argument" do
       elem = TestElement.new(name: "elem")
       expect_raises(ArgumentError) do
-        elem.is_child_of(nil)
+        elem.child_of?(nil)
       end
     end
   end

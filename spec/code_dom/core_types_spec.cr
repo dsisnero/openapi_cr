@@ -1,6 +1,6 @@
 require "../spec_helper"
 
-include OpenapiCr::CodeDOM
+include OpenapiGenerator::CodeDOM
 
 describe CodeParameter do
   describe "#initialize" do
@@ -19,7 +19,7 @@ describe CodeParameter do
   describe "#type" do
     it "can be set and read" do
       param = CodeParameter.new(name: "p")
-      type = CodeTypeBase.new(name: "String")
+      type = CodeType.new(name: "String")
       param.type = type
       param.type.should eq(type)
     end

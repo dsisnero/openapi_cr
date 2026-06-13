@@ -6,28 +6,28 @@ describe "CLI" do
   describe "generate command" do
     it "parses --output / -o" do
       result = OpenapiCLI.parse(["generate", "-o", "/tmp/out"])
-      if cmd = result.as?(OpenapiCr::GenerateCommand)
+      if cmd = result.as?(OpenapiGenerator::GenerateCommand)
         cmd.output.should eq("/tmp/out")
       end
     end
 
     it "parses --client-name / -c" do
       result = OpenapiCLI.parse(["generate", "-c", "MyClient", "-d", "api.json"])
-      if cmd = result.as?(OpenapiCr::GenerateCommand)
+      if cmd = result.as?(OpenapiGenerator::GenerateCommand)
         cmd.client_name.should eq("MyClient")
       end
     end
 
     it "parses --models-name" do
       result = OpenapiCLI.parse(["generate", "--models-name", "Entities", "-d", "api.json"])
-      if cmd = result.as?(OpenapiCr::GenerateCommand)
+      if cmd = result.as?(OpenapiGenerator::GenerateCommand)
         cmd.models_name.should eq("Entities")
       end
     end
 
     it "parses --clean-output / --co" do
       result = OpenapiCLI.parse(["generate", "--co", "-d", "api.json"])
-      if cmd = result.as?(OpenapiCr::GenerateCommand)
+      if cmd = result.as?(OpenapiGenerator::GenerateCommand)
         cmd.clean_output?.should be_true
       end
     end
@@ -41,7 +41,7 @@ describe "CLI" do
         "--models-name", "Domain",
         "--co",
       ])
-      if cmd = result.as?(OpenapiCr::GenerateCommand)
+      if cmd = result.as?(OpenapiGenerator::GenerateCommand)
         cmd.input.should eq("api.json")
         cmd.output.should eq("./generated")
         cmd.client_name.should eq("MyApi")
@@ -59,7 +59,7 @@ describe "CLI" do
 
     it "shows help for generate command" do
       result = OpenapiCLI.parse(["generate", "--help"])
-      result.should be_a(OpenapiCr::GenerateCommand::Help)
+      result.should be_a(OpenapiGenerator::GenerateCommand::Help)
     end
   end
 
@@ -71,7 +71,7 @@ describe "CLI" do
       tmpdir = File.join(Dir.tempdir, "cli_todo_#{Random.rand(99999)}")
       Dir.mkdir(tmpdir)
 
-      cmd = OpenapiCr::GenerateCommand.new(
+      cmd = OpenapiGenerator::GenerateCommand.new(
         ["generate", "-d", path, "-o", tmpdir, "-c", "TodoClient", "--models-name", "models"],
       )
 
@@ -95,7 +95,7 @@ describe "CLI" do
       tmpdir = File.join(Dir.tempdir, "cli_models_#{Random.rand(99999)}")
       Dir.mkdir(tmpdir)
 
-      cmd = OpenapiCr::GenerateCommand.new(
+      cmd = OpenapiGenerator::GenerateCommand.new(
         ["generate", "-d", path, "-o", tmpdir, "-c", "Client"],
       )
 
@@ -115,7 +115,7 @@ describe "CLI" do
       tmpdir = File.join(Dir.tempdir, "cli_petstore_#{Random.rand(99999)}")
       Dir.mkdir(tmpdir)
 
-      cmd = OpenapiCr::GenerateCommand.new(
+      cmd = OpenapiGenerator::GenerateCommand.new(
         ["generate", "-d", path, "-o", tmpdir, "-c", "PetStore", "--models-name", "models"],
       )
 
@@ -136,7 +136,7 @@ describe "CLI" do
       Dir.mkdir(tmpdir)
 
       # Generate first time
-      cmd1 = OpenapiCr::GenerateCommand.new(
+      cmd1 = OpenapiGenerator::GenerateCommand.new(
         ["generate", "-d", path, "-o", tmpdir],
       )
       cmd1.run
@@ -145,7 +145,7 @@ describe "CLI" do
       files1.should_not be_empty
 
       # Generate with --co
-      cmd2 = OpenapiCr::GenerateCommand.new(
+      cmd2 = OpenapiGenerator::GenerateCommand.new(
         ["generate", "-d", path, "-o", tmpdir, "--co"],
       )
       cmd2.run
@@ -155,7 +155,7 @@ describe "CLI" do
     end
 
     it "refuses to run without input file" do
-      cmd = OpenapiCr::GenerateCommand.new(
+      cmd = OpenapiGenerator::GenerateCommand.new(
         ["generate"],
       )
 
@@ -169,7 +169,7 @@ describe "CLI" do
       tmpdir = File.join(Dir.tempdir, "cli_naming_#{Random.rand(99999)}")
       Dir.mkdir(tmpdir)
 
-      cmd = OpenapiCr::GenerateCommand.new(
+      cmd = OpenapiGenerator::GenerateCommand.new(
         ["generate", "-d", path, "-o", tmpdir, "-c", "TodoClient", "--models-name", "models"],
       )
       cmd.run
@@ -199,7 +199,7 @@ describe "CLI" do
       tmpdir = File.join(Dir.tempdir, "cli_classname_#{Random.rand(99999)}")
       Dir.mkdir(tmpdir)
 
-      cmd = OpenapiCr::GenerateCommand.new(
+      cmd = OpenapiGenerator::GenerateCommand.new(
         ["generate", "-d", path, "-o", tmpdir, "-c", "TodoClient", "--models-name", "models"],
       )
       cmd.run
@@ -217,7 +217,7 @@ describe "CLI" do
       tmpdir = File.join(Dir.tempdir, "cli_requires_#{Random.rand(99999)}")
       Dir.mkdir(tmpdir)
 
-      cmd = OpenapiCr::GenerateCommand.new(
+      cmd = OpenapiGenerator::GenerateCommand.new(
         ["generate", "-d", path, "-o", tmpdir, "-c", "TodoClient", "--models-name", "models"],
       )
       cmd.run

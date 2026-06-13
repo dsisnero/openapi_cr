@@ -1,6 +1,6 @@
 require "../spec_helper"
 
-include OpenapiCr
+include OpenapiGenerator
 
 describe KiotaBuilder do
   it "creates model class from component schema" do

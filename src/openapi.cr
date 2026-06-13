@@ -1,0 +1,20 @@
+require "json"
+require "http"
+require "./openapi/http/request_adapter"
+require "./openapi/http/request_info"
+require "./openapi/http/serialization_writer"
+require "./openapi/http/parse_node"
+require "./openapi/http/parsable"
+require "./openapi/http/authentication_provider"
+require "./openapi/http/backing_store"
+require "./openapi/http/api_error"
+require "./openapi/http/allowed_hosts_validator"
+require "./openapi/http/paging"
+require "./openapi/http/multipart_body"
+require "./openapi/http/request_middleware"
+require "./openapi/http/auth_provider"
+require "./openapi/http/stdlib_adapter"
+
+module Openapi
+  VERSION = "0.1.0"
+end

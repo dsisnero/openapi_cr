@@ -1,7 +1,7 @@
 require "./spec_helper"
 
-include OpenapiCr
-include OpenapiCr::CodeDOM
+include OpenapiGenerator
+include OpenapiGenerator::CodeDOM
 
 describe "Remaining upstream tests" do
   describe "CodeUsingComparer" do

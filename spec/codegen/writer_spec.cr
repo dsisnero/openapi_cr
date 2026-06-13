@@ -1,7 +1,7 @@
 require "../spec_helper"
 
-include OpenapiCr
-include OpenapiCr::Codegen
+include OpenapiGenerator
+include OpenapiGenerator::Codegen
 
 def write_to_string(element : CodeDOM::CodeElement) : String
   io = IO::Memory.new
