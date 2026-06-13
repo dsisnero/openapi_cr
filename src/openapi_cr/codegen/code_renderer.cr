@@ -137,10 +137,8 @@ module OpenapiCr
       end
 
       private def write_preamble(writer : LanguageWriter, ns : CodeDOM::CodeNamespace) : Nil
-        depth = ns.name.split('.').count { |seg| !seg.empty? } + 2
-        prefix = "../" * depth
-        writer.line("require \"#{prefix}http/abstractions\"")
-        writer.line("require \"#{prefix}http/auth_provider\"")
+        writer.line("require \"openapi_cr/http/abstractions\"")
+        writer.line("require \"openapi_cr/http/auth_provider\"")
         writer.blank_line
         writer.line("include OpenapiCr::Http")
         writer.blank_line
