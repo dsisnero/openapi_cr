@@ -12,7 +12,7 @@ module OpenapiCr
       property items : OpenApiSchema?
       property properties : Hash(String, OpenApiSchema)?
       @[JSON::Field(key: "additionalProperties")]
-      property additional_properties : OpenApiSchema?
+      property additional_properties_raw : JSON::Any?
 
       @[JSON::Field(key: "enum")]
       property enum_values : Array(JSON::Any)?
@@ -24,10 +24,8 @@ module OpenapiCr
       property any_of : Array(OpenApiSchema)?
       property required : Array(String)?
       property deprecated : Bool?
-      property read_only : Bool?
-
       @[JSON::Field(key: "readOnly")]
-      property read_only_expanded : Bool?
+      property read_only : Bool?
 
       property discriminator : OpenApiDiscriminator?
 
@@ -194,11 +192,12 @@ module OpenapiCr
       include JSON::Serializable
 
       property openapi : String = ""
+      property swagger : String?
       property info : OpenApiInfo?
-
       property servers : Array(OpenApiServer)?
       property paths : Hash(String, OpenApiPathItem)?
       property components : OpenApiComponents?
+      property definitions : Hash(String, OpenApiSchema)?
       property tags : Array(OpenApiTag)?
 
       def self.from_json_file(path : String) : OpenApiDocument

@@ -35,11 +35,16 @@ module OpenapiCr
 
     private def create_models_from_components
       return unless (doc = @doc) && (mn = @models_namespace)
+
       if components = doc.components
         if schemas = components.schemas
           schemas.each do |schema_name, schema|
             create_model_class(mn, schema, schema_name)
           end
+        end
+      elsif definitions = doc.definitions
+        definitions.each do |schema_name, schema|
+          create_model_class(mn, schema, schema_name)
         end
       end
     end
