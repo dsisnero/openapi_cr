@@ -6,7 +6,7 @@ authors:
 
 targets:
   openapi_cr:
-    main: src/openapi_cr.cr
+    main: src/cli.cr
 
 crystal: '>= 1.20.2'
 
