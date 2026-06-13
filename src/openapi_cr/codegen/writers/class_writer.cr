@@ -38,23 +38,9 @@ module OpenapiCr
       end
 
       private def write_model_body(writer : LanguageWriter, klass : CodeDOM::CodeClass) : Nil
-        writer.line("include Parsable")
-        writer.line("include AdditionalDataHolder")
+        writer.line("include JSON::Serializable")
         writer.blank_line
-
-        write_properties(writer, klass)
-        writer.blank_line
-
-        writer.line("@additional_data : Hash(String, JSON::Any) = {} of String => JSON::Any")
-        writer.blank_line
-
-        write_accessors(writer, klass, "additional_data")
-        writer.blank_line
-
-        write_field_deserializers(writer, klass)
-        writer.blank_line
-
-        write_serialize(writer, klass)
+        write_properties(writer, klass, for_model: true)
       end
 
       private def write_request_builder_body(writer : LanguageWriter, klass : CodeDOM::CodeClass) : Nil
@@ -63,32 +49,6 @@ module OpenapiCr
         write_indexer(writer, klass)
         @constructor_writer.write(writer, klass)
         write_methods(writer, klass)
-      end
-
-      private def write_field_deserializers(writer : LanguageWriter, klass : CodeDOM::CodeClass) : Nil
-        writer.start_block("def get_field_deserializers : Hash(String, Proc(ParseNode, Nil))")
-        klass.properties.each do |prop|
-          writer.line("\"#{prop.name}\" => ->(n : ParseNode) { @#{prop.name} = n.get_string_value },")
-        end
-        writer.close_block
-      end
-
-      private def write_serialize(writer : LanguageWriter, klass : CodeDOM::CodeClass) : Nil
-        writer.start_block("def serialize(writer : SerializationWriter)")
-        klass.properties.each do |prop|
-          writer.line("writer.write_string_value(\"#{prop.name}\", @#{prop.name})")
-        end
-        writer.line("writer.write_any_value(\"additionalData\", @additional_data)")
-        writer.close_block
-      end
-
-      private def write_accessors(writer : LanguageWriter, klass : CodeDOM::CodeClass, name : String) : Nil
-        writer.start_block("def #{name} : Hash(String, JSON::Any)")
-        writer.line("@#{name}")
-        writer.close_block
-        writer.start_block("def #{name}=(value : Hash(String, JSON::Any))")
-        writer.line("@#{name} = value")
-        writer.close_block
       end
 
       private def resolve_superclass(klass : CodeDOM::CodeClass) : String
@@ -102,9 +62,9 @@ module OpenapiCr
         end
       end
 
-      private def write_properties(writer : LanguageWriter, klass : CodeDOM::CodeClass) : Nil
+      private def write_properties(writer : LanguageWriter, klass : CodeDOM::CodeClass, for_model : Bool = false) : Nil
         klass.properties.each do |prop|
-          @property_writer.write(writer, prop)
+          @property_writer.write(writer, prop, for_model: for_model)
         end
       end
 

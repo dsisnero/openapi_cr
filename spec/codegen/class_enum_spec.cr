@@ -21,11 +21,8 @@ describe "Class rendering" do
 
     output = render(klass)
     output.should contain("class User")
-    output.should contain("include Parsable")
-    output.should contain("include AdditionalDataHolder")
-    output.should contain("property id : String")
-    output.should contain("def get_field_deserializers")
-    output.should contain("def serialize")
+    output.should contain("include JSON::Serializable")
+    output.should contain("property id : String?")
     output.should contain("end")
   end
 

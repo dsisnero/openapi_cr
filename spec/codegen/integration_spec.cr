@@ -67,12 +67,10 @@ describe "End-to-End Integration" do
 
         content = File.read(user_file)
         content.should contain("class User")
-        content.should contain("include Parsable")
+        content.should contain("include JSON::Serializable")
         content.should contain("property id")
         content.should contain("property name")
         content.should contain("property email")
-        content.should contain("def get_field_deserializers")
-        content.should contain("def serialize")
       end
 
       if cn = client_ns

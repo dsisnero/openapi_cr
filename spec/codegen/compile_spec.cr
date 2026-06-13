@@ -51,12 +51,9 @@ describe "Generated code compiles" do
 
       content = File.read(customer_file)
       content.should contain("class Customer")
-      content.should contain("include Parsable")
-      content.should contain("include AdditionalDataHolder")
-      content.should contain("property id : String")
-      content.should contain("property name : String")
-      content.should contain("def get_field_deserializers")
-      content.should contain("def serialize")
+      content.should contain("include JSON::Serializable")
+      content.should contain("property id : String?")
+      content.should contain("property name : String?")
     end
   end
 end
