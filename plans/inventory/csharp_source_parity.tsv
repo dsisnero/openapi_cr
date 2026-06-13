@@ -1,46 +1,46 @@
 # source_api_id	status	crystal_refs	notes
-src/Kiota.Builder/CodeDOM/CodeElement.cs::class::CodeElement	ported	src/openapi_cr/code_dom/code_element.cr	baseline - abstract base class for all CodeDOM elements
-src/Kiota.Builder/CodeDOM/CodeTerminal.cs::class::CodeTerminal	ported	src/openapi_cr/code_dom/code_terminal.cr	baseline - leaf node base (no children except via base)
-src/Kiota.Builder/CodeDOM/CodeTerminalWithKind.cs::class::CodeTerminalWithKind	missing	-	baseline - terminal with enum kind discriminator
-src/Kiota.Builder/CodeDOM/CodeBlock.cs::class::CodeBlock	ported	src/openapi_cr/code_dom/code_block.cr	baseline - element with start/end blocks and InnerChildElements (includes BlockDeclaration/BlockEnd)
-src/Kiota.Builder/CodeDOM/ProprietableBlock.cs::class::ProprietableBlock	missing	-	baseline - block that can own properties and methods
-src/Kiota.Builder/CodeDOM/CodeNamespace.cs::class::CodeNamespace	missing	-	baseline - top-level namespace container
-src/Kiota.Builder/CodeDOM/CodeFile.cs::class::CodeFile	missing	-	baseline - file representation
-src/Kiota.Builder/CodeDOM/CodeClass.cs::class::CodeClass	missing	-	baseline - class definition with CodeClassKind enum
-src/Kiota.Builder/CodeDOM/CodeEnum.cs::class::CodeEnum	missing	-	baseline - enum definition
-src/Kiota.Builder/CodeDOM/CodeEnumOption.cs::class::CodeEnumOption	missing	-	baseline - enum member option
-src/Kiota.Builder/CodeDOM/CodeMethod.cs::class::CodeMethod	missing	-	baseline - method definition with CodeMethodKind enum
-src/Kiota.Builder/CodeDOM/CodeProperty.cs::class::CodeProperty	missing	-	baseline - property definition with CodePropertyKind enum
-src/Kiota.Builder/CodeDOM/CodeParameter.cs::class::CodeParameter	missing	-	baseline - parameter definition
-src/Kiota.Builder/CodeDOM/CodeInterface.cs::class::CodeInterface	missing	-	baseline - interface definition
-src/Kiota.Builder/CodeDOM/CodeFunction.cs::class::CodeFunction	missing	-	baseline - function definition
-src/Kiota.Builder/CodeDOM/CodeConstant.cs::class::CodeConstant	missing	-	baseline - constant definition
-src/Kiota.Builder/CodeDOM/CodeIndexer.cs::class::CodeIndexer	missing	-	baseline - indexer definition
-src/Kiota.Builder/CodeDOM/CodeType.cs::class::CodeType	missing	-	baseline - type reference with TypeDefinition and CollectionKind
-src/Kiota.Builder/CodeDOM/CodeTypeBase.cs::class::CodeTypeBase	missing	-	baseline - abstract base for type references (CodeTypeCollectionKind)
-src/Kiota.Builder/CodeDOM/CodeComposedTypeBase.cs::class::CodeComposedTypeBase	missing	-	baseline - abstract base for union/intersection types
-src/Kiota.Builder/CodeDOM/CodeUnionType.cs::class::CodeUnionType	missing	-	baseline - union type (oneOf)
-src/Kiota.Builder/CodeDOM/CodeIntersectionType.cs::class::CodeIntersectionType	missing	-	baseline - intersection type (allOf)
-src/Kiota.Builder/CodeDOM/CodeUsing.cs::class::CodeUsing	missing	-	baseline - import/using statement
-src/Kiota.Builder/CodeDOM/CodeDocumentation.cs::class::CodeDocumentation	missing	-	baseline - doc comments
-src/Kiota.Builder/CodeDOM/DiscriminatorInformation.cs::class::DiscriminatorInformation	missing	-	baseline - polymorphic discriminator info
-src/Kiota.Builder/CodeDOM/DeprecationInformation.cs::class::DeprecationInformation	missing	-	baseline - deprecation metadata
-src/Kiota.Builder/CodeDOM/AccessModifier.cs::enum::AccessModifier	ported	src/openapi_cr/code_dom/access_modifier.cr	baseline - Public, Protected, Private
-src/Kiota.Builder/CodeDOM/ICodeElement.cs::interface::ICodeElement	ported	src/openapi_cr/code_dom/i_code_element.cr	baseline
-src/Kiota.Builder/CodeDOM/IBlock.cs::interface::IBlock	ported	src/openapi_cr/code_dom/i_block.cr	baseline
-src/Kiota.Builder/CodeDOM/IDocumentedElement.cs::interface::IDocumentedElement	missing	-	baseline
-src/Kiota.Builder/CodeDOM/IDeprecableElement.cs::interface::IDeprecableElement	missing	-	baseline
-src/Kiota.Builder/CodeDOM/IAccessibleElement.cs::interface::IAccessibleElement	missing	-	baseline
-src/Kiota.Builder/CodeDOM/IAlternativeName.cs::interface::IAlternativeName	missing	-	baseline
-src/Kiota.Builder/CodeDOM/ITypeDefinition.cs::interface::ITypeDefinition	missing	-	baseline
-src/Kiota.Builder/CodeDOM/IDiscriminatorInformationHolder.cs::interface::IDiscriminatorInformationHolder	missing	-	baseline
-src/Kiota.Builder/CodeDOM/NamespaceDifferentialTracker.cs::class::NamespaceDifferentialTracker	missing	-	baseline
-src/Kiota.Builder/Extensions/OpenApiUrlTreeNodeExtensions.cs::class::OpenApiUrlTreeNodeExtensions	missing	-	baseline - URL tree node manipulation (GetNodeNamespaceFromPath, MergeIndexNodes, etc.)
-src/Kiota.Builder/Extensions/OpenApiSchemaExtensions.cs::class::OpenApiSchemaExtensions	missing	-	baseline - schema manipulation (reference IDs, composed types, format detection)
-src/Kiota.Builder/Extensions/OpenApiDocumentExtensions.cs::class::OpenApiDocumentExtensions	missing	-	baseline - document-level utilities (inheritance index, API root URL)
-src/Kiota.Builder/Extensions/OpenApiOperationExtensions.cs::class::OpenApiOperationExtensions	missing	-	baseline - response/request schema extraction, mime type handling
-src/Kiota.Builder/Extensions/OpenApiSettingsExtensions.cs::class::OpenApiSettingsExtensions	missing	-	baseline - reader settings configuration (AddGenerationExtensions, AddPluginsExtensions)
-src/Kiota.Builder/KiotaBuilder.cs::class::KiotaBuilder	missing	-	baseline - core pipeline (CreateUriSpace, CreateSourceModel, CreateRequestBuilderClass)
-src/Kiota.Builder/OpenApiDocumentDownloadService.cs::class::OpenApiDocumentDownloadService	missing	-	baseline - document loading from HTTP/file/workspace
-src/Kiota.Builder/PathSegmenters/IPathSegmenter.cs::interface::IPathSegmenter	missing	-	baseline
-src/Kiota.Builder/PathSegmenters/CommonPathSegmenter.cs::class::CommonPathSegmenter	missing	-	baseline - shared path segmentation logic
+src/Kiota.Builder/CodeDOM/CodeElement.cs::class::CodeElement	ported	src/openapi_cr/code_dom/code_element.cr	abstract base class
+src/Kiota.Builder/CodeDOM/CodeTerminal.cs::class::CodeTerminal	ported	src/openapi_cr/code_dom/code_terminal.cr	leaf node base
+src/Kiota.Builder/CodeDOM/CodeTerminalWithKind.cs::class::CodeTerminalWithKind	ported	src/openapi_cr/code_dom/code_terminal_with_kind.cr	terminal with enum kind
+src/Kiota.Builder/CodeDOM/CodeBlock.cs::class::CodeBlock	ported	src/openapi_cr/code_dom/code_block.cr	start/end blocks + InnerChildElements
+src/Kiota.Builder/CodeDOM/ProprietableBlock.cs::class::ProprietableBlock	ported	src/openapi_cr/code_dom/proprietable_block.cr	block with properties/methods
+src/Kiota.Builder/CodeDOM/CodeNamespace.cs::class::CodeNamespace	ported	src/openapi_cr/code_dom/code_namespace.cr	top-level namespace
+src/Kiota.Builder/CodeDOM/CodeFile.cs::class::CodeFile	ported	src/openapi_cr/code_dom/code_file.cr	file representation
+src/Kiota.Builder/CodeDOM/CodeClass.cs::class::CodeClass	ported	src/openapi_cr/code_dom/code_class.cr	class definition
+src/Kiota.Builder/CodeDOM/CodeEnum.cs::class::CodeEnum	ported	src/openapi_cr/code_dom/code_enum.cr	enum definition
+src/Kiota.Builder/CodeDOM/CodeEnumOption.cs::class::CodeEnumOption	ported	src/openapi_cr/code_dom/code_enum_option.cr	enum member
+src/Kiota.Builder/CodeDOM/CodeMethod.cs::class::CodeMethod	ported	src/openapi_cr/code_dom/code_method.cr	method definition
+src/Kiota.Builder/CodeDOM/CodeProperty.cs::class::CodeProperty	ported	src/openapi_cr/code_dom/code_property.cr	property definition
+src/Kiota.Builder/CodeDOM/CodeParameter.cs::class::CodeParameter	ported	src/openapi_cr/code_dom/code_parameter.cr	parameter definition
+src/Kiota.Builder/CodeDOM/CodeInterface.cs::class::CodeInterface	ported	src/openapi_cr/code_dom/code_interface.cr	interface definition
+src/Kiota.Builder/CodeDOM/CodeFunction.cs::class::CodeFunction	ported	src/openapi_cr/code_dom/code_function.cr	function definition
+src/Kiota.Builder/CodeDOM/CodeConstant.cs::class::CodeConstant	ported	src/openapi_cr/code_dom/code_constant.cr	constant definition
+src/Kiota.Builder/CodeDOM/CodeIndexer.cs::class::CodeIndexer	ported	src/openapi_cr/code_dom/code_indexer.cr	indexer definition
+src/Kiota.Builder/CodeDOM/CodeType.cs::class::CodeType	ported	src/openapi_cr/code_dom/code_type.cr	type reference
+src/Kiota.Builder/CodeDOM/CodeTypeBase.cs::class::CodeTypeBase	ported	src/openapi_cr/code_dom/code_type_base.cr	abstract type base
+src/Kiota.Builder/CodeDOM/CodeComposedTypeBase.cs::class::CodeComposedTypeBase	ported	src/openapi_cr/code_dom/code_composed_type.cr	abstract composed base
+src/Kiota.Builder/CodeDOM/CodeUnionType.cs::class::CodeUnionType	ported	src/openapi_cr/code_dom/code_composed_type.cr	union type (oneOf)
+src/Kiota.Builder/CodeDOM/CodeIntersectionType.cs::class::CodeIntersectionType	ported	src/openapi_cr/code_dom/code_composed_type.cr	intersection type (allOf)
+src/Kiota.Builder/CodeDOM/CodeUsing.cs::class::CodeUsing	ported	src/openapi_cr/code_dom/code_using.cr	import/using
+src/Kiota.Builder/CodeDOM/CodeDocumentation.cs::class::CodeDocumentation	ported	src/openapi_cr/code_dom/code_documentation.cr	doc comments
+src/Kiota.Builder/CodeDOM/DiscriminatorInformation.cs::class::DiscriminatorInformation	ported	src/openapi_cr/code_dom/discriminator_information.cr	polymorphic discriminator
+src/Kiota.Builder/CodeDOM/DeprecationInformation.cs::class::DeprecationInformation	ported	src/openapi_cr/code_dom/deprecation_information.cr	deprecation metadata
+src/Kiota.Builder/CodeDOM/AccessModifier.cs::enum::AccessModifier	ported	src/openapi_cr/code_dom/access_modifier.cr	Public, Protected, Private
+src/Kiota.Builder/CodeDOM/ICodeElement.cs::interface::ICodeElement	ported	src/openapi_cr/code_dom/i_code_element.cr	element identity
+src/Kiota.Builder/CodeDOM/IBlock.cs::interface::IBlock	ported	src/openapi_cr/code_dom/i_block.cr	block structure
+src/Kiota.Builder/CodeDOM/IDocumentedElement.cs::interface::IDocumentedElement	ported	src/openapi_cr/code_dom/i_documented_element.cr	documentation
+src/Kiota.Builder/CodeDOM/IDeprecableElement.cs::interface::IDeprecableElement	ported	src/openapi_cr/code_dom/i_deprecable_element.cr	deprecation
+src/Kiota.Builder/CodeDOM/IAccessibleElement.cs::interface::IAccessibleElement	ported	src/openapi_cr/code_dom/i_accessible_element.cr	access modifiers
+src/Kiota.Builder/CodeDOM/IAlternativeName.cs::interface::IAlternativeName	ported	src/openapi_cr/code_dom/i_alternative_name.cr	alternative names
+src/Kiota.Builder/CodeDOM/ITypeDefinition.cs::interface::ITypeDefinition	ported	src/openapi_cr/code_dom/i_type_definition.cr	type definition protocol
+src/Kiota.Builder/CodeDOM/IDiscriminatorInformationHolder.cs::interface::IDiscriminatorInformationHolder	ported	src/openapi_cr/code_dom/code_composed_type.cr	discriminator holder
+src/Kiota.Builder/CodeDOM/NamespaceDifferentialTracker.cs::class::NamespaceDifferentialTracker	ported	src/openapi_cr/code_dom/namespace_differential_tracker.cr	namespace diff tracking
+src/Kiota.Builder/Extensions/OpenApiUrlTreeNodeExtensions.cs::class::OpenApiUrlTreeNodeExtensions	ported	src/openapi_cr/extensions/url_tree_node_extensions.cr	URL tree manipulation
+src/Kiota.Builder/Extensions/OpenApiSchemaExtensions.cs::class::OpenApiSchemaExtensions	ported	src/openapi_cr/extensions/schema_extensions.cr	schema manipulation
+src/Kiota.Builder/Extensions/OpenApiDocumentExtensions.cs::class::OpenApiDocumentExtensions	ported	src/openapi_cr/extensions/document_extensions.cr	document utilities
+src/Kiota.Builder/Extensions/OpenApiOperationExtensions.cs::class::OpenApiOperationExtensions	ported	src/openapi_cr/extensions/operation_extensions.cr	response/request schema
+src/Kiota.Builder/Extensions/OpenApiSettingsExtensions.cs::class::OpenApiSettingsExtensions	intentional_divergence	-	Crystal uses JSON::Serializable instead of Microsoft.OpenApi.Reader extension parsers
+src/Kiota.Builder/KiotaBuilder.cs::class::KiotaBuilder	ported	src/openapi_cr/kiota_builder.cr	core pipeline
+src/Kiota.Builder/OpenApiDocumentDownloadService.cs::class::OpenApiDocumentDownloadService	ported	src/openapi_cr/openapi_document_download_service.cr	document loading
+src/Kiota.Builder/PathSegmenters/IPathSegmenter.cs::interface::IPathSegmenter	ported	src/openapi_cr/path_segmenters/i_path_segmenter.cr	path segmenter interface
+src/Kiota.Builder/PathSegmenters/CommonPathSegmenter.cs::class::CommonPathSegmenter	ported	src/openapi_cr/path_segmenters/common_path_segmenter.cr	shared path segmentation
