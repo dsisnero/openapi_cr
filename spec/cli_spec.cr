@@ -65,10 +65,10 @@ describe "CLI" do
 
   describe "integration" do
     it "generates from ToDoApi.yaml and produces .cr files" do
-      path = File.join(Dir.current, "examples/ToDoApi.yaml")
+      path = File.join(Dir.tempdir, "examples/ToDoApi.yaml")
       File.exists?(path).should be_true
 
-      tmpdir = File.join(Dir.tempdir, "cli_todo_#{Random.rand(99999)}")
+      tmpdir = File.join(Dir.tempdir, "temp", "cli_todo_#{Random.rand(99999)}")
       Dir.mkdir(tmpdir)
 
       cmd = OpenapiCr::GenerateCommand.new(
@@ -89,7 +89,7 @@ describe "CLI" do
     end
 
     it "generates from ModelWithDefaultValues.json" do
-      path = File.join(Dir.current, "examples/ModelWithDefaultValues.json")
+      path = File.join(Dir.tempdir, "examples/ModelWithDefaultValues.json")
       File.exists?(path).should be_true
 
       tmpdir = File.join(Dir.tempdir, "cli_models_#{Random.rand(99999)}")
@@ -109,7 +109,7 @@ describe "CLI" do
     end
 
     it "generates from SwaggerPetStore.json (Swagger 2.0)" do
-      path = File.join(Dir.current, "examples/SwaggerPetStore.json")
+      path = File.join(Dir.tempdir, "examples/SwaggerPetStore.json")
       File.exists?(path).should be_true
 
       tmpdir = File.join(Dir.tempdir, "cli_petstore_#{Random.rand(99999)}")
@@ -129,7 +129,7 @@ describe "CLI" do
     end
 
     it "clean output removes existing files" do
-      path = File.join(Dir.current, "examples/SimpleModelOpenApi3_1.yaml")
+      path = File.join(Dir.tempdir, "examples/SimpleModelOpenApi3_1.yaml")
       File.exists?(path).should be_true
 
       tmpdir = File.join(Dir.tempdir, "cli_clean_#{Random.rand(99999)}")
@@ -165,7 +165,7 @@ describe "CLI" do
     end
 
     it "generates files using Crystal snake_case convention" do
-      path = File.join(Dir.current, "examples/ToDoApi.yaml")
+      path = File.join(Dir.tempdir, "examples/ToDoApi.yaml")
       tmpdir = File.join(Dir.tempdir, "cli_naming_#{Random.rand(99999)}")
       Dir.mkdir(tmpdir)
 
@@ -195,7 +195,7 @@ describe "CLI" do
     end
 
     it "renders CamelCase class names in Crystal source" do
-      path = File.join(Dir.current, "examples/ToDoApi.yaml")
+      path = File.join(Dir.tempdir, "examples/ToDoApi.yaml")
       tmpdir = File.join(Dir.tempdir, "cli_classname_#{Random.rand(99999)}")
       Dir.mkdir(tmpdir)
 

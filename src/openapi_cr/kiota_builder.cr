@@ -262,7 +262,7 @@ module OpenapiCr
     end
 
     private def to_pascal_case(name : String) : String
-      name.split(/[_\-.]+/).map(&.capitalize).join
+      name.split(/[_\-.]+/).map { |part| part[0].upcase + part[1..] }.join
     end
   end
 end
