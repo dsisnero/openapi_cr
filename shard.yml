@@ -11,6 +11,8 @@ targets:
 crystal: '>= 1.20.2'
 
 dependencies:
+  clip:
+    github: erdnaxeli/clip
 
 development_dependencies:
   ameba:
