@@ -206,7 +206,9 @@ module OpenapiCr
       end
 
       def self.from_yaml_file(path : String) : OpenApiDocument
-        raise "YAML support requires the yaml shard to be added to shard.yml"
+        content = File.read(path)
+        parsed = YAML.parse(content)
+        from_json(parsed.to_json)
       end
     end
 
