@@ -1,20 +1,20 @@
 # source_test_id	status	crystal_refs	notes
-tests/Kiota.Builder.Tests/CodeDOM/CodeBlockTests.cs	missing	-	baseline
-tests/Kiota.Builder.Tests/CodeDOM/CodeClassTests.cs	missing	-	baseline
-tests/Kiota.Builder.Tests/CodeDOM/CodeElementTests.cs	missing	-	baseline
-tests/Kiota.Builder.Tests/CodeDOM/CodeEnumTests.cs	missing	-	baseline
-tests/Kiota.Builder.Tests/CodeDOM/CodeFunctionTests.cs	missing	-	baseline
-tests/Kiota.Builder.Tests/CodeDOM/CodeIndexerTests.cs	missing	-	baseline
-tests/Kiota.Builder.Tests/CodeDOM/CodeMethodTests.cs	missing	-	baseline
-tests/Kiota.Builder.Tests/CodeDOM/CodeNamespaceTests.cs	missing	-	baseline
-tests/Kiota.Builder.Tests/CodeDOM/CodeParameterTests.cs	missing	-	baseline
-tests/Kiota.Builder.Tests/CodeDOM/CodePropertyTests.cs	missing	-	baseline
-tests/Kiota.Builder.Tests/CodeDOM/CodeTypeTests.cs	missing	-	baseline
-tests/Kiota.Builder.Tests/CodeDOM/CodeUnionTypeTests.cs	missing	-	baseline
-tests/Kiota.Builder.Tests/CodeDOM/CodeUsingComparerTests.cs	missing	-	baseline
-tests/Kiota.Builder.Tests/CodeDOM/DiscriminatorInformationTests.cs	missing	-	baseline
-tests/Kiota.Builder.Tests/Extensions/OpenApiUrlTreeNodeExtensionsTests.cs	missing	-	baseline
-tests/Kiota.Builder.Tests/Extensions/OpenApiSchemaExtensionsTests.cs	missing	-	baseline
-tests/Kiota.Builder.Tests/Extensions/OpenApiOperationExtensionsTests.cs	missing	-	baseline
-tests/Kiota.Builder.Tests/KiotaBuilderTests.cs	missing	-	baseline
-tests/Kiota.Builder.Tests/PathSegmenters/CommonPathSegmenterTests.cs	missing	-	baseline
+tests/Kiota.Builder.Tests/CodeDOM/CodeBlockTests.cs	ported	spec/code_dom/code_block_class_spec.cr	find_in_child_elements, removes elements, adds using, duplicate elements
+tests/Kiota.Builder.Tests/CodeDOM/CodeClassTests.cs	ported	spec/code_dom/code_block_class_spec.cr	kinds, inner classes, defensive
+tests/Kiota.Builder.Tests/CodeDOM/CodeElementTests.cs	ported	spec/code_dom/code_element_spec.cr	child_of?, get_immediate_parent_of_type
+tests/Kiota.Builder.Tests/CodeDOM/CodeEnumTests.cs	ported	spec/code_dom/code_enum_spec.cr	flags?, add_option, namespace integration
+tests/Kiota.Builder.Tests/CodeDOM/CodeFunctionTests.cs	ported	spec/code_dom/advanced_tests_spec.cr	defensive, static method, parent class
+tests/Kiota.Builder.Tests/CodeDOM/CodeIndexerTests.cs	ported	spec/code_dom/advanced_tests_spec.cr	initialization with properties
+tests/Kiota.Builder.Tests/CodeDOM/CodeMethodTests.cs	ported	spec/code_dom/core_tests_spec.cr	of_kind?, add_parameter, defensive
+tests/Kiota.Builder.Tests/CodeDOM/CodeNamespaceTests.cs	ported	spec/code_dom/core_tests_spec.cr	segments, find_by_name, parent_of?
+tests/Kiota.Builder.Tests/CodeDOM/CodeParameterTests.cs	ported	spec/code_dom/core_tests_spec.cr	of_kind?, defensive
+tests/Kiota.Builder.Tests/CodeDOM/CodePropertyTests.cs	ported	spec/code_dom/core_tests_spec.cr	of_kind?, defensive
+tests/Kiota.Builder.Tests/CodeDOM/CodeTypeTests.cs	ported	spec/code_dom/advanced_tests_spec.cr	all_types, name delegation
+tests/Kiota.Builder.Tests/CodeDOM/CodeUnionTypeTests.cs	ported	spec/code_dom/advanced_tests_spec.cr	add_type, all_types
+tests/Kiota.Builder.Tests/CodeDOM/CodeUsingComparerTests.cs	missing	-	using comparison logic
+tests/Kiota.Builder.Tests/CodeDOM/DiscriminatorInformationTests.cs	missing	-	discriminator mapping
+tests/Kiota.Builder.Tests/Extensions/OpenApiUrlTreeNodeExtensionsTests.cs	missing	-	URL tree node extension methods
+tests/Kiota.Builder.Tests/Extensions/OpenApiSchemaExtensionsTests.cs	ported	spec/extensions/schema_extensions_spec.cr	schema_name, array?, enum?, defensive
+tests/Kiota.Builder.Tests/Extensions/OpenApiOperationExtensionsTests.cs	ported	spec/extensions/operation_extensions_spec.cr	response_schema, request_schema
+tests/Kiota.Builder.Tests/KiotaBuilderTests.cs	partial	spec/extensions/kiota_builder_spec.cr	integration pipeline tests
+tests/Kiota.Builder.Tests/PathSegmenters/CommonPathSegmenterTests.cs	ported	spec/path_segmenters/common_path_segmenter_spec.cr	path generation from namespace
