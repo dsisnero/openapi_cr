@@ -219,9 +219,21 @@ module OpenapiCr
     ) : CodeDOM::CodeClass
       klass = CodeDOM::CodeClass.new(name: class_name)
       klass.kind = CodeDOM::CodeClassKind::Model
+
+      if (disc = schema.discriminator) && (pn = disc.property_name)
+        klass.discriminator_property_name = pn
+        if mapping = disc.mapping
+          mapping.each do |key, ref|
+            class_ref = ref.split('/').last
+            klass.discriminator_mapping[key] = class_ref
+          end
+        end
+      end
+
+      required_names = schema.required ? schema.required.not_nil!.to_set : Set(String).new
       if props = schema.properties
         props.each do |prop_name, prop_schema|
-          create_property_for_schema(klass, prop_name, prop_schema)
+          create_property_for_schema(klass, prop_name, prop_schema, required: required_names.includes?(prop_name))
         end
       end
       ns.add_class(klass)
@@ -232,10 +244,13 @@ module OpenapiCr
       parent_class : CodeDOM::CodeClass,
       property_name : String,
       schema : OpenAPI::OpenApiSchema,
+      *,
+      required : Bool = false,
     )
       prop = CodeDOM::CodeProperty.new(name: property_name)
       prop.kind = CodeDOM::CodePropertyKind::Custom
       prop.type = resolve_type_for_schema(schema)
+      prop.required = required
       if desc = schema.description
         prop.documentation.description_template = desc
       end

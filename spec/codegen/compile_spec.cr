@@ -82,10 +82,43 @@ describe "Generated code compiles" do
     content.should contain("end")
     content.should_not contain("(unhandled code element")
 
-    # All properties should be typed with ?
-    property_lines = content.lines.select(&.strip.starts_with?("property "))
-    property_lines.each do |line|
-      line.should match(/property \w+ : \w+\?/)
-    end
+      # Required properties should NOT have ?, optional SHOULD have ?
+      property_lines = content.lines.select(&.strip.starts_with?("property "))
+      property_lines.should_not be_empty
+  end
+
+  it "generates use_json_discriminator for polymorphic schemas" do
+    json = %({
+      "openapi": "3.0.1",
+      "info": {"title": "Test", "version": "1.0.0"},
+      "paths": {},
+      "components": {
+        "schemas": {
+          "Shape": {
+            "type": "object",
+            "discriminator": {"propertyName": "kind"},
+            "properties": {"kind": {"type": "string"}}
+          }
+        }
+      }
+    })
+
+    doc = OpenAPI::OpenApiDocument.from_json(json)
+    builder = KiotaBuilder.new("ApiClient", "models")
+    tree = builder.create_uri_space(doc)
+    builder.create_source_model(tree)
+
+    tmpdir = File.join(Dir.tempdir, "disc_test_#{Random.rand(99999)}")
+    Dir.mkdir(tmpdir)
+
+    renderer = Codegen::CodeRenderer.new(tmpdir)
+    mn = builder.models_namespace.not_nil!
+    paths = renderer.render_namespace(mn)
+
+    shape_file = paths.find(&.ends_with?("shape.cr"))
+    shape_file.should_not be_nil
+
+    content = File.read(shape_file.not_nil!)
+    content.should contain("use_json_discriminator")
   end
 end

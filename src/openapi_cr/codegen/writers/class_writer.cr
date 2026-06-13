@@ -39,6 +39,7 @@ module OpenapiCr
 
       private def write_model_body(writer : LanguageWriter, klass : CodeDOM::CodeClass) : Nil
         writer.line("include JSON::Serializable")
+        write_discriminator(writer, klass)
         writer.blank_line
         write_properties(writer, klass, for_model: true)
       end
@@ -53,6 +54,18 @@ module OpenapiCr
 
       private def resolve_superclass(klass : CodeDOM::CodeClass) : String
         ""
+      end
+
+      private def write_discriminator(writer : LanguageWriter, klass : CodeDOM::CodeClass) : Nil
+        disc = klass.discriminator_property_name
+        return unless disc && !disc.empty?
+
+        mapping_parts = klass.discriminator_mapping.map { |k, v| "#{k}: #{v}" }
+        if mapping_parts.empty?
+          writer.line("use_json_discriminator \"#{disc}\"")
+        else
+          writer.line("use_json_discriminator \"#{disc}\", {#{mapping_parts.join(", ")}}")
+        end
       end
 
       private def write_includes(writer : LanguageWriter, klass : CodeDOM::CodeClass) : Nil
