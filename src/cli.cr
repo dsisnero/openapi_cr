@@ -104,7 +104,7 @@ class OpenapiCLI
   end
 end
 
-# Auto-run when invoked directly
-unless PROGRAM_NAME.includes?("run-spec")
+# Auto-run when invoked directly (not from specs or eval)
+unless PROGRAM_NAME.includes?("run-spec") || PROGRAM_NAME.includes?("run-eval")
   OpenapiCLI.main
 end

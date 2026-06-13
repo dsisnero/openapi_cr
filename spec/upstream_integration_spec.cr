@@ -6,7 +6,7 @@ include OpenapiCr
 describe "Upstream Integration Tests" do
   describe "ToDoApi.yaml" do
     it "generates a complete client from ToDoApi" do
-      path = File.join(Dir.current, "examples/ToDoApi.yaml")
+      path = File.join(__DIR__, "..", "examples/ToDoApi.yaml")
       File.exists?(path).should be_true
 
       yaml = File.read(path)
@@ -39,7 +39,7 @@ describe "Upstream Integration Tests" do
 
   describe "ModelWithDefaultValues.json" do
     it "creates model classes with properties" do
-      path = File.join(Dir.current, "examples/ModelWithDefaultValues.json")
+      path = File.join(__DIR__, "..", "examples/ModelWithDefaultValues.json")
       doc = OpenAPI::OpenApiDocument.from_json_file(path)
 
       builder = KiotaBuilder.new("Client", "models")
@@ -61,7 +61,7 @@ describe "Upstream Integration Tests" do
 
   describe "SwaggerPetStore.json" do
     it "creates models from Swagger 2.0 definitions" do
-      path = File.join(Dir.current, "examples/SwaggerPetStore.json")
+      path = File.join(__DIR__, "..", "examples/SwaggerPetStore.json")
       doc = OpenAPI::OpenApiDocument.from_json_file(path)
 
       doc.swagger.should_not be_nil
@@ -79,7 +79,7 @@ describe "Upstream Integration Tests" do
     end
 
     it "renders PetStore models to compilable Crystal" do
-      path = File.join(Dir.current, "examples/SwaggerPetStore.json")
+      path = File.join(__DIR__, "..", "examples/SwaggerPetStore.json")
       doc = OpenAPI::OpenApiDocument.from_json_file(path)
 
       builder = KiotaBuilder.new("PetStore", "models")

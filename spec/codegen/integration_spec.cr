@@ -77,7 +77,7 @@ describe "End-to-End Integration" do
         paths = renderer.render_namespace(cn)
         paths.should_not be_empty
 
-        api_class = paths.find(&.includes?("apiclient.cr"))
+        api_class = paths.find(&.includes?("api_client.cr"))
         api_class.should_not be_nil
       end
     end

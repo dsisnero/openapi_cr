@@ -4,7 +4,7 @@ include OpenapiCr
 
 describe "Real OpenAPI examples" do
   it "processes ModelWithDefaultValues.json end-to-end" do
-    path = File.join(Dir.current, "examples/ModelWithDefaultValues.json")
+    path = File.join(__DIR__, "..", "examples/ModelWithDefaultValues.json")
     File.exists?(path).should be_true
 
     doc = OpenAPI::OpenApiDocument.from_json_file(path)
@@ -46,7 +46,7 @@ describe "Real OpenAPI examples" do
   end
 
   it "processes SwaggerPetStore.json end-to-end" do
-    path = File.join(Dir.current, "examples/SwaggerPetStore.json")
+    path = File.join(__DIR__, "..", "examples/SwaggerPetStore.json")
     File.exists?(path).should be_true
 
     doc = OpenAPI::OpenApiDocument.from_json_file(path)
