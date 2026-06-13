@@ -44,7 +44,9 @@ describe MethodWriter do
     meth = CodeDOM::CodeMethod.new(name: "get", kind: CodeDOM::CodeMethodKind::RequestExecutor)
     meth.return_type = CodeDOM::CodeType.new(name: "User")
     output = write_to_string(meth)
-    output.should contain("def get : Channel(User)")
+    output.should contain("def get(request_configuration")
+    output.should contain("Channel(User)")
+    output.should contain("@request_adapter.send(request_info, User)")
     output.should contain("end")
   end
 
@@ -55,21 +57,25 @@ describe MethodWriter do
     param.type = CodeDOM::CodeType.new(name: "CreateUserRequest")
     meth.add_parameter(param)
     output = write_to_string(meth)
-    output.should contain("def post(body : CreateUserRequest) : Channel(User)")
+    output.should contain("def post(body : CreateUserRequest, request_configuration")
+    output.should contain("Channel(User)")
   end
 
-  it "writes a GET executor with request_adapter.send call" do
+  it "writes request_adapter.send call in method body" do
     meth = CodeDOM::CodeMethod.new(name: "get", kind: CodeDOM::CodeMethodKind::RequestExecutor)
     meth.return_type = CodeDOM::CodeType.new(name: "User")
     output = write_to_string(meth)
     output.should contain("@request_adapter.send(request_info, User)")
   end
 
-  it "writes a POST generator with request_adapter.send call" do
-    meth = CodeDOM::CodeMethod.new(name: "post", kind: CodeDOM::CodeMethodKind::RequestGenerator)
+  it "writes to_*_request_information private method" do
+    meth = CodeDOM::CodeMethod.new(name: "get", kind: CodeDOM::CodeMethodKind::RequestExecutor)
     meth.return_type = CodeDOM::CodeType.new(name: "User")
     output = write_to_string(meth)
-    output.should contain("@request_adapter.send(request_info, User)")
+    output.should contain("private def to_get_request_information")
+    output.should contain("RequestInfo.new(")
+    output.should contain("http_method:")
+    output.should contain("path_parameters: @path_parameters")
   end
 end
 

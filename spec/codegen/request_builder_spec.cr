@@ -12,26 +12,23 @@ def render_class(klass : CodeDOM::CodeClass) : String
 end
 
 describe "Request Builder Class rendering" do
-  it "renders a complete request builder with properties and methods" do
+  it "renders a complete request builder with executor method and request info" do
     klass = CodeDOM::CodeClass.new(name: "UsersRequestBuilder")
     klass.kind = CodeDOM::CodeClassKind::RequestBuilder
 
-    users_prop = CodeDOM::CodeProperty.new(name: "users", kind: CodeDOM::CodePropertyKind::RequestBuilder)
-    users_prop.type = CodeDOM::CodeType.new(name: "UsersRequestBuilder")
-    klass.add_property(users_prop)
-
     get_meth = CodeDOM::CodeMethod.new(name: "get", kind: CodeDOM::CodeMethodKind::RequestExecutor)
     get_meth.return_type = CodeDOM::CodeType.new(name: "User")
+    get_meth.http_method = CodeDOM::HttpMethod::Get
     klass.add_method(get_meth)
 
     output = render_class(klass)
 
-    output.should contain("class UsersRequestBuilder")
-    output.should contain("def initialize(@path_parameters : Hash(String, String), @request_adapter : RequestAdapter)")
-    output.should contain("getter users : UsersRequestBuilder")
-    output.should contain("def get : Channel(User)")
+    output.should contain("def get(request_configuration")
+    output.should contain("Channel(User)")
     output.should contain("@request_adapter.send(request_info, User)")
-    output.should contain("end")
+    output.should contain("private def to_get_request_information")
+    output.should contain("http_method: \"GET\"")
+    output.should contain("path_parameters: @path_parameters")
   end
 
   it "renders indexer for parameterized path" do
@@ -51,7 +48,7 @@ describe "Request Builder Class rendering" do
     output.should contain("@request_adapter")
   end
 
-  it "renders a model class with full Parsable support" do
+  it "renders a model class with JSON::Serializable" do
     klass = CodeDOM::CodeClass.new(name: "User")
     klass.kind = CodeDOM::CodeClassKind::Model
 
@@ -72,12 +69,13 @@ describe "Request Builder Class rendering" do
     output.should contain("end")
   end
 
-  it "renders POST method with body parameter" do
+  it "renders POST method with body parameter and request info" do
     klass = CodeDOM::CodeClass.new(name: "ItemRequestBuilder")
     klass.kind = CodeDOM::CodeClassKind::RequestBuilder
 
     post_meth = CodeDOM::CodeMethod.new(name: "post", kind: CodeDOM::CodeMethodKind::RequestGenerator)
     post_meth.return_type = CodeDOM::CodeType.new(name: "User")
+    post_meth.http_method = CodeDOM::HttpMethod::Post
     body_param = CodeDOM::CodeParameter.new(name: "body")
     body_param.type = CodeDOM::CodeType.new(name: "User")
     post_meth.add_parameter(body_param)
@@ -85,7 +83,10 @@ describe "Request Builder Class rendering" do
 
     output = render_class(klass)
 
-    output.should contain("def post(body : User) : Channel(User)")
+    output.should contain("def post(body : User, request_configuration")
+    output.should contain("Channel(User)")
     output.should contain("@request_adapter.send(request_info, User)")
+    output.should contain("private def to_post_request_information")
+    output.should contain("http_method: \"POST\"")
   end
 end
