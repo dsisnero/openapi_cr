@@ -3,7 +3,7 @@ require "file_utils"
 require "./openapi_cr"
 
 module OpenapiCr
-  @[Clip::Doc("Generate a Crystal API client from an OpenAPI description.\n\nOptions:\n  -d, --openapi PATH    Path to the OpenAPI description file (required)\n  -o, --output PATH     Output directory for generated code (default: ./output)\n  -c, --client-name NAME  Client class name (default: ApiClient)\n  --models-name NAME    Models namespace name (default: Models)\n  --co, --clean-output  Remove all files from output directory before generating")]
+  @[Clip::Doc("Generate a Crystal API client from an OpenAPI description.")]
   class GenerateCommand
     include Clip::Mapper
 
@@ -77,7 +77,7 @@ module OpenapiCr
   end
 end
 
-@[Clip::Doc("OpenAPI Crystal Code Generator\n\nCommands:\n  generate  Generate a Crystal API client from an OpenAPI description")]
+@[Clip::Doc("OpenAPI Crystal Code Generator")]
 class OpenapiCLI
   include Clip::Mapper
 
@@ -94,6 +94,8 @@ class OpenapiCLI
     result = OpenapiCLI.parse
     if result.responds_to?(:run)
       result.run
+    elsif result.responds_to?(:help)
+      puts result.help
     end
   rescue ex : Clip::Error
     STDERR.puts ex.message
