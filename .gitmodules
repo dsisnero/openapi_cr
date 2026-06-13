@@ -2,3 +2,6 @@
 	path = vendor/kiota
 	url = https://github.com/microsoft/kiota.git
 	branch = main
+[submodule "vendor/kiota-abstractions-go"]
+	path = vendor/kiota-abstractions-go
+	url = https://github.com/microsoft/kiota-abstractions-go.git
