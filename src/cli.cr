@@ -1,4 +1,5 @@
 require "clip"
+require "file_utils"
 require "./openapi_cr"
 
 module OpenapiCr
@@ -35,7 +36,10 @@ module OpenapiCr
 
       dir_path = File.expand_path(@output)
       Dir.mkdir_p(dir_path)
-      Dir.children(dir_path).each { |child| File.delete(File.join(dir_path, child)) } if @clean_output
+      if @clean_output && Dir.exists?(dir_path)
+        FileUtils.rm_r(dir_path)
+        Dir.mkdir(dir_path)
+      end
 
       doc = load_document(@input)
       builder = KiotaBuilder.new(@client_name, @models_name)
@@ -56,6 +60,18 @@ module OpenapiCr
       when ".json"         then OpenAPI::OpenApiDocument.from_json_file(input)
       when ".yaml", ".yml" then OpenAPI::OpenApiDocument.from_yaml_file(input)
       else                      OpenAPI::OpenApiDocument.from_json_file(input)
+      end
+    end
+
+    private def clean_directory(dir : String)
+      Dir.children(dir).each do |child|
+        path = File.join(dir, child)
+        if File.directory?(path)
+          clean_directory(path)
+          Dir.delete(path) rescue nil
+        else
+          File.delete(path) rescue nil
+        end
       end
     end
   end

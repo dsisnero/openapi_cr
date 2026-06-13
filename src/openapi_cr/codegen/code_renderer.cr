@@ -74,8 +74,20 @@ module OpenapiCr
           .split('.')
           .reject(&.empty?)
 
-        file_name = "#{element.name.downcase}.cr"
+        file_name = "#{to_snake_case(element.name)}.cr"
         File.join(@root_path, ns_segments.join("/"), file_name)
+      end
+
+      private def to_snake_case(name : String) : String
+        result = String.build do |str|
+          name.each_char_with_index do |char, idx|
+            if char.ascii_uppercase? && idx > 0
+              str << '_'
+            end
+            str << char.downcase
+          end
+        end
+        result
       end
     end
   end

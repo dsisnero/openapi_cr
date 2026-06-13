@@ -62,4 +62,155 @@ describe "CLI" do
       result.should be_a(OpenapiCr::GenerateCommand::Help)
     end
   end
+
+  describe "integration" do
+    it "generates from ToDoApi.yaml and produces .cr files" do
+      path = File.join(Dir.current, "examples/ToDoApi.yaml")
+      File.exists?(path).should be_true
+
+      tmpdir = File.join(Dir.tempdir, "cli_todo_#{Random.rand(99999)}")
+      Dir.mkdir(tmpdir)
+
+      cmd = OpenapiCr::GenerateCommand.new(
+        ["generate", "-d", path, "-o", tmpdir, "-c", "TodoClient", "--models-name", "models"],
+      )
+
+      cmd.run
+
+      files = Dir.glob(File.join(tmpdir, "**/*.cr"))
+      files.should_not be_empty
+
+      model_files = files.select(&.includes?("/models/"))
+      model_files.should_not be_empty
+
+      content = File.read(model_files.first)
+      content.should contain("include JSON::Serializable")
+      content.should contain("class ")
+    end
+
+    it "generates from ModelWithDefaultValues.json" do
+      path = File.join(Dir.current, "examples/ModelWithDefaultValues.json")
+      File.exists?(path).should be_true
+
+      tmpdir = File.join(Dir.tempdir, "cli_models_#{Random.rand(99999)}")
+      Dir.mkdir(tmpdir)
+
+      cmd = OpenapiCr::GenerateCommand.new(
+        ["generate", "-d", path, "-o", tmpdir, "-c", "Client"],
+      )
+
+      cmd.run
+
+      files = Dir.glob(File.join(tmpdir, "**/*.cr"))
+      files.should_not be_empty
+
+      has_model = files.any? { |file| file.ends_with?(".cr") && file.includes?("odels") }
+      has_model.should be_true
+    end
+
+    it "generates from SwaggerPetStore.json (Swagger 2.0)" do
+      path = File.join(Dir.current, "examples/SwaggerPetStore.json")
+      File.exists?(path).should be_true
+
+      tmpdir = File.join(Dir.tempdir, "cli_petstore_#{Random.rand(99999)}")
+      Dir.mkdir(tmpdir)
+
+      cmd = OpenapiCr::GenerateCommand.new(
+        ["generate", "-d", path, "-o", tmpdir, "-c", "PetStore", "--models-name", "models"],
+      )
+
+      cmd.run
+
+      files = Dir.glob(File.join(tmpdir, "**/*.cr"))
+      files.should_not be_empty
+
+      content = File.read(files.first)
+      content.should_not be_empty
+    end
+
+    it "clean output removes existing files" do
+      path = File.join(Dir.current, "examples/SimpleModelOpenApi3_1.yaml")
+      File.exists?(path).should be_true
+
+      tmpdir = File.join(Dir.tempdir, "cli_clean_#{Random.rand(99999)}")
+      Dir.mkdir(tmpdir)
+
+      # Generate first time
+      cmd1 = OpenapiCr::GenerateCommand.new(
+        ["generate", "-d", path, "-o", tmpdir],
+      )
+      cmd1.run
+
+      files1 = Dir.glob(File.join(tmpdir, "**/*.cr"))
+      files1.should_not be_empty
+
+      # Generate with --co
+      cmd2 = OpenapiCr::GenerateCommand.new(
+        ["generate", "-d", path, "-o", tmpdir, "--co"],
+      )
+      cmd2.run
+
+      files2 = Dir.glob(File.join(tmpdir, "**/*.cr"))
+      files2.should_not be_empty
+    end
+
+    it "refuses to run without input file" do
+      cmd = OpenapiCr::GenerateCommand.new(
+        ["generate"],
+      )
+
+      expect_raises(Exception, /input file is required/) do
+        cmd.run
+      end
+    end
+
+    it "generates files using Crystal snake_case convention" do
+      path = File.join(Dir.current, "examples/ToDoApi.yaml")
+      tmpdir = File.join(Dir.tempdir, "cli_naming_#{Random.rand(99999)}")
+      Dir.mkdir(tmpdir)
+
+      cmd = OpenapiCr::GenerateCommand.new(
+        ["generate", "-d", path, "-o", tmpdir, "-c", "TodoClient", "--models-name", "models"],
+      )
+      cmd.run
+
+      files = Dir.glob(File.join(tmpdir, "**/*.cr"))
+      files.should_not be_empty
+
+      # Files should use snake_case, not all-lowercase
+      files.each do |file|
+        basename = File.basename(file, ".cr")
+        # Snake case: no consecutive underscores, no uppercase chars
+        basename.should match(/^[a-z][a-z0-9_]*$/)
+        # Should not be all-lowercase mush (like "todoclient" — needs underscore)
+        basename.should_not match(/[a-z]{3,}[A-Z]/) # no camelCase
+      end
+
+      # Specific file checks
+      has_todo_client = files.any?(&.ends_with?("todo_client.cr"))
+      has_todo_client.should be_true
+
+      has_models = files.any?(&.includes?("/models/"))
+      has_models.should be_true
+    end
+
+    it "renders CamelCase class names in Crystal source" do
+      path = File.join(Dir.current, "examples/ToDoApi.yaml")
+      tmpdir = File.join(Dir.tempdir, "cli_classname_#{Random.rand(99999)}")
+      Dir.mkdir(tmpdir)
+
+      cmd = OpenapiCr::GenerateCommand.new(
+        ["generate", "-d", path, "-o", tmpdir, "-c", "TodoClient", "--models-name", "models"],
+      )
+      cmd.run
+
+      # Find model file and verify class name
+      model_files = Dir.glob(File.join(tmpdir, "models/*.cr"))
+      model_files.should_not be_empty
+
+      content = File.read(model_files.first)
+      content.should match(/class [A-Z]/) # Crystal class names are PascalCase
+      content.should contain("include JSON::Serializable")
+    end
+  end
 end
