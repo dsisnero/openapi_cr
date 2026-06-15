@@ -1,4 +1,4 @@
-module OpenapiGenerator
+module OpenApiGenerator
   module CodeDOM
     class CodeNamespace < CodeBlock
       include IDocumentedElement

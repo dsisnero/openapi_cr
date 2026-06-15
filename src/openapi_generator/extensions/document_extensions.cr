@@ -1,6 +1,6 @@
 require "uri"
 
-module OpenapiGenerator
+module OpenApiGenerator
   module Extensions
     module OpenApiDocumentExtensions
       def self.api_root_url(document : OpenAPI::OpenApiDocument,

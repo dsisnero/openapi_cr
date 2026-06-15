@@ -1,4 +1,4 @@
-module OpenapiGenerator
+module OpenApiGenerator
   module CodeDOM
     abstract class CodeTerminalWithKind(T) < CodeTerminal
       property kind : T

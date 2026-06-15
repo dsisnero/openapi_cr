@@ -1,4 +1,6 @@
-module Openapi
+require "uuid"
+
+module OpenApi
   module Http
     module ParseNodeFactory
       abstract def get_parse_node(content_type : String, content : Bytes) : ParseNode
@@ -17,10 +19,32 @@ module Openapi
       abstract def get_time_only_value : Time::Span?
       abstract def get_duration_value : Time::Span?
       abstract def get_byte_array_value : Bytes?
-      abstract def get_object_value(type : T.class) : T forall T
-      abstract def get_collection_of_object_values(type : T.class) : Array(T) forall T
+      abstract def get_object_value(type : Parsable.class) : Parsable
+      abstract def get_collection_of_object_values(type : Parsable.class) : Array(Parsable)
       abstract def get_collection_of_primitive_values(primitive_type : String) : Array(::Union(String | Int32 | Int64 | Float32 | Float64 | Bool))
       abstract def get_child_node(key : String) : ParseNode
+    end
+
+    class ParseNodeFactoryRegistry
+      include ParseNodeFactory
+
+      @factories : Hash(String, ParseNodeFactory)
+
+      def initialize
+        @factories = {} of String => ParseNodeFactory
+      end
+
+      def register(content_type : String, factory : ParseNodeFactory) : Nil
+        @factories[content_type] = factory
+      end
+
+      def get_parse_node(content_type : String, content : Bytes) : ParseNode
+        factory = @factories[content_type]?
+        unless factory
+          raise ArgumentError.new("No parse node factory registered for content type: #{content_type}")
+        end
+        factory.get_parse_node(content_type, content)
+      end
     end
   end
 end

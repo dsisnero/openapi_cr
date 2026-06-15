@@ -1,4 +1,4 @@
-module OpenapiGenerator
+module OpenApiGenerator
   module CodeDOM
     module IBlock
       abstract def add_using(*code_usings : CodeUsing)

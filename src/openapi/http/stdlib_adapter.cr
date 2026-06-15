@@ -1,27 +1,29 @@
 require "http/client"
+require "xml"
+require "serde"
 
-module Openapi
+module OpenApi
   module Http
     class StdlibRequestAdapter
       include RequestAdapter
 
-      @client : HTTP::Client
+      @client : HTTP::Client?
       @base_url : String
       @parse_node_factory : ParseNodeFactory?
       @serialization_writer_factory : SerializationWriterFactory?
+      @backing_store_factory : BackingStoreFactoryProc?
+      @serde_registry : Serde::Registry?
+      getter backing_store_factory : BackingStoreFactoryProc?
+      getter serde_registry : Serde::Registry?
 
-      def initialize(base_url : String, @auth_provider : AuthenticationProvider? = nil)
-        uri = URI.parse(base_url)
-        if host = uri.host
-          @client = HTTP::Client.new(host, uri.port || 80)
-        else
-          raise ArgumentError.new("base_url must include a host")
-        end
-        @client.tls = true if uri.scheme == "https"
+      def initialize(base_url : String = "", *, @auth_provider : AuthenticationProvider? = nil,
+                     @parse_node_factory : ParseNodeFactory? = nil,
+                     @serialization_writer_factory : SerializationWriterFactory? = nil,
+                     @serde_registry : Serde::Registry? = nil)
         @base_url = base_url
       end
 
-      def send(request_info : RequestInfo, type : T.class, error_mappings : ErrorMappings = {} of String => Parsable.class) : Channel forall T
+      def send(request_info : RequestInfo, type : T.class, error_mappings : Hash(String, T.class) = {} of String => T.class) : Channel forall T
         channel = Channel(T).new(1)
         spawn do
           begin
@@ -30,12 +32,11 @@ module Openapi
             if response.success?
               value = parse_response(response, type)
               channel.send(value)
-            elsif error_type = resolve_error(response.status_code, error_mappings)
-              value = parse_response(response, error_type)
-              channel.send(value.as(T))
             else
               channel.close
             end
+          rescue ex : ApiError
+            channel.close
           rescue ex
             channel.close
           end
@@ -43,7 +44,7 @@ module Openapi
         channel
       end
 
-      def send_collection(request_info : RequestInfo, type : T.class, error_mappings : ErrorMappings = {} of String => Parsable.class) : Channel forall T
+      def send_collection(request_info : RequestInfo, type : T.class, error_mappings : Hash(String, T.class) = {} of String => T.class) : Channel forall T
         channel = Channel(Array(T)).new(1)
         spawn do
           begin
@@ -62,13 +63,17 @@ module Openapi
         channel
       end
 
-      def send_no_content(request_info : RequestInfo, error_mappings : ErrorMappings = {} of String => Parsable.class) : Channel
+      def send_no_content(request_info : RequestInfo, error_mappings : Hash(String, Object.class) = {} of String => Object.class) : Channel(Nil)
         channel = Channel(Nil).new(1)
         spawn do
           begin
             authenticate(request_info)
-            execute(request_info)
-            channel.send(nil)
+            response = execute(request_info)
+            if response.success?
+              channel.send(nil)
+            else
+              channel.close
+            end
           rescue ex
             channel.close
           end
@@ -76,11 +81,11 @@ module Openapi
         channel
       end
 
-      def send_primitive(request_info : RequestInfo, primitive_type : String, error_mappings : ErrorMappings = {} of String => Parsable.class) : Channel
-        Channel.new(1)
+      def send_primitive(request_info : RequestInfo, primitive_type : String, error_mappings : Hash(String, Object.class) = {} of String => Object.class) : Channel(Nil)
+        Channel(Nil).new(1)
       end
 
-      def send_stream(request_info : RequestInfo, error_mappings : ErrorMappings = {} of String => Parsable.class) : Channel
+      def send_stream(request_info : RequestInfo, error_mappings : Hash(String, Object.class) = {} of String => Object.class) : Channel(IO)
         channel = Channel(IO).new(1)
         spawn do
           begin
@@ -99,11 +104,11 @@ module Openapi
       end
 
       def serialization_writer_factory : SerializationWriterFactory
-        raise "serialization writer factory not configured"
+        @serialization_writer_factory || raise "serialization writer factory not configured"
       end
 
       def parse_node_factory : ParseNodeFactory
-        raise "parse node factory not configured"
+        @parse_node_factory || raise "parse node factory not configured"
       end
 
       def base_url : String
@@ -112,19 +117,44 @@ module Openapi
 
       def base_url=(value : String)
         @base_url = value
+        @client = nil
       end
 
-      def enable_backing_store(backing_store : BackingStore)
+      def enable_backing_store(backing_store_factory : BackingStoreFactoryProc)
+        @backing_store_factory = backing_store_factory
+      end
+
+      private def http_client : HTTP::Client
+        @client ||= begin
+          uri = URI.parse(@base_url)
+          host = uri.host || "localhost"
+          tls = uri.scheme == "https"
+          HTTP::Client.new(host, uri.port || (tls ? 443 : 80), tls: tls)
+        end
       end
 
       private def execute(request_info : RequestInfo) : HTTP::Client::Response
         url = resolve_url(request_info)
-        @client.exec(request_info.http_method, url, headers: request_info.headers || HTTP::Headers.new)
+        STDERR.puts "HTTP #{request_info.http_method} #{url}"
+        response = http_client.exec(request_info.http_method, url, headers: request_info.headers || HTTP::Headers.new, body: request_info.body)
+        STDERR.puts "  → #{response.status_code} (#{response.body.size} bytes)"
+        response
       end
 
       private def resolve_url(request_info : RequestInfo) : String
         url = request_info.url_template
-        request_info.path_parameters.each { |k, v| url = url.gsub("{#{k}}", URI.encode(v)) }
+        url = url.gsub(/\{\+(.+?)\}/) { |_match, regex_md| request_info.path_parameters[regex_md[1]]? || _match }
+        url = url.gsub(/\{\?([^}]*)\}/) { |_match, regex_md|
+          params = regex_md[1].split(',')
+          built = params.compact_map { |name|
+            val = request_info.query_parameters.try(&.[name]?)
+            next if val.nil? || val.empty?
+            "#{URI.encode_www_form(name)}=#{URI.encode_www_form(val)}"
+          }
+          built.empty? ? "" : "?#{built.join("&")}"
+        }
+        url = url.gsub(/\{\&[^}]*\}/, "")
+        request_info.path_parameters.each { |k, v| url = url.gsub("{#{k}}", URI.encode_path(v)) }
         url
       end
 
@@ -133,20 +163,73 @@ module Openapi
       end
 
       private def parse_response(response : HTTP::Client::Response, type : T.class) : T forall T
-        JSON.parse(response.body).as(T)
+        ct = response.content_type
+        if ct && ct.starts_with?("text/plain")
+          parse_text_response(response, type)
+        else
+          T.from_json(response.body)
+        end
+      end
+
+      private def parse_text_response(response : HTTP::Client::Response, type : String.class) : String
+        response.body
+      end
+
+      private def parse_text_response(response : HTTP::Client::Response, type : T.class) : T forall T
+        T.from_json(response.body)
+      end
+
+      def parse_form(body : String) : HTTP::Params
+        HTTP::Params.parse(body)
+      end
+
+      def parse_xml(body : String) : XML::Node
+        XML.parse(body)
       end
 
       private def parse_collection_response(response : HTTP::Client::Response, type : T.class) : Array(T) forall T
-        JSON.parse(response.body).as(Array(T))
+        if text_plain?(response)
+          parse_text_collection(response, type)
+        else
+          Array(T).from_json(response.body)
+        end
       end
 
-      private def resolve_error(status_code : Int32, error_mappings : ErrorMappings)
+      private def parse_text_collection(response : HTTP::Client::Response, type : String.class) : Array(String)
+        [response.body]
+      end
+
+      private def parse_text_collection(response : HTTP::Client::Response, type : T.class) : Array(T) forall T
+        Array(T).from_json(response.body)
+      end
+
+      private def text_plain?(response : HTTP::Client::Response) : Bool
+        ct = response.content_type
+        ct.try(&.starts_with?("text/plain")) || false
+      end
+
+      private def resolve_error(status_code : Int32, error_mappings : Hash(String, Object.class))
         code_str = status_code.to_s
         error_mappings.each do |pattern, type|
           return type if pattern == code_str
           return type if pattern.ends_with?("XX") && code_str[0] == pattern[0]
         end
         nil
+      end
+
+      private def raise_error_from_response(response : HTTP::Client::Response, error_mappings : Hash(String, Object.class)) : Nil
+        error_class = resolve_error(response.status_code, error_mappings)
+        if error_class
+          begin
+            error_instance = error_class.from_json(response.body)
+            if error_instance.is_a?(ApiError)
+              error_instance.status_code = response.status_code
+              raise error_instance
+            end
+          rescue
+          end
+        end
+        raise ApiError.new("HTTP #{response.status_code}", status_code: response.status_code)
       end
     end
   end

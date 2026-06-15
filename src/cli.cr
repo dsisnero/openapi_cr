@@ -2,7 +2,7 @@ require "clip"
 require "file_utils"
 require "./openapi_generator"
 
-module OpenapiGenerator
+module OpenApiGenerator
   @[Clip::Doc("Generate a Crystal API client from an OpenAPI description.")]
   class GenerateCommand
     include Clip::Mapper
@@ -21,6 +21,15 @@ module OpenapiGenerator
 
     @[Clip::Option("--clean-output", "--co")]
     @clean_output : Bool = false
+
+    @[Clip::Option("--include-path", "-i")]
+    property include_paths : Array(String) = [] of String
+
+    @[Clip::Option("--exclude-path", "-e")]
+    property exclude_paths : Array(String) = [] of String
+
+    @[Clip::Option("--backing-store")]
+    property? enable_backing_store : Bool = false
 
     def clean_output? : Bool
       @clean_output
@@ -43,8 +52,14 @@ module OpenapiGenerator
 
       doc = load_document(@input)
       builder = KiotaBuilder.new(@client_name, @models_name)
+      builder.filter_paths(doc, include_patterns: @include_paths, exclude_patterns: @exclude_paths)
       tree = builder.create_uri_space(doc)
       builder.create_source_model(tree)
+
+      if rn = builder.root_namespace
+        Refiners::CrystalRefiner.uses_backing_store = @enable_backing_store
+        Refiners::CrystalRefiner.refine(rn)
+      end
 
       renderer = Codegen::CodeRenderer.new(dir_path)
       if rn = builder.root_namespace
@@ -78,20 +93,20 @@ module OpenapiGenerator
 end
 
 @[Clip::Doc("OpenAPI Crystal Code Generator")]
-class OpenapiCLI
+class OpenApiCLI
   include Clip::Mapper
 
   Clip.add_commands({
-    "generate" => OpenapiGenerator::GenerateCommand,
+    "generate" => OpenApiGenerator::GenerateCommand,
   })
 
   def run
-    puts "openapi #{Openapi::VERSION}"
+    puts "openapi #{OpenApi::VERSION}"
     puts "Usage: openapi generate -d <openapi.json> [-o ./output] [-c ApiClient] [--models-name Models] [--co]"
   end
 
   def self.main
-    result = OpenapiCLI.parse
+    result = OpenApiCLI.parse
     if result.responds_to?(:run)
       result.run
     elsif result.responds_to?(:help)
@@ -108,5 +123,5 @@ end
 
 # Auto-run when invoked directly (not from specs or eval)
 unless PROGRAM_NAME.includes?("run-spec") || PROGRAM_NAME.includes?("run-eval")
-  OpenapiCLI.main
+  OpenApiCLI.main
 end

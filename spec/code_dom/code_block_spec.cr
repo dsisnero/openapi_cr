@@ -1,6 +1,6 @@
 require "../spec_helper"
 
-include OpenapiGenerator::CodeDOM
+include OpenApiGenerator::CodeDOM
 
 class TestCodeBlock < CodeBlock
   def add_child(element : CodeElement)
@@ -59,14 +59,13 @@ describe CodeBlock do
       elem.parent.should eq(block)
     end
 
-    it "raises on duplicate element names" do
+    it "returns existing element on duplicate names" do
       block = TestCodeBlock.new("test")
       elem1 = CodeType.new(name: "dup")
       elem2 = CodeType.new(name: "dup")
       block.add_child(elem1)
-      expect_raises(Exception) do
-        block.add_child(elem2)
-      end
+      result = block.add_child(elem2)
+      result.first.should be(elem1)
     end
   end
 

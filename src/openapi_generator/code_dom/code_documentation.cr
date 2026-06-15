@@ -1,4 +1,4 @@
-module OpenapiGenerator
+module OpenApiGenerator
   module CodeDOM
     class CodeDocumentation
       property description_template : String = ""

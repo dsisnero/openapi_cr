@@ -1,4 +1,4 @@
-module Openapi
+module OpenApi
   module Http
     module Parsable
       abstract def get_field_deserializers : Hash(String, Proc(ParseNode, Nil))

@@ -1,6 +1,6 @@
 require "../spec_helper"
 
-include OpenapiGenerator::CodeDOM
+include OpenApiGenerator::CodeDOM
 
 describe CodeBlock do
   describe "defensive" do
@@ -67,13 +67,12 @@ describe CodeBlock do
   end
 
   describe "throws on duplicate elements" do
-    it "raises when inserting duplicate class names" do
+    it "returns existing class on duplicate names" do
       root = CodeNamespace.init_root_namespace
       child = root.add_namespace("TestNS")
-      child.add_class(CodeClass.new(name: "class1"))
-      expect_raises(Exception) do
-        child.add_class(CodeClass.new(name: "class1"))
-      end
+      first = child.add_class(CodeClass.new(name: "class1")).first
+      second = child.add_class(CodeClass.new(name: "class1")).first
+      second.should be(first)
     end
   end
 end

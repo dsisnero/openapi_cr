@@ -1,4 +1,4 @@
-module OpenapiGenerator
+module OpenApiGenerator
   module CodeDOM
     module IAccessibleElement
       abstract def access : AccessModifier

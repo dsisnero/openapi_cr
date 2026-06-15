@@ -1,6 +1,6 @@
 require "json"
 
-module OpenapiGenerator
+module OpenApiGenerator
   module OpenAPI
     @[Flags]
     enum JsonSchemaType : UInt16

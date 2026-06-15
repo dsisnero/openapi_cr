@@ -10,3 +10,9 @@ Excluded:
 
 Naming/AccessorMethodName:
   Enabled: false
+
+# Exclude not_nil! in spec files only
+Lint/NotNil:
+  Excluded:
+    - spec/**/*
+

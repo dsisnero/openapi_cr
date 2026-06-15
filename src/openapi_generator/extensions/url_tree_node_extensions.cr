@@ -1,4 +1,4 @@
-module OpenapiGenerator
+module OpenApiGenerator
   module Extensions
     module OpenApiUrlTreeNodeExtensions
       PATH_SEPARATOR   = '\\'
@@ -34,17 +34,19 @@ module OpenapiGenerator
         return path_segment if path_segment.empty?
 
         cleaned = path_segment
-          .gsub(/\w+='?\{(\w+)\}'?,?/) { |match|
-            m = match.match(/(\w+)?='?\{(\w+)\}'?/)
-            if m && m[1]?
-              "With#{m[1].capitalize}"
-            else
-              "With#{(m && m[2]) ? m[2].capitalize : ""}"
+          .gsub(/\w+='?\{([\w-]+)\}'?,?/) { |_match, regex_md|
+            name = regex_md[1]
+            if m = path_segment.match(/(\w+)?='?\{([\w-]+)\}'?/)
+              if m[1]?
+                "With#{m[1].capitalize}"
+              else
+                "With#{name.split(/[\-_]/).map(&.capitalize).join}"
+              end
             end
           }
-          .gsub(/\{(\w+)\}/) { |match|
-            m = match.match(/\{(\w+)\}/)
-            "With#{(m && m[1]) ? m[1].capitalize : ""}"
+          .gsub(/\{([\w-]+)\}/) { |_match, regex_md|
+            name = regex_md[1]
+            "With#{name.split(/[\-_]/).map(&.capitalize).join}"
           }
           .gsub(")", "")
           .gsub("(", "")
@@ -58,6 +60,78 @@ module OpenapiGenerator
         else
           segment
         end
+      end
+
+      def self.get_url_template(node : OpenAPI::OpenApiUrlTreeNode, include_base_url : Bool = true) : String
+        base = include_base_url ? "{+baseurl}" : ""
+        raw_path = node.path.gsub('\\', '/')
+        path = raw_path.starts_with?('/') ? raw_path : "/#{raw_path}"
+        sanitized = sanitize_path_parameter_names(path)
+        query = build_query_string(node)
+        base + sanitized + query
+      end
+
+      private def self.build_query_string(node : OpenAPI::OpenApiUrlTreeNode) : String
+        return "" unless node.has_operations?
+
+        path_item = node.path_items[OpenAPI::OpenApiUrlTreeNode::DEFAULT_LABEL]?
+        return "" unless path_item
+
+        params = path_item.parameters || [] of OpenAPI::OpenApiParameter
+        query_params = params.select { |param| param.in == "query" }
+
+        if query_params.empty?
+          all_params = path_item.operations.values.flat_map { |op| op.parameters || [] of OpenAPI::OpenApiParameter }
+          query_params = all_params.select { |param| param.in == "query" }
+        end
+
+        return "" if query_params.empty?
+
+        query_params = query_params.uniq(&.name)
+        names = query_params.sort_by(&.name).map { |param| sanitize_parameter_name_for_url_query(param.name) }
+
+        "{?#{names.join(",")}}"
+      end
+
+      private def self.sanitize_parameter_name_for_url_query(name : String) : String
+        return name if name.empty?
+
+        encoded = URI.encode_www_form(name)
+        encoded = encoded.gsub("-", "%2D")
+        encoded = encoded.gsub(".", "%2E")
+        encoded = encoded.gsub("~", "%7E")
+        encoded
+      end
+
+      private def self.sanitize_path_parameter_names(path : String) : String
+        return path unless path.includes?('{')
+
+        path.gsub(/\{([^}]+)\}/) do |_match, regex_md|
+          sanitized = sanitize_parameter_name(regex_md[1])
+          "{#{sanitized}}"
+        end
+      end
+
+      private def self.sanitize_parameter_name(name : String) : String
+        return name if name.empty?
+
+        encoded = URI.encode_www_form(name)
+        encoded = encoded.gsub("-", "%2D")
+        encoded = encoded.gsub(".", "%2E")
+        encoded = encoded.gsub("~", "%7E")
+        encoded
+      end
+
+      def self.sanitize_parameter_name_for_code_symbols(original : String) : String
+        return original if original.empty?
+
+        clean = original.gsub("$", "")
+        return clean if clean.empty?
+
+        parts = clean.split(/[\-.\~]/)
+        return clean if parts.size == 1
+
+        parts.first + parts[1..].map(&.capitalize).join
       end
     end
   end

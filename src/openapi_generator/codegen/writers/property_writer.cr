@@ -1,20 +1,146 @@
-module OpenapiGenerator
+module OpenApiGenerator
   module Codegen
     class PropertyWriter
-      def write(writer : LanguageWriter, prop : CodeDOM::CodeProperty, for_model : Bool = false) : Nil
-        type_name = CrystalConventions.crystal_type(prop.type.try(&.name))
-        suffix = (for_model && !prop.required?) ? "?" : ""
+      def write(writer : LanguageWriter, prop : CodeDOM::CodeProperty, for_model : Bool = false, is_root : Bool = false) : Nil
+        prop_name = crystal_property_name(prop.name)
 
         if for_model && (sn = prop.serialization_name) && !sn.empty? && sn != prop.name
           writer.line("@[JSON::Field(key: \"#{sn}\")]")
         end
 
         case prop.kind
+        when CodeDOM::CodePropertyKind::UrlTemplate
+          write_url_template(writer, prop, prop_name)
+        when CodeDOM::CodePropertyKind::PathParameters
+          writer.line("getter #{prop_name} : Hash(String, String) = {} of String => String")
+        when CodeDOM::CodePropertyKind::RequestAdapter
+          writer.line("getter #{prop_name} : RequestAdapter")
         when CodeDOM::CodePropertyKind::RequestBuilder
-          writer.line("getter #{prop.name} : #{type_name}")
+          write_request_builder_prop(writer, prop, prop_name, for_model, is_root)
+        when CodeDOM::CodePropertyKind::BackingStore
+          writer.line("@backing_store : BackingStore = BackingStoreFactory.instance.call")
         else
-          writer.line("property #{prop.name} : #{type_name}#{suffix}")
+          write_model_prop(writer, prop, prop_name, for_model)
         end
+      end
+
+      private def write_url_template(writer : LanguageWriter, prop : CodeDOM::CodeProperty, prop_name : String)
+        default_val = prop.default_value.empty? ? "\"\"" : "\"#{prop.default_value}\""
+        writer.line("getter #{prop_name} : String = #{default_val}")
+      end
+
+      private def write_request_builder_prop(writer : LanguageWriter, prop : CodeDOM::CodeProperty, prop_name : String, for_model : Bool, is_root : Bool)
+        type_name = resolve_type_name(prop.type, for_model)
+        writer.start_block("def #{prop_name}")
+        writer.line("#{type_name}.new(@path_parameters, @request_adapter)")
+        writer.close_block("end")
+      end
+
+      private def write_model_prop(writer : LanguageWriter, prop : CodeDOM::CodeProperty, prop_name : String, for_model : Bool)
+        if parent_has_backing_store?(prop)
+          write_backed_model_prop(writer, prop, prop_name)
+        else
+          type_name = resolve_type_name(prop.type, for_model)
+          suffix = for_model ? "?" : ""
+          writer.line("property #{prop_name} : #{type_name}#{suffix}")
+        end
+      end
+
+      private def write_backed_model_prop(writer : LanguageWriter, prop : CodeDOM::CodeProperty, prop_name : String)
+        type_name = resolve_type_name(prop.type, true)
+        wire_name = prop.wire_name
+
+        case prop.kind
+        when CodeDOM::CodePropertyKind::Custom, CodeDOM::CodePropertyKind::AdditionalData
+          # Getter: backing_store.get("wireName").try(&.as_TYPE?)
+          getter_expr = backing_store_getter(wire_name, type_name)
+          writer.start_block("def #{prop_name} : #{type_name}?")
+          writer.line(getter_expr)
+          writer.close_block
+
+          # Setter: backing_store.set("wireName", value)
+          writer.start_block("def #{prop_name}=(value : #{type_name}?)")
+          writer.line("@backing_store.set(\"#{wire_name}\", value)")
+          writer.close_block
+        end
+      end
+
+      private def backing_store_getter(wire_name : String, type_name : String) : String
+        case type_name.downcase
+        when "string"
+          "@backing_store.get(\"#{wire_name}\").try(&.as_s?)"
+        when "int32", "integer"
+          "@backing_store.get(\"#{wire_name}\").try(&.as_i64?).try(&.to_i32)"
+        when "int64"
+          "@backing_store.get(\"#{wire_name}\").try(&.as_i64?)"
+        when "float64", "number"
+          "@backing_store.get(\"#{wire_name}\").try(&.as_f64?)"
+        when "bool", "boolean"
+          "@backing_store.get(\"#{wire_name}\").try(&.as_bool?)"
+        when "bytes"
+          "@backing_store.get(\"#{wire_name}\").try(&.as_s?).try(&.to_slice)"
+        when "time", "datetimeoffset"
+          "@backing_store.get(\"#{wire_name}\").try(&.as_s?).try { |v| Time.parse_rfc3339(v) }"
+        else
+          "@backing_store.get(\"#{wire_name}\")"
+        end
+      end
+
+      private def parent_has_backing_store?(prop : CodeDOM::CodeProperty) : CodeDOM::CodeProperty?
+        parent = prop.parent
+        return nil unless parent.is_a?(CodeDOM::CodeClass)
+        parent.get_property_of_kind(CodeDOM::CodePropertyKind::BackingStore)
+      end
+
+      private def crystal_property_name(name : String) : String
+        return name if name.empty?
+        cleaned = name
+          .gsub('+', "plus_")
+          .gsub('-', "minus_")
+          .gsub('.', '_')
+        cleaned = cleaned[0].downcase + cleaned[1..]
+        cleaned
+      end
+
+      def resolve_type_name(type : CodeDOM::CodeType?, for_model : Bool) : String
+        return "Nil" unless type
+
+        base = CrystalConventions.crystal_type(type.name)
+
+        if type.array?
+          if !type.generic_type_parameter_values.empty?
+            element_type = type.generic_type_parameter_values.first
+            element_name = CrystalConventions.crystal_type(element_type.name)
+            return "Array(#{element_name})"
+          else
+            return "Array(JSON::Any)"
+          end
+        end
+
+        base
+      end
+
+      def backing_store_json_extractor(wire_name : String, type_name : String) : String
+        raw_name = wire_name.gsub("\"", "\\\"")
+        inner = case type_name.downcase
+                when "string"            then ".as_s?"
+                when "int32", "integer"  then ".as_i64?"
+                when "int64"             then ".as_i64?"
+                when "float64", "number" then ".as_f64?"
+                when "bool", "boolean"   then ".as_bool?"
+                when "bytes"             then ".as_s?"
+                else                          ""
+                end
+        "v = data[\"#{raw_name}\"]?.try(&#{inner})"
+      end
+
+      def backing_store_setter_expr(prop_name : String, type_name : String) : String
+        coercion = case type_name.downcase
+                   when "int32" then ".to_i32"
+                   when "int64" then ".to_i64"
+                   else              ""
+                   end
+        "instance.#{prop_name} = v#{coercion}"
       end
     end
   end

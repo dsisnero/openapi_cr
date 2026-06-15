@@ -1,8 +1,8 @@
 require "../spec_helper"
 
-include OpenapiGenerator
+include OpenApiGenerator
 
-describe OpenapiGenerator::Extensions::OpenApiOperationExtensions do
+describe OpenApiGenerator::Extensions::OpenApiOperationExtensions do
   it "gets response schema from 200 response" do
     operation = OpenAPI::OpenApiOperation.from_json(%({
       "responses": {
@@ -16,7 +16,7 @@ describe OpenapiGenerator::Extensions::OpenApiOperationExtensions do
         }
       }
     }))
-    result = OpenapiGenerator::Extensions::OpenApiOperationExtensions.response_schema(operation)
+    result = OpenApiGenerator::Extensions::OpenApiOperationExtensions.response_schema(operation)
     if r = result
       r.type.should eq("string")
     else
@@ -70,7 +70,7 @@ describe OpenapiGenerator::Extensions::OpenApiOperationExtensions do
       },
       "responses": {"201": {"description": "Created"}}
     }))
-    result = OpenapiGenerator::Extensions::OpenApiOperationExtensions.request_schema(operation)
+    result = OpenApiGenerator::Extensions::OpenApiOperationExtensions.request_schema(operation)
     if r = result
       r.object?.should be_true
     else

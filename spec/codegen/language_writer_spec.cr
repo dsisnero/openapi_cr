@@ -1,6 +1,6 @@
 require "../spec_helper"
 
-include OpenapiGenerator::Codegen
+include OpenApiGenerator::Codegen
 
 describe LanguageWriter do
   describe "#initialize" do

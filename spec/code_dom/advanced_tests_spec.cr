@@ -1,6 +1,6 @@
 require "../spec_helper"
 
-include OpenapiGenerator::CodeDOM
+include OpenApiGenerator::CodeDOM
 
 describe CodeFunction do
   describe "defensive" do

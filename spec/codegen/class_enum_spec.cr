@@ -1,7 +1,7 @@
 require "../spec_helper"
 
-include OpenapiGenerator
-include OpenapiGenerator::Codegen
+include OpenApiGenerator
+include OpenApiGenerator::Codegen
 
 def render(element : CodeDOM::CodeElement) : String
   io = IO::Memory.new

@@ -1,7 +1,7 @@
 require "json"
 require "yaml"
 
-module OpenapiGenerator
+module OpenApiGenerator
   module OpenAPI
     class OpenApiSchema
       include JSON::Serializable
@@ -100,6 +100,7 @@ module OpenapiGenerator
 
       property description : String = ""
       property content : Hash(String, OpenApiMediaType)?
+      property schema : OpenApiSchema?
 
       @[JSON::Field(key: "$ref")]
       property ref : String?
@@ -194,12 +195,34 @@ module OpenapiGenerator
 
       property openapi : String = ""
       property swagger : String?
+      property host : String?      # Swagger 2.0
+      property base_path : String? # Swagger 2.0
+
+      @[JSON::Field(key: "basePath")]
+      property base_path_raw : String?
+
       property info : OpenApiInfo?
       property servers : Array(OpenApiServer)?
       property paths : Hash(String, OpenApiPathItem)?
       property components : OpenApiComponents?
       property definitions : Hash(String, OpenApiSchema)?
       property tags : Array(OpenApiTag)?
+
+      def base_path : String?
+        base_path_raw || @base_path
+      end
+
+      def base_url : String?
+        if svr = servers
+          if first = svr.first?
+            first.url
+          end
+        elsif h = host
+          scheme = "https"
+          bp = base_path ? "/#{(base_path || "").lstrip('/')}" : ""
+          "#{scheme}://#{h}#{bp}"
+        end
+      end
 
       def self.from_json_file(path : String) : OpenApiDocument
         content = File.read(path)

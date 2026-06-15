@@ -1,9 +1,9 @@
 require "../spec_helper"
 
-include OpenapiGenerator
-E = OpenapiGenerator::Extensions::OpenApiSchemaExtensions
+include OpenApiGenerator
+E = OpenApiGenerator::Extensions::OpenApiSchemaExtensions
 
-describe OpenapiGenerator::Extensions::OpenApiSchemaExtensions do
+describe OpenApiGenerator::Extensions::OpenApiSchemaExtensions do
   describe "defensive" do
     it "handles null gracefully" do
       E.array?(nil).should be_false

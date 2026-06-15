@@ -1,4 +1,4 @@
-module OpenapiGenerator
+module OpenApiGenerator
   module Extensions
     module OpenApiSchemaExtensions
       def self.schema_name(schema : OpenAPI::OpenApiSchema, direct_only : Bool = false) : String

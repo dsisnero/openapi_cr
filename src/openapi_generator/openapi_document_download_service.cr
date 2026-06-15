@@ -1,4 +1,4 @@
-module OpenapiGenerator
+module OpenApiGenerator
   class OpenApiDocumentDownloadService
     def load_from_file(path : String) : OpenAPI::OpenApiDocument
       ext = File.extname(path).downcase

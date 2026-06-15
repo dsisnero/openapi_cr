@@ -1,6 +1,6 @@
 require "../spec_helper"
 
-include OpenapiGenerator::CodeDOM
+include OpenApiGenerator::CodeDOM
 
 class TestProprietableBlock < ProprietableBlock(CodePropertyKind, ProprietableBlockDeclaration)
 end

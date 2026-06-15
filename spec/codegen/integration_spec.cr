@@ -1,6 +1,6 @@
 require "../spec_helper"
 
-include OpenapiGenerator
+include OpenApiGenerator
 
 describe "End-to-End Integration" do
   it "parses OpenAPI → builds CodeDOM → renders Crystal → compiles" do

@@ -1,4 +1,4 @@
-module OpenapiGenerator
+module OpenApiGenerator
   module Codegen
     class CodeRenderer
       @class_writer : ClassWriter
@@ -71,25 +71,43 @@ module OpenapiGenerator
       private def referenced_types(klass : CodeDOM::CodeClass) : Array(String)
         refs = [] of String
 
+        if !klass.parent_class_name.empty?
+          refs << klass.parent_class_name
+        end
+
         klass.properties.each do |prop|
-          if (type = prop.type) && (name = type.name)
-            next if name.empty?
-            next if primitives.includes?(name.downcase)
-            next if name == klass.name
-            refs << name
-          end
+          add_type_refs(prop.type, klass.name, refs)
         end
 
         klass.methods.each do |meth|
-          if (rt = meth.return_type) && (name = rt.name)
-            next if name.empty?
-            next if primitives.includes?(name.downcase)
-            next if name == klass.name
-            refs << name
+          add_type_refs(meth.return_type, klass.name, refs)
+        end
+
+        klass.get_child_elements(inner_only: true).each do |child|
+          if child.is_a?(CodeDOM::CodeIndexer)
+            add_type_refs(child.return_type.as?(CodeDOM::CodeType), klass.name, refs)
           end
         end
 
         refs.uniq
+      end
+
+      private def add_type_refs(type : CodeDOM::CodeType?, klass_name : String, refs : Array(String)) : Nil
+        return unless type
+
+        name = type.name
+        if !name.empty? && !primitives.includes?(name.downcase) && name != klass_name
+          refs << name
+        end
+
+        if type.array?
+          type.generic_type_parameter_values.each do |gen_type|
+            gen_name = gen_type.name
+            if !gen_name.empty? && !primitives.includes?(gen_name.downcase)
+              refs << gen_name
+            end
+          end
+        end
       end
 
       private def primitives
@@ -137,10 +155,10 @@ module OpenapiGenerator
       end
 
       private def write_preamble(writer : LanguageWriter, ns : CodeDOM::CodeNamespace) : Nil
-        writer.line("require \"openapi/http/abstractions\"")
-        writer.line("require \"openapi/http/auth_provider\"")
+        writer.line("require \"openapi\"")
+        writer.line("require \"openapi/request_aliases\"")
         writer.blank_line
-        writer.line("include Openapi::Http")
+        writer.line("include OpenApi::RequestAliases")
         writer.blank_line
       end
 

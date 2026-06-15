@@ -1,4 +1,4 @@
-module OpenapiGenerator
+module OpenApiGenerator
   module OpenAPI
     class OpenApiUrlTreeNode
       DEFAULT_LABEL  = "default"

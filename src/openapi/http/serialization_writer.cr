@@ -1,4 +1,6 @@
-module Openapi
+require "uuid"
+
+module OpenApi
   module Http
     module SerializationWriterFactory
       abstract def get_serialization_writer(content_type : String) : SerializationWriter
@@ -23,6 +25,28 @@ module Openapi
       abstract def write_any_value(key : String, value : JSON::Any?)
       abstract def content : Bytes
       abstract def close
+    end
+
+    class SerializationWriterFactoryRegistry
+      include SerializationWriterFactory
+
+      @factories : Hash(String, SerializationWriterFactory)
+
+      def initialize
+        @factories = {} of String => SerializationWriterFactory
+      end
+
+      def register(content_type : String, factory : SerializationWriterFactory) : Nil
+        @factories[content_type] = factory
+      end
+
+      def get_serialization_writer(content_type : String) : SerializationWriter
+        factory = @factories[content_type]?
+        unless factory
+          raise ArgumentError.new("No serialization writer factory registered for content type: #{content_type}")
+        end
+        factory.get_serialization_writer(content_type)
+      end
     end
   end
 end

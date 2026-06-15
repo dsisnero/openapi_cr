@@ -1,6 +1,6 @@
 require "../spec_helper"
 
-include OpenapiGenerator::OpenAPI
+include OpenApiGenerator::OpenAPI
 
 describe OpenApiSchema do
   describe ".from_json" do

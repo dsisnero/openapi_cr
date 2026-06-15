@@ -5,35 +5,35 @@ require "../src/cli"
 describe "CLI" do
   describe "generate command" do
     it "parses --output / -o" do
-      result = OpenapiCLI.parse(["generate", "-o", "/tmp/out"])
-      if cmd = result.as?(OpenapiGenerator::GenerateCommand)
+      result = OpenApiCLI.parse(["generate", "-o", "/tmp/out"])
+      if cmd = result.as?(OpenApiGenerator::GenerateCommand)
         cmd.output.should eq("/tmp/out")
       end
     end
 
     it "parses --client-name / -c" do
-      result = OpenapiCLI.parse(["generate", "-c", "MyClient", "-d", "api.json"])
-      if cmd = result.as?(OpenapiGenerator::GenerateCommand)
+      result = OpenApiCLI.parse(["generate", "-c", "MyClient", "-d", "api.json"])
+      if cmd = result.as?(OpenApiGenerator::GenerateCommand)
         cmd.client_name.should eq("MyClient")
       end
     end
 
     it "parses --models-name" do
-      result = OpenapiCLI.parse(["generate", "--models-name", "Entities", "-d", "api.json"])
-      if cmd = result.as?(OpenapiGenerator::GenerateCommand)
+      result = OpenApiCLI.parse(["generate", "--models-name", "Entities", "-d", "api.json"])
+      if cmd = result.as?(OpenApiGenerator::GenerateCommand)
         cmd.models_name.should eq("Entities")
       end
     end
 
     it "parses --clean-output / --co" do
-      result = OpenapiCLI.parse(["generate", "--co", "-d", "api.json"])
-      if cmd = result.as?(OpenapiGenerator::GenerateCommand)
+      result = OpenApiCLI.parse(["generate", "--co", "-d", "api.json"])
+      if cmd = result.as?(OpenApiGenerator::GenerateCommand)
         cmd.clean_output?.should be_true
       end
     end
 
     it "parses full generate command" do
-      result = OpenapiCLI.parse([
+      result = OpenApiCLI.parse([
         "generate",
         "-d", "api.json",
         "-o", "./generated",
@@ -41,7 +41,7 @@ describe "CLI" do
         "--models-name", "Domain",
         "--co",
       ])
-      if cmd = result.as?(OpenapiGenerator::GenerateCommand)
+      if cmd = result.as?(OpenApiGenerator::GenerateCommand)
         cmd.input.should eq("api.json")
         cmd.output.should eq("./generated")
         cmd.client_name.should eq("MyApi")
@@ -53,13 +53,13 @@ describe "CLI" do
 
   describe "help" do
     it "shows help for root command" do
-      result = OpenapiCLI.parse(["--help"])
-      result.should be_a(OpenapiCLI::Help)
+      result = OpenApiCLI.parse(["--help"])
+      result.should be_a(OpenApiCLI::Help)
     end
 
     it "shows help for generate command" do
-      result = OpenapiCLI.parse(["generate", "--help"])
-      result.should be_a(OpenapiGenerator::GenerateCommand::Help)
+      result = OpenApiCLI.parse(["generate", "--help"])
+      result.should be_a(OpenApiGenerator::GenerateCommand::Help)
     end
   end
 
@@ -71,7 +71,7 @@ describe "CLI" do
       tmpdir = File.join(Dir.tempdir, "cli_todo_#{Random.rand(99999)}")
       Dir.mkdir(tmpdir)
 
-      cmd = OpenapiGenerator::GenerateCommand.new(
+      cmd = OpenApiGenerator::GenerateCommand.new(
         ["generate", "-d", path, "-o", tmpdir, "-c", "TodoClient", "--models-name", "models"],
       )
 
@@ -95,7 +95,7 @@ describe "CLI" do
       tmpdir = File.join(Dir.tempdir, "cli_models_#{Random.rand(99999)}")
       Dir.mkdir(tmpdir)
 
-      cmd = OpenapiGenerator::GenerateCommand.new(
+      cmd = OpenApiGenerator::GenerateCommand.new(
         ["generate", "-d", path, "-o", tmpdir, "-c", "Client"],
       )
 
@@ -115,7 +115,7 @@ describe "CLI" do
       tmpdir = File.join(Dir.tempdir, "cli_petstore_#{Random.rand(99999)}")
       Dir.mkdir(tmpdir)
 
-      cmd = OpenapiGenerator::GenerateCommand.new(
+      cmd = OpenApiGenerator::GenerateCommand.new(
         ["generate", "-d", path, "-o", tmpdir, "-c", "PetStore", "--models-name", "models"],
       )
 
@@ -136,7 +136,7 @@ describe "CLI" do
       Dir.mkdir(tmpdir)
 
       # Generate first time
-      cmd1 = OpenapiGenerator::GenerateCommand.new(
+      cmd1 = OpenApiGenerator::GenerateCommand.new(
         ["generate", "-d", path, "-o", tmpdir],
       )
       cmd1.run
@@ -145,7 +145,7 @@ describe "CLI" do
       files1.should_not be_empty
 
       # Generate with --co
-      cmd2 = OpenapiGenerator::GenerateCommand.new(
+      cmd2 = OpenApiGenerator::GenerateCommand.new(
         ["generate", "-d", path, "-o", tmpdir, "--co"],
       )
       cmd2.run
@@ -155,7 +155,7 @@ describe "CLI" do
     end
 
     it "refuses to run without input file" do
-      cmd = OpenapiGenerator::GenerateCommand.new(
+      cmd = OpenApiGenerator::GenerateCommand.new(
         ["generate"],
       )
 
@@ -169,7 +169,7 @@ describe "CLI" do
       tmpdir = File.join(Dir.tempdir, "cli_naming_#{Random.rand(99999)}")
       Dir.mkdir(tmpdir)
 
-      cmd = OpenapiGenerator::GenerateCommand.new(
+      cmd = OpenApiGenerator::GenerateCommand.new(
         ["generate", "-d", path, "-o", tmpdir, "-c", "TodoClient", "--models-name", "models"],
       )
       cmd.run
@@ -199,7 +199,7 @@ describe "CLI" do
       tmpdir = File.join(Dir.tempdir, "cli_classname_#{Random.rand(99999)}")
       Dir.mkdir(tmpdir)
 
-      cmd = OpenapiGenerator::GenerateCommand.new(
+      cmd = OpenApiGenerator::GenerateCommand.new(
         ["generate", "-d", path, "-o", tmpdir, "-c", "TodoClient", "--models-name", "models"],
       )
       cmd.run
@@ -217,7 +217,7 @@ describe "CLI" do
       tmpdir = File.join(Dir.tempdir, "cli_requires_#{Random.rand(99999)}")
       Dir.mkdir(tmpdir)
 
-      cmd = OpenapiGenerator::GenerateCommand.new(
+      cmd = OpenApiGenerator::GenerateCommand.new(
         ["generate", "-d", path, "-o", tmpdir, "-c", "TodoClient", "--models-name", "models"],
       )
       cmd.run
@@ -228,6 +228,45 @@ describe "CLI" do
       if ac = api_client
         content = File.read(ac)
         content.should contain(%(require "./todos/todos_request_builder"))
+      end
+    end
+
+    it "parses --backing-store flag" do
+      result = OpenApiCLI.parse(["generate", "--backing-store", "-d", "api.json"])
+      if cmd = result.as?(OpenApiGenerator::GenerateCommand)
+        cmd.enable_backing_store?.should be_true
+      end
+    end
+
+    it "--backing-store generates BackedModel code" do
+      output_dir = File.tempname("cli_backing", "")
+      Dir.mkdir(output_dir)
+
+      begin
+        builder = OpenApiGenerator::KiotaBuilder.new("TestClient", "models")
+        doc = OpenApiGenerator::OpenAPI::OpenApiDocument.from_json_file("examples/SwaggerPetStore.json")
+        tree = builder.create_uri_space(doc)
+        builder.create_source_model(tree)
+
+        OpenApiGenerator::Refiners::CrystalRefiner.uses_backing_store = true
+        if rn = builder.root_namespace
+          OpenApiGenerator::Refiners::CrystalRefiner.refine(rn)
+        end
+
+        renderer = OpenApiGenerator::Codegen::CodeRenderer.new(output_dir)
+        if rn = builder.root_namespace
+          paths = renderer.render_namespace(rn)
+          paths.size.should be > 0
+        end
+
+        pet_file = File.join(output_dir, "models", "pet.cr")
+        File.exists?(pet_file).should be_true
+        content = File.read(pet_file)
+        content.should contain("include BackedModel")
+        content.should contain("@backing_store")
+        content.should contain("def self.from_json(string : String) : self")
+      ensure
+        FileUtils.rm_rf(output_dir)
       end
     end
   end

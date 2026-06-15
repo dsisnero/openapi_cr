@@ -1,4 +1,4 @@
-module OpenapiGenerator
+module OpenApiGenerator
   module Codegen
     class ClassWriter
       getter property_writer : PropertyWriter
@@ -38,27 +38,40 @@ module OpenapiGenerator
       end
 
       private def write_model_body(writer : LanguageWriter, klass : CodeDOM::CodeClass) : Nil
-        writer.line("include JSON::Serializable")
-        write_discriminator(writer, klass)
-        writer.blank_line
-        write_properties(writer, klass, for_model: true)
+        has_backing_store = klass.get_property_of_kind(CodeDOM::CodePropertyKind::BackingStore)
+
+        if has_backing_store
+          writer.line("include BackedModel")
+          writer.blank_line
+          write_properties(writer, klass, for_model: true)
+          writer.blank_line
+          write_from_json(writer, klass)
+          writer.blank_line
+          write_to_json(writer, klass)
+        else
+          writer.line("include JSON::Serializable")
+          write_discriminator(writer, klass)
+          writer.blank_line
+          write_properties(writer, klass, for_model: true)
+        end
       end
 
       private def write_request_builder_body(writer : LanguageWriter, klass : CodeDOM::CodeClass) : Nil
+        is_root = klass.parent_class_name.empty?
         write_includes(writer, klass)
-        write_properties(writer, klass)
+        write_properties(writer, klass, is_root: is_root)
         write_indexer(writer, klass)
-        @constructor_writer.write(writer, klass)
+        @constructor_writer.write(writer, klass, is_root_client: is_root)
         write_methods(writer, klass)
       end
 
       private def resolve_superclass(klass : CodeDOM::CodeClass) : String
-        ""
+        klass.parent_class_name
       end
 
       private def write_discriminator(writer : LanguageWriter, klass : CodeDOM::CodeClass) : Nil
         disc = klass.discriminator_property_name
-        return unless disc && !disc.empty?
+        return if disc.nil? || disc.empty?
 
         mapping_parts = klass.discriminator_mapping.map { |k, v| "#{k}: #{v}" }
         if mapping_parts.empty?
@@ -75,9 +88,9 @@ module OpenapiGenerator
         end
       end
 
-      private def write_properties(writer : LanguageWriter, klass : CodeDOM::CodeClass, for_model : Bool = false) : Nil
+      private def write_properties(writer : LanguageWriter, klass : CodeDOM::CodeClass, for_model : Bool = false, is_root : Bool = false) : Nil
         klass.properties.each do |prop|
-          @property_writer.write(writer, prop, for_model: for_model)
+          @property_writer.write(writer, prop, for_model: for_model, is_root: is_root)
         end
       end
 
@@ -89,9 +102,11 @@ module OpenapiGenerator
           return_type = indexer.return_type
           if param && return_type
             type_name = CrystalConventions.crystal_type(return_type.name)
-            writer.start_block("def [](#{param.name} : String) : #{type_name}")
+            param_type_name = param.type.try(&.name)
+            param_type = param_type_name ? CrystalConventions.crystal_type(param_type_name) : "String"
+            writer.start_block("def [](#{param.name} : #{param_type}) : #{type_name}")
             writer.line("#{type_name}.new(")
-            writer.line("  @path_parameters.merge({\"#{param.name}\" => #{param.name}}),")
+            writer.line("  @path_parameters.merge({\"#{param.serialization_name.empty? ? param.name : param.serialization_name}\" => #{param.name}}),")
             writer.line("  @request_adapter")
             writer.line(")")
             writer.close_block
@@ -103,6 +118,68 @@ module OpenapiGenerator
         klass.methods.each do |meth|
           @method_writer.write(writer, meth)
         end
+      end
+
+      private def write_from_json(writer : LanguageWriter, klass : CodeDOM::CodeClass) : Nil
+        writer.start_block("def self.from_json(string : String) : self")
+        writer.line("data = JSON.parse(string)")
+        writer.line("instance = new")
+        writer.line("instance.backing_store.initialization_completed = false")
+        writer.blank_line
+
+        klass.properties.each do |prop|
+          next if prop.kind == CodeDOM::CodePropertyKind::BackingStore
+          next if prop.kind == CodeDOM::CodePropertyKind::AdditionalData
+
+          prop_name = prop.name
+          wire_name = prop.wire_name
+          type_name = property_writer.resolve_type_name(prop.type, true)
+
+          extractor = property_writer.backing_store_json_extractor(wire_name, type_name)
+          setter = property_writer.backing_store_setter_expr(prop_name, type_name)
+
+          writer.line("if #{extractor}")
+          writer.line("  #{setter}")
+          writer.line("end")
+          writer.blank_line
+        end
+
+        writer.line("instance.backing_store.initialization_completed = true")
+        writer.line("instance")
+        writer.close_block
+      end
+
+      private def write_to_json(writer : LanguageWriter, klass : CodeDOM::CodeClass) : Nil
+        writer.start_block("def to_json(json : JSON::Builder) : Nil")
+        writer.line("json.start_document")
+        writer.line("json.start_object")
+
+        klass.properties.each do |prop|
+          next if prop.kind == CodeDOM::CodePropertyKind::BackingStore
+          next if prop.kind == CodeDOM::CodePropertyKind::AdditionalData
+
+          prop_name = prop.name
+          wire_name = prop.wire_name
+
+          writer.start_block("if v = #{prop_name}")
+          writer.line("unless @backing_store.return_only_changed_values? || @backing_store.changed_values.has_key?(\"#{wire_name}\")")
+          writer.line("  next")
+          writer.line("end")
+          writer.line("json.field(\"#{wire_name}\", v)")
+          writer.close_block
+        end
+
+        writer.line("json.end_object")
+        writer.line("json.end_document")
+        writer.close_block
+        writer.blank_line
+
+        writer.start_block("def to_json : String")
+        writer.line("io = IO::Memory.new")
+        writer.line("builder = JSON::Builder.new(io)")
+        writer.line("to_json(builder)")
+        writer.line("io.to_s")
+        writer.close_block
       end
     end
   end

@@ -1,4 +1,4 @@
-module OpenapiGenerator
+module OpenApiGenerator
   module CodeDOM
     class CodeMethod < CodeTerminalWithKind(CodeMethodKind)
       include IDocumentedElement
@@ -8,6 +8,9 @@ module OpenapiGenerator
       property base_url : String = ""
       property path_segment : String = ""
       property http_method : HttpMethod?
+      property error_mappings : Hash(String, CodeType?) = {} of String => CodeType?
+      property content_type : String = ""
+      property response_content_type : String = ""
       @documentation : CodeDocumentation
       @parameters : Hash(String, CodeParameter)
 
@@ -59,6 +62,22 @@ module OpenapiGenerator
           @parameters[param.name] = param
         end
         all
+      end
+
+      ERROR_CLIENT_RANGE = "4XX"
+      ERROR_SERVER_RANGE = "5XX"
+      ERROR_ALL_RANGE    = "XXX"
+
+      def deduplicate_error_mappings : Nil
+        client = @error_mappings[ERROR_CLIENT_RANGE]?
+        server = @error_mappings[ERROR_SERVER_RANGE]?
+        return unless client && server
+
+        return unless client == server
+
+        @error_mappings.delete(ERROR_SERVER_RANGE)
+        @error_mappings.delete(ERROR_CLIENT_RANGE)
+        @error_mappings[ERROR_ALL_RANGE] = client
       end
     end
   end

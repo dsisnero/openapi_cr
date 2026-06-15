@@ -1,4 +1,4 @@
-module OpenapiGenerator
+module OpenApiGenerator
   module Extensions
     module OpenApiOperationExtensions
       SUCCESS_CODES = {"200", "201", "202", "203", "206", "2XX"}
@@ -7,9 +7,15 @@ module OpenapiGenerator
         if responses = operation.responses
           responses.each do |code, response|
             next unless SUCCESS_CODES.includes?(code)
-            next unless content = response.content
-            schema = valid_schema(content, mime_types)
-            return schema if schema
+
+            if content = response.content
+              schema = valid_schema(content, mime_types)
+              return schema if schema
+            end
+
+            if schema = response.schema
+              return schema
+            end
           end
         end
         nil

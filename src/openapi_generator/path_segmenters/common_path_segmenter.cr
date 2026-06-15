@@ -1,6 +1,6 @@
 require "file_utils"
 
-module OpenapiGenerator
+module OpenApiGenerator
   module PathSegmenters
     abstract class CommonPathSegmenter
       include IPathSegmenter

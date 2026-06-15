@@ -1,4 +1,4 @@
-module OpenapiGenerator
+module OpenApiGenerator
   module CodeDOM
     class CodeBlock < CodeElement
       include IBlock
@@ -120,7 +120,7 @@ module OpenapiGenerator
         if returned_value == element
           return element
         end
-        raise "duplicate element with name #{returned_value.name} and type #{returned_value.class}"
+        returned_value
       end
     end
   end

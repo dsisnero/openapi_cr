@@ -13,8 +13,10 @@ require "./openapi/http/paging"
 require "./openapi/http/multipart_body"
 require "./openapi/http/request_middleware"
 require "./openapi/http/auth_provider"
+require "./openapi/http/oauth2_provider"
+require "./openapi/http/caching_access_token_provider"
 require "./openapi/http/stdlib_adapter"
 
-module Openapi
+module OpenApi
   VERSION = "0.1.0"
 end

@@ -56,3 +56,5 @@ require "./openapi_generator/codegen/writers/property_writer"
 require "./openapi_generator/codegen/writers/method_writer"
 require "./openapi_generator/codegen/writers/constructor_writer"
 require "./openapi_generator/codegen/writers/class_writer"
+
+require "./openapi_generator/refiners/crystal_refiner"

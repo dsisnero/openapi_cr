@@ -5,3 +5,6 @@
 [submodule "vendor/kiota-abstractions-go"]
 	path = vendor/kiota-abstractions-go
 	url = https://github.com/microsoft/kiota-abstractions-go.git
+[submodule "vendor/kiota-samples"]
+	path = vendor/kiota-samples
+	url = https://github.com/microsoft/kiota-samples.git

@@ -1,6 +1,7 @@
-module OpenapiGenerator
+module OpenApiGenerator
   module CodeDOM
     class BlockDeclaration < CodeTerminal
+      @implements_map : Hash(String, CodeType) = {} of String => CodeType
       getter usings_map : Hash(CodeUsing, Bool) = {} of CodeUsing => Bool
 
       def usings : Array(CodeUsing)
@@ -31,6 +32,19 @@ module OpenapiGenerator
           end
           to_remove.each { |using_to_remove| usings_map.delete(using_to_remove) }
         end
+      end
+
+      def add_implements(*types : CodeType)
+        types.each do |type|
+          raise ArgumentError.new("type cannot be nil") if type.nil?
+          ensure_elements_are_children(type)
+          @implements_map[type.name] = type
+        end
+      end
+
+      def find_implement_by_name(name : String) : CodeType?
+        raise ArgumentError.new("name cannot be empty") if name.empty?
+        @implements_map[name]?
       end
     end
 

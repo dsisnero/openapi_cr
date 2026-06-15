@@ -1,7 +1,7 @@
 require "../spec_helper"
 
-include OpenapiGenerator
-include OpenapiGenerator::Codegen
+include OpenApiGenerator
+include OpenApiGenerator::Codegen
 
 def write_to_string(element : CodeDOM::CodeElement) : String
   io = IO::Memory.new
@@ -33,9 +33,10 @@ describe PropertyWriter do
     output.should eq("property active : Bool\n")
   end
 
-  it "writes a request builder property with getter" do
+  it "writes a request builder property as lazy method" do
     output = write_property("users", "UsersRequestBuilder", CodeDOM::CodePropertyKind::RequestBuilder)
-    output.should contain("getter users : UsersRequestBuilder")
+    output.should contain("def users")
+    output.should contain("UsersRequestBuilder.new(@path_parameters, @request_adapter)")
   end
 end
 
@@ -77,6 +78,59 @@ describe MethodWriter do
     output.should contain("http_method:")
     output.should contain("path_parameters: @path_parameters")
   end
+
+  it "serializes request body onto RequestInfo" do
+    meth = CodeDOM::CodeMethod.new(name: "post", kind: CodeDOM::CodeMethodKind::RequestExecutor)
+    meth.return_type = CodeDOM::CodeType.new(name: "Nil")
+    body_param = CodeDOM::CodeParameter.new(name: "body", kind: CodeDOM::CodeParameterKind::RequestBody)
+    body_param.type = CodeDOM::CodeType.new(name: "object")
+    meth.add_parameter(body_param)
+    output = write_to_string(meth)
+
+    output.should contain("request_info.body = body.to_json.to_slice")
+  end
+
+  it "emits error mappings when CodeMethod has them" do
+    meth = CodeDOM::CodeMethod.new(name: "get", kind: CodeDOM::CodeMethodKind::RequestExecutor)
+    meth.return_type = CodeDOM::CodeType.new(name: "User")
+
+    error_type = CodeDOM::CodeType.new(name: "NotFoundError")
+    meth.error_mappings["404"] = error_type
+
+    output = write_to_string(meth)
+
+    output.should contain(%(error_mappings: {"404" => NotFoundError}))
+  end
+
+  it "emits multiple error mappings" do
+    meth = CodeDOM::CodeMethod.new(name: "get", kind: CodeDOM::CodeMethodKind::RequestExecutor)
+    meth.return_type = CodeDOM::CodeType.new(name: "User")
+
+    meth.error_mappings["401"] = CodeDOM::CodeType.new(name: "UnauthorizedError")
+    meth.error_mappings["4XX"] = CodeDOM::CodeType.new(name: "ClientError")
+
+    output = write_to_string(meth)
+
+    output.should contain(%(error_mappings: {"401" => UnauthorizedError, "4XX" => ClientError}))
+  end
+
+  it "omits error mappings when none exist" do
+    meth = CodeDOM::CodeMethod.new(name: "get", kind: CodeDOM::CodeMethodKind::RequestExecutor)
+    meth.return_type = CodeDOM::CodeType.new(name: "User")
+    output = write_to_string(meth)
+
+    output.should_not contain("error_mappings")
+  end
+
+  it "passes error mappings to send_no_content for void methods" do
+    meth = CodeDOM::CodeMethod.new(name: "delete", kind: CodeDOM::CodeMethodKind::RequestExecutor)
+    meth.return_type = CodeDOM::CodeType.new(name: "Nil")
+    meth.error_mappings["404"] = CodeDOM::CodeType.new(name: "BasicError")
+
+    output = write_to_string(meth)
+
+    output.should contain(%(send_no_content(request_info, error_mappings: {"404" => BasicError})))
+  end
 end
 
 describe ConstructorWriter do
@@ -92,5 +146,149 @@ describe ConstructorWriter do
     klass = CodeDOM::CodeClass.new(name: "MyBuilder")
     output = write_to_string(klass)
     output.should contain("request_adapter : RequestAdapter")
+  end
+
+  it "writes query parameters mapper method" do
+    klass = CodeDOM::CodeClass.new(name: "QueryParams")
+    klass.kind = CodeDOM::CodeClassKind::QueryParameters
+
+    p1 = CodeDOM::CodeProperty.new(name: "select", kind: CodeDOM::CodePropertyKind::QueryParameter)
+    p1.serialization_name = "%24select"
+    p1.type = CodeDOM::CodeType.new(name: "string")
+    klass.add_property(p1)
+
+    p2 = CodeDOM::CodeProperty.new(name: "expand", kind: CodeDOM::CodePropertyKind::QueryParameter)
+    p2.serialization_name = "%24expand"
+    p2.type = CodeDOM::CodeType.new(name: "string")
+    klass.add_property(p2)
+
+    p3 = CodeDOM::CodeProperty.new(name: "filter", kind: CodeDOM::CodePropertyKind::QueryParameter)
+    p3.serialization_name = "%24filter"
+    p3.type = CodeDOM::CodeType.new(name: "string")
+    klass.add_property(p3)
+
+    meth = CodeDOM::CodeMethod.new(name: "query_parameters_mapper", kind: CodeDOM::CodeMethodKind::QueryParametersMapper)
+    param = CodeDOM::CodeParameter.new(name: "original_name")
+    param.kind = CodeDOM::CodeParameterKind::QueryParametersMapperParameter
+    param.type = CodeDOM::CodeType.new(name: "String")
+    meth.add_parameter(param)
+    meth.parent = klass
+    klass.add_method(meth)
+
+    output = write_to_string(meth)
+    output.should contain("case original_name")
+    output.should contain("when \"%24select\"")
+    output.should contain("\"select\"")
+    output.should contain("when \"%24expand\"")
+    output.should contain("\"expand\"")
+    output.should contain("when \"%24filter\"")
+    output.should contain("\"filter\"")
+    output.should contain("else original_name")
+  end
+
+  it "includes request body parameter in method signature" do
+    meth = CodeDOM::CodeMethod.new(name: "post", kind: CodeDOM::CodeMethodKind::RequestGenerator)
+    meth.http_method = CodeDOM::HttpMethod::Post
+    meth.return_type = CodeDOM::CodeType.new(name: "Pet")
+
+    body_param = CodeDOM::CodeParameter.new(name: "body")
+    body_param.kind = CodeDOM::CodeParameterKind::RequestBody
+    body_param.type = CodeDOM::CodeType.new(name: "Pet")
+    meth.add_parameter(body_param)
+
+    output = write_to_string(meth)
+    output.should contain("def post(body : Pet, request_configuration")
+  end
+
+  it "generates null check for body parameter" do
+    meth = CodeDOM::CodeMethod.new(name: "post", kind: CodeDOM::CodeMethodKind::RequestGenerator)
+    meth.http_method = CodeDOM::HttpMethod::Post
+    meth.return_type = CodeDOM::CodeType.new(name: "Pet")
+
+    body_param = CodeDOM::CodeParameter.new(name: "body")
+    body_param.kind = CodeDOM::CodeParameterKind::RequestBody
+    body_param.type = CodeDOM::CodeType.new(name: "Pet")
+    meth.add_parameter(body_param)
+
+    output = write_to_string(meth)
+    output.should contain("raise ArgumentError.new(\"body cannot be nil\") if body.nil?")
+  end
+
+  it "generates Content-Type and Accept headers for body methods" do
+    meth = CodeDOM::CodeMethod.new(name: "post", kind: CodeDOM::CodeMethodKind::RequestGenerator)
+    meth.http_method = CodeDOM::HttpMethod::Post
+    meth.return_type = CodeDOM::CodeType.new(name: "Pet")
+
+    body_param = CodeDOM::CodeParameter.new(name: "body")
+    body_param.kind = CodeDOM::CodeParameterKind::RequestBody
+    body_param.type = CodeDOM::CodeType.new(name: "Pet")
+    meth.add_parameter(body_param)
+
+    output = write_to_string(meth)
+    output.should contain("request_info.add_header(\"Content-Type\", \"application/json\")")
+    output.should contain("request_info.add_header(\"Accept\", \"application/json\")")
+  end
+
+  it "passes body to request info method call" do
+    meth = CodeDOM::CodeMethod.new(name: "post", kind: CodeDOM::CodeMethodKind::RequestGenerator)
+    meth.http_method = CodeDOM::HttpMethod::Post
+    meth.return_type = CodeDOM::CodeType.new(name: "Pet")
+
+    body_param = CodeDOM::CodeParameter.new(name: "body")
+    body_param.kind = CodeDOM::CodeParameterKind::RequestBody
+    body_param.type = CodeDOM::CodeType.new(name: "Pet")
+    meth.add_parameter(body_param)
+
+    output = write_to_string(meth)
+    output.should contain("to_post_request_information(body, request_configuration)")
+  end
+
+  it "generates Accept header for GET without body" do
+    meth = CodeDOM::CodeMethod.new(name: "get", kind: CodeDOM::CodeMethodKind::RequestExecutor)
+    meth.http_method = CodeDOM::HttpMethod::Get
+    meth.return_type = CodeDOM::CodeType.new(name: "User")
+
+    output = write_to_string(meth)
+    output.should contain("request_info.add_header(\"Accept\", \"application/json\")")
+    output.should_not contain("Content-Type")
+  end
+
+  it "generates Array return type for collection response" do
+    meth = CodeDOM::CodeMethod.new(name: "get", kind: CodeDOM::CodeMethodKind::RequestExecutor)
+    meth.http_method = CodeDOM::HttpMethod::Get
+    rt = CodeDOM::CodeType.new(name: "array")
+    rt.collection_kind = CodeDOM::CodeTypeCollectionKind::Array
+    rt.add_generic_type_parameter_value(CodeDOM::CodeType.new(name: "Pet"))
+    meth.return_type = rt
+
+    output = write_to_string(meth)
+    output.should contain("Channel(Array(Pet))")
+    output.should contain("@request_adapter.send(request_info, Array(Pet))")
+  end
+
+  it "uses send_no_content for void return methods" do
+    meth = CodeDOM::CodeMethod.new(name: "delete", kind: CodeDOM::CodeMethodKind::RequestExecutor)
+    meth.http_method = CodeDOM::HttpMethod::Delete
+
+    output = write_to_string(meth)
+    output.should contain("@request_adapter.send_no_content(request_info)")
+    output.should_not contain("@request_adapter.send(request_info")
+  end
+
+  it "generates with_url method for raw URL builder" do
+    meth = CodeDOM::CodeMethod.new(name: "with_url", kind: CodeDOM::CodeMethodKind::RawUrlBuilder)
+    param = CodeDOM::CodeParameter.new(name: "raw_url")
+    param.kind = CodeDOM::CodeParameterKind::RawUrl
+    param.type = CodeDOM::CodeType.new(name: "String")
+    meth.add_parameter(param)
+
+    klass = CodeDOM::CodeClass.new(name: "UsersRequestBuilder")
+    klass.kind = CodeDOM::CodeClassKind::RequestBuilder
+    meth.parent = klass
+
+    output = write_to_string(meth)
+    output.should contain("def with_url(raw_url : String)")
+    output.should contain("raise ArgumentError.new(\"raw_url cannot be nil\") if raw_url.nil?")
+    output.should contain("UsersRequestBuilder.new(raw_url, @request_adapter)")
   end
 end

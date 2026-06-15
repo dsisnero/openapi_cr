@@ -1,4 +1,4 @@
-module OpenapiGenerator
+module OpenApiGenerator
   module CodeDOM
     module IAlternativeName
       abstract def name_escaped? : Bool

@@ -1,4 +1,4 @@
-module OpenapiGenerator
+module OpenApiGenerator
   module CodeDOM
     class CodeIndexer < CodeTerminal
       include IDocumentedElement

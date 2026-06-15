@@ -1,4 +1,4 @@
-module Openapi
+module OpenApi
   module Http
     module PagingService
       abstract def get_paged_data(page_link : PageLinkInfo, all : Bool = false) : Channel(Array(Parsable))

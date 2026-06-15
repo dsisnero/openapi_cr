@@ -1,6 +1,6 @@
 require "../spec_helper"
 
-include OpenapiGenerator::CodeDOM
+include OpenApiGenerator::CodeDOM
 
 # Concrete subclass for testing abstract CodeElement
 class TestElement < CodeElement

@@ -1,4 +1,4 @@
-module OpenapiGenerator
+module OpenApiGenerator
   class KiotaBuilder
     getter root_namespace : CodeDOM::CodeNamespace?
     getter models_namespace : CodeDOM::CodeNamespace?
@@ -17,7 +17,27 @@ module OpenapiGenerator
 
     def create_uri_space(doc : OpenAPI::OpenApiDocument) : OpenAPI::OpenApiUrlTreeNode
       @doc = doc
+      @api_root_url = doc.base_url
       OpenAPI::OpenApiUrlTreeNode.create(doc)
+    end
+
+    @api_root_url : String? = nil
+
+    def filter_paths(doc : OpenAPI::OpenApiDocument, *, include_patterns : Array(String) = [] of String, exclude_patterns : Array(String) = [] of String) : Nil
+      return unless paths = doc.paths
+
+      keys_to_remove = [] of String
+
+      paths.each_key do |path|
+        included = include_patterns.empty? || include_patterns.any? { |pat| File.match?(pat, path) }
+        excluded = exclude_patterns.any? { |pat| File.match?(pat, path) }
+
+        if !included || excluded
+          keys_to_remove << path
+        end
+      end
+
+      keys_to_remove.each { |k| paths.delete(k) }
     end
 
     def create_source_model(root : OpenAPI::OpenApiUrlTreeNode) : CodeDOM::CodeNamespace
@@ -71,9 +91,9 @@ module OpenapiGenerator
       class_name = if is_root
                      @client_namespace_name
                    elsif current_node.item_subnamespace?
-                     "#{node_navigation_name(current_node)}#{ITEM_REQUEST_BUILDER_SUFFIX}"
+                     "#{to_pascal_case(node_navigation_name(current_node))}#{ITEM_REQUEST_BUILDER_SUFFIX}"
                    else
-                     "#{node_navigation_name(current_node)}#{REQUEST_BUILDER_SUFFIX}"
+                     "#{to_pascal_case(node_navigation_name(current_node))}#{REQUEST_BUILDER_SUFFIX}"
                    end
 
       code_class = CodeDOM::CodeClass.new(name: class_name)
@@ -81,6 +101,9 @@ module OpenapiGenerator
       ns.add_class(code_class)
 
       @class_map[current_node.path] = code_class
+
+      create_url_management(code_class, current_node, is_root)
+      create_raw_url_builder_method(code_class, is_root)
 
       current_node.children.each_value do |child|
         if child.single_simple_parameter?
@@ -111,13 +134,20 @@ module OpenapiGenerator
       parent_node : OpenAPI::OpenApiUrlTreeNode,
     )
       indexer = CodeDOM::CodeIndexer.new(name: "#{node_navigation_name(child_node)}-indexer")
-      param = CodeDOM::CodeParameter.new(name: "requestAdapter")
+      param_name = node_navigation_name(child_node)
+      param = CodeDOM::CodeParameter.new(name: param_name)
+      param.kind = CodeDOM::CodeParameterKind::Path
       indexer.index_parameter = param
 
+      param_type = resolve_indexer_parameter_type(child_node)
+      if param_type
+        param.type = param_type
+      end
+
       child_nav_name = if child_node.item_subnamespace?
-                         "#{node_navigation_name(child_node)}#{ITEM_REQUEST_BUILDER_SUFFIX}"
+                         "#{to_pascal_case(node_navigation_name(child_node))}#{ITEM_REQUEST_BUILDER_SUFFIX}"
                        else
-                         "#{node_navigation_name(child_node)}#{REQUEST_BUILDER_SUFFIX}"
+                         "#{to_pascal_case(node_navigation_name(child_node))}#{REQUEST_BUILDER_SUFFIX}"
                        end
       return_type = CodeDOM::CodeType.new(name: child_nav_name)
       indexer.return_type = return_type
@@ -131,9 +161,9 @@ module OpenapiGenerator
     )
       prop_name = node_navigation_name(child_node)
       prop_type_name = if child_node.item_subnamespace?
-                         "#{prop_name}#{ITEM_REQUEST_BUILDER_SUFFIX}"
+                         "#{to_pascal_case(prop_name)}#{ITEM_REQUEST_BUILDER_SUFFIX}"
                        else
-                         "#{prop_name}#{REQUEST_BUILDER_SUFFIX}"
+                         "#{to_pascal_case(prop_name)}#{REQUEST_BUILDER_SUFFIX}"
                        end
 
       prop = CodeDOM::CodeProperty.new(name: prop_name)
@@ -154,18 +184,61 @@ module OpenapiGenerator
       return unless path_item
 
       path_item.operations.each do |http_method, operation|
-        code_method = create_single_operation_method(http_method, operation)
+        create_operation_parameter_class(parent_class, http_method, operation, path_item)
+        code_method = create_single_operation_method(http_method, operation, current_node)
         parent_class.add_method(code_method)
       end
+    end
+
+    private def create_operation_parameter_class(
+      parent_class : CodeDOM::CodeClass,
+      http_method : String,
+      operation : OpenAPI::OpenApiOperation,
+      path_item : OpenAPI::OpenApiPathItem,
+    ) : CodeDOM::CodeClass?
+      query_params = (path_item.parameters || [] of OpenAPI::OpenApiParameter).select { |param| param.in == "query" }
+      query_params += (operation.parameters || [] of OpenAPI::OpenApiParameter).select { |param| param.in == "query" }
+      return nil if query_params.empty?
+
+      op_name = http_method.downcase.capitalize
+      class_name = "#{parent_class.name}#{op_name}QueryParameters"
+      parameter_class = CodeDOM::CodeClass.new(name: class_name)
+      parameter_class.kind = CodeDOM::CodeClassKind::QueryParameters
+      parent_class.add_child_element(parameter_class)
+
+      query_params.each do |query_param|
+        code_name = Extensions::OpenApiUrlTreeNodeExtensions.sanitize_parameter_name_for_code_symbols(query_param.name)
+        prop = CodeDOM::CodeProperty.new(name: code_name)
+        prop.kind = CodeDOM::CodePropertyKind::QueryParameter
+
+        schema = query_param.schema
+        if schema
+          prop.type = resolve_type_for_schema(schema) || CodeDOM::CodeType.new(name: "string")
+        else
+          prop.type = CodeDOM::CodeType.new(name: "string")
+        end
+
+        if query_param.name != code_name
+          prop.serialization_name = query_param.name
+        end
+
+        parameter_class.add_property(prop)
+      end
+
+      parameter_class
     end
 
     private def create_single_operation_method(
       http_method : String,
       operation : OpenAPI::OpenApiOperation,
+      current_node : OpenAPI::OpenApiUrlTreeNode,
     ) : CodeDOM::CodeMethod
       code_method = CodeDOM::CodeMethod.new(name: http_method.downcase.capitalize)
       code_method.kind = method_kind_for_http_method(http_method)
       code_method.http_method = http_method_enum(http_method)
+
+      url_path = current_node.path.gsub('\\', '/')
+      code_method.path_segment = url_path
 
       if summary = operation.summary
         code_method.documentation.description_template = summary
@@ -175,6 +248,28 @@ module OpenapiGenerator
       if response_schema
         code_method.return_type = resolve_type_for_schema(response_schema)
       end
+
+      code_method.response_content_type = response_content_type_from_operation(operation)
+
+      if body = operation.request_body_obj
+        content_type = content_type_from_body(body)
+        if content_type && (media = body.content[content_type]?)
+          if body_schema = media.schema
+            add_body_parameter(code_method, body_schema)
+            code_method.content_type = content_type
+          end
+        end
+      end
+
+      if params = operation.parameters
+        params.each do |param|
+          if param.in == "body" && (schema = param.schema)
+            add_body_parameter(code_method, schema)
+          end
+        end
+      end
+
+      add_error_mappings(operation, current_node, code_method)
 
       code_method
     end
@@ -208,7 +303,7 @@ module OpenapiGenerator
         inner = segment[1..-2]
         Extensions::OpenApiUrlTreeNodeExtensions.cleanup_parameters_from_path(inner)
       else
-        segment.capitalize
+        segment[0].upcase + segment[1..]
       end
     end
 
@@ -230,7 +325,11 @@ module OpenapiGenerator
         end
       end
 
-      required_names = schema.required ? schema.required.not_nil!.to_set : Set(String).new
+      required_names = if (req = schema.required) && req.is_a?(Array)
+                         req.map(&.to_s).to_set
+                       else
+                         Set(String).new
+                       end
       if props = schema.properties
         props.each do |prop_name, prop_schema|
           create_property_for_schema(klass, prop_name, prop_schema, required: required_names.includes?(prop_name))
@@ -259,14 +358,28 @@ module OpenapiGenerator
     end
 
     private def resolve_type_for_schema(schema : OpenAPI::OpenApiSchema) : CodeDOM::CodeType?
-      if name = Extensions::OpenApiSchemaExtensions.class_name(schema)
-        ct = CodeDOM::CodeType.new(name: name)
+      if Extensions::OpenApiSchemaExtensions.array?(schema)
+        ct = CodeDOM::CodeType.new(name: "array")
+        ct.collection_kind = CodeDOM::CodeTypeCollectionKind::Array
+        if items = schema.items
+          if item_type = resolve_type_for_schema(items)
+            ct.add_generic_type_parameter_value(item_type)
+          end
+        end
+        ct
+      elsif name = Extensions::OpenApiSchemaExtensions.class_name(schema)
+        ct = CodeDOM::CodeType.new(name: to_pascal_case(name))
         ct
       elsif Extensions::OpenApiSchemaExtensions.enum?(schema)
         CodeDOM::CodeType.new(name: "string")
       elsif Extensions::OpenApiSchemaExtensions.array?(schema)
         ct = CodeDOM::CodeType.new(name: "array")
         ct.collection_kind = CodeDOM::CodeTypeCollectionKind::Array
+        if items = schema.items
+          if item_type = resolve_type_for_schema(items)
+            ct.add_generic_type_parameter_value(item_type)
+          end
+        end
         ct
       elsif Extensions::OpenApiSchemaExtensions.object?(schema)
         CodeDOM::CodeType.new(name: "object")
@@ -274,6 +387,134 @@ module OpenapiGenerator
         type_name = Extensions::OpenApiSchemaExtensions.type_for_schema(schema)
         CodeDOM::CodeType.new(name: type_name)
       end
+    end
+
+    private def create_url_management(
+      current_class : CodeDOM::CodeClass,
+      current_node : OpenAPI::OpenApiUrlTreeNode,
+      is_api_client : Bool,
+    )
+      url_template_value = Extensions::OpenApiUrlTreeNodeExtensions.get_url_template(current_node)
+
+      url_template_prop = CodeDOM::CodeProperty.new(name: "url_template")
+      url_template_prop.kind = CodeDOM::CodePropertyKind::UrlTemplate
+      url_template_prop.default_value = url_template_value
+      current_class.add_property(url_template_prop)
+
+      request_adapter_prop = CodeDOM::CodeProperty.new(name: "request_adapter")
+      request_adapter_prop.kind = CodeDOM::CodePropertyKind::RequestAdapter
+      current_class.add_property(request_adapter_prop)
+
+      path_params_prop = CodeDOM::CodeProperty.new(name: "path_parameters")
+      path_params_prop.kind = CodeDOM::CodePropertyKind::PathParameters
+      current_class.add_property(path_params_prop)
+
+      if is_api_client && (url = @api_root_url)
+        current_class.api_root_url = url
+      end
+
+      url_template_prop
+    end
+
+    private def create_raw_url_builder_method(
+      parent_class : CodeDOM::CodeClass,
+      is_root : Bool,
+    ) : Nil
+      return if is_root
+
+      method = CodeDOM::CodeMethod.new(name: "with_url", kind: CodeDOM::CodeMethodKind::RawUrlBuilder)
+      param = CodeDOM::CodeParameter.new(name: "raw_url", kind: CodeDOM::CodeParameterKind::RawUrl)
+      param.type = CodeDOM::CodeType.new(name: "String")
+      method.add_parameter(param)
+      method.parent = parent_class
+      parent_class.add_method(method)
+    end
+
+    private def resolve_indexer_parameter_type(node : OpenAPI::OpenApiUrlTreeNode) : CodeDOM::CodeType?
+      label = OpenAPI::OpenApiUrlTreeNode::DEFAULT_LABEL
+      return unless node.has_operations?(label)
+
+      path_item = node.path_items[label]?
+      return unless path_item
+
+      param_name = node_navigation_name(node)
+
+      param = (path_item.parameters || [] of OpenAPI::OpenApiParameter).find { |par| par.name == param_name }
+      unless param
+        path_item.operations.each_value do |op|
+          param = (op.parameters || [] of OpenAPI::OpenApiParameter).find { |par| par.name == param_name }
+          break if param
+        end
+      end
+
+      return unless param
+      return unless schema = param.schema
+
+      resolve_type_for_schema(schema)
+    end
+
+    private def add_body_parameter(code_method : CodeDOM::CodeMethod, schema : OpenAPI::OpenApiSchema) : Nil
+      body_param = CodeDOM::CodeParameter.new(name: "body")
+      body_param.kind = CodeDOM::CodeParameterKind::RequestBody
+      body_param.type = resolve_type_for_schema(schema)
+      code_method.add_parameter(body_param)
+    end
+
+    private def add_error_mappings(
+      operation : OpenAPI::OpenApiOperation,
+      current_node : OpenAPI::OpenApiUrlTreeNode,
+      code_method : CodeDOM::CodeMethod,
+    ) : Nil
+      return unless responses = operation.responses
+      return if responses.empty?
+
+      responses.each do |code, response|
+        next if code.starts_with?('2') || code == "default"
+        next unless schema = error_schema_from_response(response)
+
+        error_type = resolve_type_for_schema(schema)
+        next if error_type.name == "object" || error_type.name == "Nil"
+
+        code_method.error_mappings[code.upcase] = error_type
+      end
+    end
+
+    private def error_schema_from_response(response : OpenAPI::OpenApiResponse) : OpenAPI::OpenApiSchema?
+      if content = response.content
+        if media = content["application/json"]?
+          return media.schema
+        end
+      end
+      response.schema
+    end
+
+    private def content_type_from_body(body : OpenAPI::OpenApiRequestBody) : String?
+      return nil if (content = body.content).nil? || content.empty?
+      # Prefer JSON, then text, then form, then multipart
+      return "application/json" if content.has_key?("application/json")
+      return "text/plain" if content.has_key?("text/plain")
+      return "application/x-www-form-urlencoded" if content.has_key?("application/x-www-form-urlencoded")
+      return "multipart/form-data" if content.has_key?("multipart/form-data")
+      content.keys.first?
+    end
+
+    private def response_content_type_from_operation(operation : OpenAPI::OpenApiOperation) : String
+      return "application/json" if (responses = operation.responses).nil?
+
+      success_code = responses.keys.find(&.starts_with?('2'))
+      return "application/json" unless success_code
+
+      response = responses[success_code]
+      return "application/json" unless response
+
+      if content = response.content
+        return "application/json" if content.has_key?("application/json")
+        return "text/plain" if content.has_key?("text/plain")
+        return "application/xml" if content.has_key?("application/xml") || content.has_key?("text/xml")
+        return content.keys.first unless content.empty?
+      end
+
+      "application/json"
     end
 
     private def to_pascal_case(name : String) : String

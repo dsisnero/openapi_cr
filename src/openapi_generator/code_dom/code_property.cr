@@ -1,4 +1,4 @@
-module OpenapiGenerator
+module OpenApiGenerator
   module CodeDOM
     class CodeProperty < CodeTerminalWithKind(CodePropertyKind)
       include IDocumentedElement
@@ -17,6 +17,7 @@ module OpenapiGenerator
       def required=(value : Bool)
         @required = value
       end
+
       @documentation : CodeDocumentation
 
       def initialize(name : String = "", kind : CodePropertyKind = CodePropertyKind::Custom)

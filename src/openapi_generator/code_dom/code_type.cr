@@ -1,4 +1,4 @@
-module OpenapiGenerator
+module OpenApiGenerator
   module CodeDOM
     class CodeType < CodeTypeBase
       property type_definition : CodeElement?

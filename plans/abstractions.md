@@ -63,17 +63,17 @@ Target: Crystal (`src/openapi_cr/http/abstractions.cr`)
 | 18 | `ParseNodeFactoryRegistry` (struct) | Not needed (Crystal uses factory pattern) | intentional |
 | 19 | `ParseNodeProxyFactory` (struct) | Not needed (Crystal middleware pattern) | intentional |
 
-## Phase 4: Authentication (P1 — mostly done)
+## Phase 4: Authentication (P1 — done)
 
 | # | Go Type | Crystal | Status |
 |---|---|---|---|
 | 20 | `AuthenticationProvider` (interface) | `AuthenticationProvider` (module) | [x] |
-| 21 | `AccessTokenProvider` (interface) | Not ported (Crystal uses OAuth2 shard) | [ ] |
+| 21 | `AccessTokenProvider` (interface) | `AccessTokenProvider` (module) | [x] |
 | 22 | `AnonymousAuthenticationProvider` (struct) | `AnonymousAuthenticationProvider` (class) | [x] |
-| 23 | `ApiKeyAuthenticationProvider` (struct) | `ApiKeyAuthenticationProvider` (class) | [x] |
-| 24 | `KeyLocation` (int enum) | Not needed (simplified to header only) | [ ] |
-| 25 | `AllowedHostsValidator` (struct) | Not ported (simplified) | [ ] |
-| 26 | `BaseBearerTokenAuthenticationProvider` (struct) | Not ported (OAuth2 shard) | [ ] |
+| 23 | `ApiKeyAuthenticationProvider` (struct) | `ApiKeyAuthenticationProvider` (class, with KeyLocation + AllowedHostsValidator) | [x] |
+| 24 | `KeyLocation` (int enum) | `KeyLocation` (enum: QueryParameter, Header) | [x] |
+| 25 | `AllowedHostsValidator` (struct) | `AllowedHostsValidator` (class, Set-based, case-insensitive, HTTPS validation) | [x] |
+| 26 | `BaseBearerTokenAuthenticationProvider` (struct) | `BaseBearerTokenAuthenticationProvider` (class) | [x] |
 
 ## Phase 5: Data Holders & Backing Store (P1)
 
@@ -81,9 +81,9 @@ Target: Crystal (`src/openapi_cr/http/abstractions.cr`)
 |---|---|---|---|
 | 27 | `AdditionalDataHolder` (interface) | `AdditionalDataHolder` (module) | [x] |
 | 28 | `BackingStore` (interface, 12 methods) | `BackingStore` (module, 10 methods) | [x] |
-| 29 | `BackingStoreFactory` (type alias) | Not needed | [ ] |
-| 30 | `BackedModel` (interface) | Not needed (Crystal property tracking) | intentional |
-| 31 | `InMemoryBackingStore` (struct) | Not ported (implementation) | [ ] |
+| 29 | `BackingStoreFactory` (type alias) | `BackingStoreFactory` (alias + factory instance) | [x] |
+| 30 | `BackedModel` (interface) | `BackedModel` (module) | [x] |
+| 31 | `InMemoryBackingStore` (struct) | `InMemoryBackingStore` (class, with Subscribe/Unsubscribe/EnumerateKeysForValuesChangedToNil) | [x] |
 | 32 | `BackingStoreSerializationWriterProxyFactory` | Not needed | intentional |
 | 33 | `BackingStoreParseNodeFactory` | Not needed | intentional |
 
@@ -101,14 +101,14 @@ Target: Crystal (`src/openapi_cr/http/abstractions.cr`)
 | # | Go Type | Crystal | Status |
 |---|---|---|---|
 | 38 | `MultipartBody` (interface) | `MultipartBody` (module stub) | [x] |
-| 39 | `ApiErrorable` / `ApiError` | Crystal exceptions / `ApiError` class | [ ] |
+| 39 | `ApiErrorable` / `ApiError` | `ApiErrorable` (module) + `ApiError` (class) | [x] |
 | 40 | `ISODuration` (struct) | `Time::Span` (stdlib) | [x] |
 | 41 | `DateOnly` (struct) | `Time` + `Time::Format::ISO_8601_DATE` | [x] |
 | 42 | `TimeOnly` (struct) | `Time` + `Time::Format::ISO_8601_TIME` | [x] |
 | 43 | `ComposedTypeWrapper` (interface) | Not needed (Crystal union types) | intentional |
 | 44 | `UntypedNodeable` / UntypedNode variants | Not needed (`JSON::Any` is Crystal's untyped node) | intentional |
 | 45 | `ParsableAction` / `ParsableWriter` (type aliases) | Not needed (inline Procs) | intentional |
-| 46 | `RequestInformation` constants | Not ported (embedded in stdlib_adapter) | [ ] |
+| 46 | `RequestInformation` constants | `CONTENT_TYPE_HEADER`, `BINARY_CONTENT_TYPE`, `REQUEST_RAW_URL_KEY` | [x] |
 | 47 | `PagingService` | Kiota-original | [x] |
 | 48 | `PageLinkInfo` | Kiota-original | [x] |
 | 49 | `RequestMiddleware` | Kiota-original | [x] |
@@ -136,13 +136,13 @@ Target: Crystal (`src/openapi_cr/http/abstractions.cr`)
 | 1. Core Request Types | 7 | 7 | 0 |
 | 2. Serialization | 8 | 5 | 0 (3 intentional) |
 | 3. Parse | 4 | 2 | 0 (2 intentional) |
-| 4. Authentication | 7 | 3 | 4 |
-| 5. Data Holders & Backing Store | 7 | 2 | 2 (3 intentional) |
+| 4. Authentication | 7 | 7 | 0 |
+| 5. Data Holders & Backing Store | 7 | 5 | 0 (2 intentional) |
 | 6. Headers & Options | 4 | 2 | 0 (2 intentional) |
-| 7. Misc Types | 12 | 7 | 2 (3 intentional) |
+| 7. Misc Types | 12 | 10 | 0 (2 intentional) |
 | 8. Stdlib Adapter | 9 | 9 | 0 |
-| **Total** | **58** | **37** | **8** (13 intentional) |
+| **Total** | **58** | **47** | **0** (11 intentional) |
 
-**37/58 ported, 13 intentional divergences, 8 remaining.**
+**47/58 ported, 11 intentional divergences, 0 remaining.**
 
 Last updated: 2026-06-12

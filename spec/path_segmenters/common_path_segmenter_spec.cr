@@ -1,8 +1,8 @@
 require "../spec_helper"
 
-include OpenapiGenerator
+include OpenApiGenerator
 
-class TestPathSegmenter < OpenapiGenerator::PathSegmenters::CommonPathSegmenter
+class TestPathSegmenter < OpenApiGenerator::PathSegmenters::CommonPathSegmenter
   def file_suffix : String
     ".cr"
   end
@@ -16,7 +16,7 @@ class TestPathSegmenter < OpenapiGenerator::PathSegmenters::CommonPathSegmenter
   end
 end
 
-describe OpenapiGenerator::PathSegmenters::CommonPathSegmenter do
+describe OpenApiGenerator::PathSegmenters::CommonPathSegmenter do
   describe "#get_path" do
     it "generates a file path from namespace and element" do
       root_ns = CodeDOM::CodeNamespace.init_root_namespace

@@ -1,6 +1,6 @@
 require "../spec_helper"
 
-include OpenapiGenerator
+include OpenApiGenerator
 
 describe KiotaBuilder do
   it "creates model class from component schema" do
@@ -231,7 +231,7 @@ describe KiotaBuilder do
       if ac = api_class
         klass = ac.as(CodeDOM::CodeClass)
         klass.kind.should eq(CodeDOM::CodeClassKind::RequestBuilder)
-        klass.properties.size.should eq(2)
+        klass.properties.size.should eq(5)
 
         users_prop = klass.properties.find { |prop| prop.name == "Users" }
         users_prop.should_not be_nil
@@ -348,7 +348,7 @@ describe KiotaBuilder do
       if uc = users_class
         klass = uc.as(CodeDOM::CodeClass)
         methods = klass.methods
-        methods.size.should eq(2)
+        methods.size.should eq(3)
 
         get_method = methods.find { |meth| meth.name == "Get" }
         get_method.should_not be_nil
@@ -365,6 +365,31 @@ describe KiotaBuilder do
           pm.http_method.should eq(CodeDOM::HttpMethod::Post)
         end
       end
+    end
+  end
+end
+
+describe "Path filtering" do
+  it "includes only paths matching include pattern" do
+    json = %({
+      "openapi": "3.0.1",
+      "info": {"title": "Test", "version": "1.0.0"},
+      "paths": {
+        "/users": {"get": {"operationId": "getUsers", "responses": {"200": {"description": "OK"}}}},
+        "/repos": {"get": {"operationId": "getRepos", "responses": {"200": {"description": "OK"}}}},
+        "/gists": {"get": {"operationId": "getGists", "responses": {"200": {"description": "OK"}}}}
+      }
+    })
+    doc = OpenAPI::OpenApiDocument.from_json(json)
+    builder = KiotaBuilder.new("ApiClient", "models")
+    builder.filter_paths(doc, include_patterns: ["/users", "/repos"])
+
+    paths = doc.paths
+    paths.should_not be_nil
+    if p = paths
+      p.has_key?("/users").should be_true
+      p.has_key?("/repos").should be_true
+      p.has_key?("/gists").should be_false
     end
   end
 end

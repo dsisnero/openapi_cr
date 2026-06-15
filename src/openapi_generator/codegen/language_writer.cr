@@ -1,4 +1,4 @@
-module OpenapiGenerator
+module OpenApiGenerator
   module Codegen
     class LanguageWriter
       INDENT_SIZE = 2

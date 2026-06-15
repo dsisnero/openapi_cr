@@ -1,6 +1,6 @@
 require "../spec_helper"
 
-include OpenapiGenerator::OpenAPI
+include OpenApiGenerator::OpenAPI
 
 describe OpenApiUrlTreeNode do
   describe ".create" do
