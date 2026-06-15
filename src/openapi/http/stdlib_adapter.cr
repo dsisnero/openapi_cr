@@ -1,6 +1,7 @@
 require "http/client"
 require "xml"
 require "serde"
+require "./serde_extensions"
 
 module OpenApi
   module Http
@@ -15,6 +16,16 @@ module OpenApi
       @serde_registry : Serde::Registry?
       getter backing_store_factory : BackingStoreFactoryProc?
       getter serde_registry : Serde::Registry?
+
+      def serializer_for(content_type : String) : Serde::Serializer
+        reg = @serde_registry || raise "serde registry not configured"
+        reg.serializer_for(content_type)
+      end
+
+      def deserializer_for(content_type : String, body : Bytes) : Serde::Deserializer
+        reg = @serde_registry || raise "serde registry not configured"
+        reg.deserializer_for(content_type, body)
+      end
 
       def initialize(base_url : String = "", *, @auth_provider : AuthenticationProvider? = nil,
                      @parse_node_factory : ParseNodeFactory? = nil,
@@ -166,6 +177,10 @@ module OpenApi
         ct = response.content_type
         if ct && ct.starts_with?("text/plain")
           parse_text_response(response, type)
+        elsif reg = @serde_registry
+          ct = ct || "application/json"
+          d = reg.deserializer_for(ct, response.body.to_slice)
+          type.deserialize(d)
         else
           T.from_json(response.body)
         end

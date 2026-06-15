@@ -90,4 +90,23 @@ describe "StdlibRequestAdapter with serde registry" do
       server.close
     end
   end
+
+  it "supports serializer retrieval for request body serialization" do
+    registry = Serde::Registry.new
+    registry.register_serializer("application/json",
+      -> : Serde::Serializer { Serde::JsonSerializer.new })
+
+    adapter = StdlibRequestAdapter.new("http://localhost", serde_registry: registry)
+
+    s = adapter.serializer_for("application/json")
+    s.should be_a(Serde::Serializer)
+  end
+
+  it "raises when serializer requested without registry" do
+    adapter = StdlibRequestAdapter.new("http://localhost")
+
+    expect_raises(Exception, /not configured/) do
+      adapter.serializer_for("application/json")
+    end
+  end
 end
