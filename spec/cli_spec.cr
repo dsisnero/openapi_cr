@@ -336,3 +336,33 @@ describe "login + logout commands" do
     end
   end
 end
+
+describe "search command" do
+  it "parses search command with term" do
+    result = OpenApiCLI.parse(["search", "github"])
+    result.responds_to?(:run).should be_true
+  end
+
+  it "matches API titles against search term" do
+    cmd = OpenApiCLI.parse(["search", "test"]).as(OpenApiGenerator::SearchCommand)
+    apis = [
+      {"title" => JSON::Any.new("GitHub API"), "description" => JSON::Any.new("The GitHub REST API"), "versions" => JSON::Any.new([JSON::Any.new("1.0.0")])},
+      {"title" => JSON::Any.new("Test Service"), "description" => JSON::Any.new("A test API"), "versions" => JSON::Any.new([JSON::Any.new("2.0.0")])},
+      {"title" => JSON::Any.new("Other API"), "description" => JSON::Any.new("Something else"), "versions" => JSON::Any.new([JSON::Any.new("1.0.0")])},
+    ]
+    results = cmd.filter_results(apis, "test")
+    results.size.should eq(1)
+    results[0]["title"].as_s.should eq("Test Service")
+  end
+
+  it "matches descriptions in search" do
+    cmd = OpenApiCLI.parse(["search", "rest"]).as(OpenApiGenerator::SearchCommand)
+    apis = [
+      {"title" => JSON::Any.new("GitHub API"), "description" => JSON::Any.new("The GitHub REST API"), "versions" => JSON::Any.new([JSON::Any.new("1.0.0")])},
+      {"title" => JSON::Any.new("Other"), "description" => JSON::Any.new("No match here"), "versions" => JSON::Any.new([JSON::Any.new("1.0.0")])},
+    ]
+    results = cmd.filter_results(apis, "rest")
+    results.size.should eq(1)
+    results[0]["title"].as_s.should eq("GitHub API")
+  end
+end

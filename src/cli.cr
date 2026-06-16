@@ -121,6 +121,64 @@ module OpenApiGenerator
     end
   end
 
+  @[Clip::Doc("Search for OpenAPI descriptions in registries.")]
+  class SearchCommand
+    include Clip::Mapper
+
+    @[Clip::Argument]
+    property term : String = ""
+
+    def run
+      raise "search term is required" if @term.empty?
+
+      apis = fetch_apis
+      results = filter_results(apis, @term)
+
+      if results.empty?
+        puts "No results found for '#{@term}'"
+      else
+        puts "Key                          Title                 Versions"
+        puts "---                          -----                 --------"
+        results.each do |api|
+          key = api["title"].to_s.gsub(/\s+/, "-").downcase[0..25].ljust(28)
+          title = api["title"].to_s[0..18].ljust(20)
+          versions = api["versions"].as_a.map(&.to_s).join(", ")[0..18]
+          puts "#{key} #{title} #{versions}"
+        end
+      end
+    end
+
+    def filter_results(apis : Array(Hash(String, JSON::Any)), term : String) : Array(Hash(String, JSON::Any))
+      t = term.downcase
+      apis.select do |api|
+        title = api["title"].to_s.downcase
+        desc = api["description"].to_s.downcase
+        title.includes?(t) || desc.includes?(t)
+      end
+    end
+
+    private def fetch_apis : Array(Hash(String, JSON::Any))
+      cache_path = File.join(Dir.tempdir, "openapi_apis_guru_cache.json")
+      if File.exists?(cache_path) && (Time.utc - File.info(cache_path).modification_time).days < 1
+        return Array(Hash(String, JSON::Any)).from_json(File.read(cache_path))
+      end
+
+      begin
+        client = HTTP::Client.new(URI.parse("https://api.apis.guru"))
+        response = client.get("/v2/list.json")
+        if response.success?
+          raw = JSON.parse(response.body)
+          File.write(cache_path, response.body)
+          raw.as_h.values.map(&.as_h)
+        else
+          [] of Hash(String, JSON::Any)
+        end
+      rescue
+        [] of Hash(String, JSON::Any)
+      end
+    end
+  end
+
   @[Clip::Doc("Show language support and dependency information.")]
   class InfoCommand
     include Clip::Mapper
@@ -235,6 +293,7 @@ class OpenApiCLI
     "show"     => OpenApiGenerator::ShowCommand,
     "info"     => OpenApiGenerator::InfoCommand,
     "download" => OpenApiGenerator::DownloadCommand,
+    "search"   => OpenApiGenerator::SearchCommand,
     "login"    => OpenApiGenerator::LoginCommand,
     "logout"   => OpenApiGenerator::LogoutCommand,
   })
