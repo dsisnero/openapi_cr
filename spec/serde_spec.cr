@@ -364,3 +364,87 @@ describe "Serde discriminator" do
     end
   end
 end
+
+# Remaining format specs
+
+describe Serde::TextSerializer do
+  it "writes strings directly" do
+    s = Serde::TextSerializer.new
+    s.write_string("v", "hello")
+    String.new(s.to_bytes).should eq("hello")
+  end
+
+  it "writes integers as strings" do
+    s = Serde::TextSerializer.new
+    s.write_i32("v", 42)
+    String.new(s.to_bytes).should eq("42")
+  end
+end
+
+describe Serde::FormSerializer do
+  it "writes key=value pairs" do
+    s = Serde::FormSerializer.new
+    s.write_string("name", "Alice")
+    s.write_i32("age", 30)
+    String.new(s.to_bytes).should eq("name=Alice&age=30")
+  end
+end
+
+describe Serde::MultipartSerializer do
+  it "writes multipart boundaries" do
+    s = Serde::MultipartSerializer.new
+    s.write_string("field", "value")
+    r = String.new(s.to_bytes)
+    r.should contain("Content-Disposition: form-data; name=\"field\"")
+    r.should contain("value")
+  end
+end
+
+describe Serde::YamlSerializer do
+  it "writes YAML key-value pairs" do
+    s = Serde::YamlSerializer.new
+    s.write_string("name", "Alice")
+    s.write_i32("age", 30)
+    r = String.new(s.to_bytes)
+    r.should contain("name: Alice")
+    r.should contain("age: 30")
+  end
+
+  it "handles nested objects with indentation" do
+    s = Serde::YamlSerializer.new
+    s.write_string("title", "Mr")
+    s.write_object("user", XmlAddr.new("NYC"))
+    r = String.new(s.to_bytes)
+    r.should contain("title: Mr")
+    r.should contain("user:")
+    r.should contain("  city: NYC")
+  end
+end
+
+# Auto-derive for all format serializers
+struct AllFormats
+  include Serde::Auto
+  getter name : String
+  getter age : Int32
+  def initialize(@name, @age); end
+end
+
+describe "Serde::Auto multi-format serialization" do
+  it "serializes to JSON" do
+    u = AllFormats.new("Alice", 30)
+    s = Serde::JsonSerializer.new; u.serialize(s)
+    String.new(s.to_bytes).should contain(%("name":"Alice"))
+  end
+
+  it "serializes to XML" do
+    u = AllFormats.new("Bob", 25)
+    s = Serde::XmlSerializer.new; u.serialize(s)
+    String.new(s.to_bytes).should contain("<name>Bob</name>")
+  end
+
+  it "serializes to YAML" do
+    u = AllFormats.new("Carol", 40)
+    s = Serde::YamlSerializer.new; u.serialize(s)
+    String.new(s.to_bytes).should contain("name: Carol")
+  end
+end

@@ -82,7 +82,7 @@ module Serde
       @io << body << "\r\n"
     end
 
-    private def finalize : Nil
+    def finalize : Nil
       @io << "--" << @boundary << "--\r\n"
     end
 
