@@ -9,6 +9,16 @@ module Serde
     macro included
       include Serde::Serialize
 
+      protected def after_initialize
+      end
+
+      protected def on_unknown_json_attribute(key : String, pull : ::JSON::PullParser)
+        pull.skip
+      end
+
+      protected def on_to_json(json : ::JSON::Builder) : Nil
+      end
+
       def serialize(s : Serde::Serializer) : Nil
         {% verbatim do %}
           {% for ivar in @type.instance_vars %}
@@ -115,6 +125,7 @@ module Serde
               {% end %}
             {% end %}
             __serde_pull.skip
+          after_initialize
           end
         {% end %}
       end
@@ -272,6 +283,7 @@ module Serde
                 {% end %}
               {% end %}
               __serde_yaml.skip unless matched
+          after_initialize
             end
           end
         {% end %}

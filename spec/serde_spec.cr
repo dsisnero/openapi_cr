@@ -448,3 +448,62 @@ describe "Serde::Auto multi-format serialization" do
     String.new(s.to_bytes).should contain("name: Carol")
   end
 end
+
+# after_initialize hook
+
+struct HookUser
+  include Serde::Auto
+  getter name : String
+  getter age : Int32
+
+  def initialize(@name, @age); end
+
+  protected def after_initialize
+    @name = @name.upcase
+  end
+end
+
+describe "Serde::Auto after_initialize" do
+  it "calls after_initialize after JSON deserialization" do
+    u = HookUser.from_json(%({"name":"alice","age":30}))
+    u.name.should eq("ALICE")
+    u.age.should eq(30)
+  end
+
+  it "calls after_initialize after XML deserialization" do
+    u = HookUser.from_xml("<root><name>bob</name><age>25</age></root>")
+    u.name.should eq("BOB")
+  end
+
+  it "calls after_initialize after YAML deserialization" do
+    u = HookUser.from_yaml("name: carol\nage: 40\n")
+    u.name.should eq("CAROL")
+  end
+end
+
+# Unmapped (additional data)
+
+struct UnmappedUser
+  include Serde::Auto
+  include Serde::Unmapped
+
+  getter name : String
+
+  def initialize(@name : String); end
+end
+
+describe "Serde::Unmapped" do
+  it "captures unknown JSON fields in json_unmapped" do
+    u = UnmappedUser.from_json(%({"name":"Alice","extra":42,"color":"blue"}))
+    u.name.should eq("Alice")
+    u.json_unmapped.has_key?("extra").should be_true
+    u.json_unmapped["extra"].raw.should eq(42)
+  end
+
+  it "re-emits unknown fields on to_json serialization" do
+    u = UnmappedUser.from_json(%({"name":"Bob","extra":99}))
+    j = String.build { |io| JSON.build(io) { |b| u.to_json(b) } }
+    j.should contain(%("name":"Bob"))
+    j.should contain(%("extra":99))
+  end
+end

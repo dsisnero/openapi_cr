@@ -8,6 +8,7 @@ end
 require "./serde/serialize"
 require "./serde/deserialize"
 require "./serde/derive"
+require "./serde/unmapped"
 require "./serde/registry"
 require "./serde/json_serializer"
 require "./serde/json_deserializer"
