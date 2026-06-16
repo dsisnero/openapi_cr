@@ -76,7 +76,7 @@ module OpenApiGenerator
         if mapping_parts.empty?
           writer.line("use_json_discriminator \"#{disc}\"")
         else
-          writer.line("use_json_discriminator \"#{disc}\", {#{mapping_parts.join(", ")}}")
+          writer.line("use_discriminator \"#{disc}\", {#{mapping_parts.join(", ")}}")
         end
       end
 

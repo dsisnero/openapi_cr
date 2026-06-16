@@ -88,7 +88,7 @@ describe "Generated code compiles" do
     property_lines.should_not be_empty
   end
 
-  pending "generates use_json_discriminator for polymorphic schemas (Serde::Auto TODO)" do
+  it "generates use_discriminator for polymorphic schemas" do
     json = %({
       "openapi": "3.0.1",
       "info": {"title": "Test", "version": "1.0.0"},
@@ -120,6 +120,6 @@ describe "Generated code compiles" do
     shape_file.should_not be_nil
 
     content = File.read(shape_file.not_nil!)
-    content.should contain("use_json_discriminator")
+    content.should contain("use_discriminator")
   end
 end

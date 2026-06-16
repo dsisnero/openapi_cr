@@ -325,3 +325,42 @@ describe "Serde::Auto from_yaml" do
     u.age.should eq(0)
   end
 end
+
+# Discriminator
+
+abstract class Shape
+  include Serde::Auto
+  use_discriminator "kind", {circle: Circle, square: Square}
+
+  getter kind : String = ""
+end
+
+class Circle < Shape
+  include Serde::Auto
+  getter radius : Float64 = 0.0
+end
+
+class Square < Shape
+  include Serde::Auto
+  getter side : Int32 = 0
+end
+
+describe "Serde discriminator" do
+  it "deserializes polymorphic JSON via type field" do
+    c = Shape.from_json(%({"kind":"circle","radius":5.0}))
+    c.should be_a(Circle)
+    c.as(Circle).radius.should eq(5.0)
+  end
+
+  it "deserializes alternate discriminator value" do
+    s = Shape.from_json(%({"kind":"square","side":10}))
+    s.should be_a(Square)
+    s.as(Square).side.should eq(10)
+  end
+
+  it "raises on unknown discriminator value" do
+    expect_raises(Exception, /discriminator/) do
+      Shape.from_json(%({"kind":"triangle"}))
+    end
+  end
+end
