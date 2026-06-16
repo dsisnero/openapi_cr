@@ -137,10 +137,10 @@ module OpenApiGenerator
       if results.empty?
         puts "No results found for '#{@term}'"
       else
-        puts "Key                          Versions"
-        puts "---                          --------"
+        puts "Key                                                    Versions"
+        puts "---                                                    --------"
         results.first(20).each do |api|
-          key = api["key"]?.to_s[0..27].ljust(28)
+          key = api["key"]?.to_s[0..54].ljust(55)
           versions = api["versions"]?.try(&.as_a?.try(&.map(&.to_s).join(", "))) || ""
           puts "#{key} #{versions}"
         end
@@ -221,15 +221,47 @@ module OpenApiGenerator
     property output : String = "openapi.yaml"
 
     def run
-      raise "URL is required" if @key.empty?
-      raise "URL must start with http:// or https://" unless @key.starts_with?("http")
+      raise "key is required" if @key.empty?
+      url = resolve_download_url(@key)
+      raise "URL must start with http:// or https://" unless url.starts_with?("http")
 
-      client = HTTP::Client.new(URI.parse(@key))
-      response = client.get(@key)
-      raise "HTTP #{response.status_code} downloading #{@key}" unless response.success?
+      client = HTTP::Client.new(URI.parse(url))
+      response = client.get(url)
+      raise "HTTP #{response.status_code} downloading #{url}" unless response.success?
 
       File.write(@output, response.body)
       puts "Downloaded #{response.body.size} bytes to #{@output}"
+    end
+
+    private def resolve_download_url(key : String) : String
+      return key if key.starts_with?("http")
+
+      cache_path = File.join(Dir.tempdir, "openapi_apis_guru_cache.json")
+      if File.exists?(cache_path)
+        begin
+          apis = Array(Hash(String, JSON::Any)).from_json(File.read(cache_path))
+          apis.each do |api|
+            if api["key"]?.to_s == key
+              preferred = api["preferred"]?.to_s
+              return "https://api.apis.guru/v2/specs/#{key.gsub(":", "/")}/#{preferred}/openapi.json" unless preferred.empty?
+            end
+          end
+        rescue
+        end
+      end
+
+      client = HTTP::Client.new(URI.parse("https://api.apis.guru"))
+      response = client.get("/v2/list.json")
+      return key unless response.success?
+      raw = JSON.parse(response.body)
+      raw.as_h.each do |k, v|
+        if k == key
+          h = v.as_h
+          preferred = h["preferred"]?.to_s
+          return "https://api.apis.guru/v2/specs/#{key.gsub(":", "/")}/#{preferred}/openapi.json" unless preferred.empty?
+        end
+      end
+      key
     end
   end
 
