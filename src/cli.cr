@@ -306,6 +306,7 @@ class OpenApiCLI
       puts "  show        Display the API tree structure"
       puts "  info        Show language support and dependency information"
       puts "  download    Download an OpenAPI description from a URL"
+      puts "  search      Search for OpenAPI descriptions (ApisGuru)"
     puts "  login       Login to a registry (github pat --pat TOKEN)"
     puts "  logout      Logout from a registry"
       puts "  login       Login to a registry (github pat --pat TOKEN)"
@@ -316,6 +317,7 @@ class OpenApiCLI
       puts "  openapi show     -d <openapi.yaml>"
       puts "  openapi info"
       puts "  openapi download <url> -o <output.yaml>"
+      puts "  openapi search <term>"
     puts "  openapi login github --pat TOKEN"
     puts "  openapi logout github"
       puts "  openapi login github --pat TOKEN"
@@ -330,6 +332,7 @@ class OpenApiCLI
     puts "  show        Display the API tree structure"
     puts "  info        Show language support and dependency information"
     puts "  download    Download an OpenAPI description from a URL"
+    puts "  search      Search for OpenAPI descriptions (ApisGuru)"
     puts "  login       Login to a registry (github pat --pat TOKEN)"
     puts "  logout      Logout from a registry"
     puts
@@ -338,6 +341,7 @@ class OpenApiCLI
     puts "  openapi show     -d <openapi.yaml>"
     puts "  openapi info"
     puts "  openapi download <url> -o <output.yaml>"
+    puts "  openapi search <term>"
     puts "  openapi login github --pat TOKEN"
     puts "  openapi logout github"
   end
