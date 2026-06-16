@@ -67,7 +67,7 @@ describe "End-to-End Integration" do
 
         content = File.read(user_file)
         content.should contain("class User")
-        content.should contain("include JSON::Serializable")
+        content.should contain("include Serde::Auto")
         content.should contain("property id")
         content.should contain("property name")
         content.should contain("property email")

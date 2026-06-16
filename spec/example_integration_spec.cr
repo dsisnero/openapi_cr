@@ -40,7 +40,7 @@ describe "Real OpenAPI examples" do
       # First file should contain valid Crystal
       content = File.read(cr_files.first)
       content.should contain("class ")
-      content.should contain("include JSON::Serializable")
+      content.should contain("include Serde::Auto")
       content.should contain("end")
     end
   end

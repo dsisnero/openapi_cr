@@ -8,7 +8,7 @@ describe "BackedModel code generation" do
     output = render_class(klass)
 
     output.should contain("include BackedModel")
-    output.should_not contain("include JSON::Serializable")
+    output.should_not contain("include Serde::Auto")
   end
 
   it "generates @backing_store property" do
@@ -61,7 +61,7 @@ describe "BackedModel code generation" do
     output.should contain(%(@backing_store.set("email_address", value)))
   end
 
-  it "normal model (no backing store) uses JSON::Serializable" do
+  it "normal model (no backing store) uses Serde::Auto" do
     klass = OpenApiGenerator::CodeDOM::CodeClass.new("PlainModel")
     klass.kind = OpenApiGenerator::CodeDOM::CodeClassKind::Model
     prop = OpenApiGenerator::CodeDOM::CodeProperty.new("title")
@@ -70,7 +70,7 @@ describe "BackedModel code generation" do
 
     output = render_class(klass)
 
-    output.should contain("include JSON::Serializable")
+    output.should contain("include Serde::Auto")
     output.should contain("property title : String?")
     output.should_not contain("BackedModel")
   end
@@ -168,7 +168,7 @@ describe "full pipeline: CrystalRefiner + ClassWriter" do
     output.should contain(%(@backing_store.get("displayName").try(&.as_s?)))
     output.should contain("def age : Int32?")
     output.should contain(%(@backing_store.get("age").try(&.as_i64?).try(&.to_i32)))
-    output.should_not contain("include JSON::Serializable")
+    output.should_not contain("include Serde::Auto")
   ensure
     OpenApiGenerator::Refiners::CrystalRefiner.uses_backing_store = false
   end

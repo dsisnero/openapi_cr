@@ -84,7 +84,7 @@ describe "CLI" do
       model_files.should_not be_empty
 
       content = File.read(model_files.first)
-      content.should contain("include JSON::Serializable")
+      content.should contain("include Serde::Auto")
       content.should contain("class ")
     end
 
@@ -210,7 +210,7 @@ describe "CLI" do
 
       content = File.read(model_files.first)
       content.should match(/class [A-Z]/) # Crystal class names are PascalCase
-      content.should contain("include JSON::Serializable")
+      content.should contain("include Serde::Auto")
     end
     it "generates require statements between generated files" do
       path = (Path[__DIR__].parent / "examples/ToDoApi.yaml").to_s

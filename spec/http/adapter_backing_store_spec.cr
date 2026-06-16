@@ -255,7 +255,7 @@ class AdapterBackedUser
 end
 
 class TestErrorModel
-  include JSON::Serializable
+  include Serde::Auto
   include Parsable
 
   property message : String?

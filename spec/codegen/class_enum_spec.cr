@@ -21,7 +21,7 @@ describe "Class rendering" do
 
     output = render(klass)
     output.should contain("class User")
-    output.should contain("include JSON::Serializable")
+    output.should contain("include Serde::Auto")
     output.should contain("property id : String?")
     output.should contain("end")
   end

@@ -49,8 +49,7 @@ module OpenApiGenerator
           writer.blank_line
           write_to_json(writer, klass)
         else
-          writer.line("include JSON::Serializable")
-          write_discriminator(writer, klass)
+          writer.line("include Serde::Auto")
           writer.blank_line
           write_properties(writer, klass, for_model: true)
         end

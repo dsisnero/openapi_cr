@@ -96,7 +96,7 @@ describe "Upstream Integration Tests" do
         cr_files.should_not be_empty
 
         content = File.read(cr_files.first)
-        content.should contain("include JSON::Serializable")
+        content.should contain("include Serde::Auto")
       end
     end
   end

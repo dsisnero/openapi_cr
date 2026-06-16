@@ -16,35 +16,37 @@ Vendored at `lib/serde/`, referenced in `shard.yml`.
 
 | Format | Serialize | Deserialize | Auto-derive | Annotations |
 |---|---|---|---|---|
-| JSON | `JsonSerializer` | `JsonDeserializer` | `from_json` | `@[Field(key:, ignore:)]` |
-| XML | — | `XmlDeserializer` | `from_xml` | ✓ |
-| YAML | — | — | `from_yaml` | ✓ |
+| JSON | `JsonSerializer` | `JsonDeserializer` | `from_json`, `to_json` | `@[Field(key:, ignore:)]` |
+| XML | `XmlSerializer` | `XmlDeserializer` | `from_xml` | ✓ |
+| YAML | `YamlSerializer` | `YamlDeserializer` | `from_yaml`, `to_yaml` | ✓ |
 | Text | `TextSerializer` | `TextDeserializer` | — | — |
 | Form | `FormSerializer` | `FormDeserializer` | — | — |
-| Multipart | `MultipartSerializer` | — | — | — |
+| Multipart | `MultipartSerializer` | `MultipartDeserializer` | — | — |
 
-- [x] `Serde::Serialize` / `Serde::Serializer` / `Serde::Deserializer` traits
-- [x] `Serde::Auto` macro (auto-derive serialize + deserialize + from_json/xml/yaml)
+- [x] All 6 format serializers + deserializers
+- [x] `Serde::Auto` macro (serialize, deserialize, from_json/xml/yaml, to_json/yaml)
 - [x] `Serde::Registry` (content-type → serializer/deserializer factory)
 - [x] `@[Serde::Field]` annotation (key alias, ignore)
-- [x] IO streaming optimization (direct IO, no double buffering)
-- [x] Zero-allocation nested object serialization
+- [x] IO streaming + zero-alloc nested objects
 - [x] Pull-parser fast paths: JSON::PullParser, XML::Reader, YAML::PullParser
-- [ ] `MultipartDeserializer` (parse multipart bodies)
-- [ ] `XmlSerializer` (write XML)
-- [ ] `YamlSerializer` / `YamlDeserializer`
+- [x] Stdlib-compatible: to_json(JSON::Builder), to_yaml(YAML::Nodes::Builder)
 
-### Adapter Integration — done (2026-06-15)
+### Adapter Integration — done
 
-- [x] Wire serde into `StdlibRequestAdapter` (constructor accepts `serde_registry:`)
-- [x] `serde_registry` getter exposed on adapter
-- [ ] Content-type dispatch via serde registry in `parse_response` (blocked by Crystal generic constraints — all types must implement `deserialize`)
-- [ ] Replace raw bytes request body with serde Registry serialization
+- [x] StdlibRequestAdapter accepts serde_registry + serializer_for/deserializer_for
+- [x] parse_response uses serde dispatch (content-type negotiation)
+- [x] Built-in type extensions (String, Int32, Bool, etc. implement deserialize)
 
-### CLI Configuration
-- [ ] `--backing-store` CLI flag — wire to `CrystalRefiner.uses_backing_store?`
-- [ ] `--serializer` / `--deserializer` CLI flags — pluggable serialization
-- [ ] `config.structured_mime_types` — content-type negotiation config
+### Code Generator — pending
+
+- [ ] Update `ClassWriter` to emit `include Serde::Auto` instead of `include JSON::Serializable`
+- [ ] Update request builders to use serde Registry for request body serialization
+- [ ] Update error model deserialization to use serde
+
+### CLI
+
+- [x] `--backing-store` flag wired to CrystalRefiner
+- [ ] `--serializer` / `--deserializer` CLI flags (kiota concept; serde Registry at runtime)
 
 ---
 
