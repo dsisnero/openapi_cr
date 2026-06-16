@@ -331,8 +331,8 @@ module Serde
                 json.field({{key}}, @{{ivar.name}})
               {% end %}
             {% end %}
+            on_to_json(json)
           end
-          on_to_json(json)
         {% end %}
       end
 
