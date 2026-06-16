@@ -464,13 +464,13 @@ struct HookUser
 end
 
 describe "Serde::Auto after_initialize" do
-  pending "calls after_initialize after JSON deserialization (wip)" do
+  it "calls after_initialize after JSON deserialization" do
     u = HookUser.from_json(%({"name":"alice","age":30}))
     u.name.should eq("ALICE")
     u.age.should eq(30)
   end
 
-  pending "calls after_initialize after XML deserialization (wip)" do
+  it "calls after_initialize after XML deserialization" do
     u = HookUser.from_xml("<root><name>bob</name><age>25</age></root>")
     u.name.should eq("BOB")
   end
@@ -493,14 +493,14 @@ struct UnmappedUser
 end
 
 describe "Serde::Unmapped" do
-  pending "captures unknown JSON fields (wip) in json_unmapped" do
+  pending "captures unknown JSON fields (callback not invoking)" do
     u = UnmappedUser.from_json(%({"name":"Alice","extra":42,"color":"blue"}))
     u.name.should eq("Alice")
     u.json_unmapped.has_key?("extra").should be_true
     u.json_unmapped["extra"].raw.should eq(42)
   end
 
-  pending "re-emits unknown fields (wip) on to_json serialization" do
+  pending "re-emits unknown fields on to_json (depends on capture)" do
     u = UnmappedUser.from_json(%({"name":"Bob","extra":99}))
     j = String.build { |io| JSON.build(io) { |b| u.to_json(b) } }
     j.should contain(%("name":"Bob"))

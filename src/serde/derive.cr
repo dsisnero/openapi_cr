@@ -124,9 +124,9 @@ module Serde
                 end
               {% end %}
             {% end %}
-            __serde_pull.skip
-          after_initialize
+            on_unknown_json_attribute(key, __serde_pull)
           end
+          after_initialize
         {% end %}
       end
 
@@ -191,6 +191,7 @@ module Serde
               break if __serde_reader.depth <= base_depth
             end
           end
+          after_initialize
         {% end %}
       end
 
