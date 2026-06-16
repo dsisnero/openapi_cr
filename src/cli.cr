@@ -137,30 +137,33 @@ module OpenApiGenerator
       if results.empty?
         puts "No results found for '#{@term}'"
       else
-        puts "Key                          Title                 Versions"
-        puts "---                          -----                 --------"
-        results.each do |api|
-          key = api["title"].to_s.gsub(/\s+/, "-").downcase[0..25].ljust(28)
-          title = api["title"].to_s[0..18].ljust(20)
-          versions = api["versions"].as_a.map(&.to_s).join(", ")[0..18]
-          puts "#{key} #{title} #{versions}"
+        puts "Key                          Versions"
+        puts "---                          --------"
+        results.first(20).each do |api|
+          key = api["key"]?.to_s[0..27].ljust(28)
+          versions = api["versions"]?.try(&.as_a?.try(&.map(&.to_s).join(", "))) || ""
+          puts "#{key} #{versions}"
         end
+        puts "  ... #{results.size} results total" if results.size > 20
       end
     end
 
     def filter_results(apis : Array(Hash(String, JSON::Any)), term : String) : Array(Hash(String, JSON::Any))
       t = term.downcase
       apis.select do |api|
-        title = api["title"].to_s.downcase
-        desc = api["description"].to_s.downcase
-        title.includes?(t) || desc.includes?(t)
+        key = api["key"]?.to_s.downcase
+        key.includes?(t)
       end
     end
 
     private def fetch_apis : Array(Hash(String, JSON::Any))
       cache_path = File.join(Dir.tempdir, "openapi_apis_guru_cache.json")
       if File.exists?(cache_path) && (Time.utc - File.info(cache_path).modification_time).days < 1
-        return Array(Hash(String, JSON::Any)).from_json(File.read(cache_path))
+        begin
+          return Array(Hash(String, JSON::Any)).from_json(File.read(cache_path))
+        rescue
+          File.delete(cache_path)
+        end
       end
 
       begin
@@ -168,8 +171,13 @@ module OpenApiGenerator
         response = client.get("/v2/list.json")
         if response.success?
           raw = JSON.parse(response.body)
-          File.write(cache_path, response.body)
-          raw.as_h.values.map(&.as_h)
+          entries = raw.as_h.map do |key, value|
+            h = value.as_h
+            h["key"] = JSON::Any.new(key) unless h.has_key?("key")
+            h
+          end
+          File.write(cache_path, entries.to_json)
+          entries
         else
           [] of Hash(String, JSON::Any)
         end

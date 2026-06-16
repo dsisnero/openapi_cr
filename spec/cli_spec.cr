@@ -343,26 +343,26 @@ describe "search command" do
     result.responds_to?(:run).should be_true
   end
 
-  it "matches API titles against search term" do
-    cmd = OpenApiCLI.parse(["search", "test"]).as(OpenApiGenerator::SearchCommand)
+  it "matches API keys against search term" do
+    cmd = OpenApiCLI.parse(["search", "github"]).as(OpenApiGenerator::SearchCommand)
     apis = [
-      {"title" => JSON::Any.new("GitHub API"), "description" => JSON::Any.new("The GitHub REST API"), "versions" => JSON::Any.new([JSON::Any.new("1.0.0")])},
-      {"title" => JSON::Any.new("Test Service"), "description" => JSON::Any.new("A test API"), "versions" => JSON::Any.new([JSON::Any.new("2.0.0")])},
-      {"title" => JSON::Any.new("Other API"), "description" => JSON::Any.new("Something else"), "versions" => JSON::Any.new([JSON::Any.new("1.0.0")])},
+      {"key" => JSON::Any.new("github.com"), "versions" => JSON::Any.new([JSON::Any.new("1.0")])},
+      {"key" => JSON::Any.new("test.service"), "versions" => JSON::Any.new([JSON::Any.new("2.0")])},
+      {"key" => JSON::Any.new("other.api"), "versions" => JSON::Any.new([JSON::Any.new("1.0")])},
     ]
-    results = cmd.filter_results(apis, "test")
+    results = cmd.filter_results(apis, "github")
     results.size.should eq(1)
-    results[0]["title"].as_s.should eq("Test Service")
+    results[0]["key"].as_s.should eq("github.com")
   end
 
-  it "matches descriptions in search" do
-    cmd = OpenApiCLI.parse(["search", "rest"]).as(OpenApiGenerator::SearchCommand)
+  it "matches partial keys in search" do
+    cmd = OpenApiCLI.parse(["search", "serv"]).as(OpenApiGenerator::SearchCommand)
     apis = [
-      {"title" => JSON::Any.new("GitHub API"), "description" => JSON::Any.new("The GitHub REST API"), "versions" => JSON::Any.new([JSON::Any.new("1.0.0")])},
-      {"title" => JSON::Any.new("Other"), "description" => JSON::Any.new("No match here"), "versions" => JSON::Any.new([JSON::Any.new("1.0.0")])},
+      {"key" => JSON::Any.new("github.com"), "versions" => JSON::Any.new([JSON::Any.new("1.0")])},
+      {"key" => JSON::Any.new("test.service"), "versions" => JSON::Any.new([JSON::Any.new("2.0")])},
     ]
-    results = cmd.filter_results(apis, "rest")
+    results = cmd.filter_results(apis, "serv")
     results.size.should eq(1)
-    results[0]["title"].as_s.should eq("GitHub API")
+    results[0]["key"].as_s.should eq("test.service")
   end
 end
