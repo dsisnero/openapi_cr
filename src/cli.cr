@@ -315,9 +315,9 @@ class OpenApiCLI
       puts "  info        Show language support and dependency information"
       puts "  download    Download an OpenAPI description from a URL"
       puts "  search      Search for OpenAPI descriptions (ApisGuru)"
-    puts "  login       Login to a registry (github pat --pat TOKEN)"
+    puts "  login       Login to a registry (github --pat TOKEN)"
     puts "  logout      Logout from a registry"
-      puts "  login       Login to a registry (github pat --pat TOKEN)"
+      puts "  login       Login to a registry (github --pat TOKEN)"
       puts "  logout      Logout from a registry"
       puts
       puts "Usage:"
@@ -341,7 +341,7 @@ class OpenApiCLI
     puts "  info        Show language support and dependency information"
     puts "  download    Download an OpenAPI description from a URL"
     puts "  search      Search for OpenAPI descriptions (ApisGuru)"
-    puts "  login       Login to a registry (github pat --pat TOKEN)"
+    puts "  login       Login to a registry (github --pat TOKEN)"
     puts "  logout      Logout from a registry"
     puts
     puts "Usage:"
