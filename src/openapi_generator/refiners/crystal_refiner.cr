@@ -8,7 +8,9 @@ module OpenApiGenerator
       "private", "protected", "require", "rescue", "return", "select",
       "self", "sizeof", "struct", "super", "then", "true", "typeof",
       "union", "unless", "until", "when", "while", "with", "yield",
-      # Crystal stdlib class name collisions
+    }
+
+    CRYSTAL_STDLIB_NAMES = Set{
       "thread", "process", "file", "time", "string", "int32", "int64",
       "float32", "float64", "bool", "char", "array", "hash", "set",
       "channel", "mutex", "range", "regex", "exception", "socket",
@@ -57,8 +59,11 @@ module OpenApiGenerator
       end
 
       def apply : Nil
+        disambiguate_class_names(@root)
         replace_reserved_names(@root)
+        replace_reserved_namespace_segments(@root)
         convert_property_names(@root)
+        disambiguate_same_name_properties(@root)
         correct_core_types(@root)
         add_parent_class_to_error_classes(@root)
         deduplicate_error_mappings(@root)
@@ -246,6 +251,43 @@ module OpenApiGenerator
         end
       end
 
+private def replace_reserved_namespace_segments(current : CodeDOM::CodeNamespace) : Nil
+    current.namespaces.each do |ns|
+      if CRYSTAL_RESERVED_NAMES.includes?(ns.name.downcase)
+        ns.name = "#{ns.name}_namespace"
+      end
+      replace_reserved_namespace_segments(ns)
+    end
+  end
+
+  private def disambiguate_class_names(current : CodeDOM::CodeNamespace) : Nil
+    current.classes.each do |klass|
+      next unless klass.kind == CodeDOM::CodeClassKind::Model
+      if CRYSTAL_STDLIB_NAMES.includes?(klass.name.downcase)
+        klass.name = "#{klass.name}Object"
+      end
+    end
+    current.namespaces.each do |child_ns|
+      disambiguate_class_names(child_ns)
+    end
+  end
+
+  private def disambiguate_same_name_properties(current : CodeDOM::CodeNamespace) : Nil
+    current.classes.each do |klass|
+      klass_name = klass.name.downcase
+      klass.properties.each do |prop|
+        next if prop.kind == CodePropertyKind::PathParameters || prop.kind == CodePropertyKind::RequestAdapter
+        next if prop.kind == CodePropertyKind::UrlTemplate || prop.kind == CodePropertyKind::BackingStore
+        if prop.name.downcase == klass_name
+          prop.serialization_name = prop.name
+          prop.name = "#{prop.name}_prop"
+        end
+      end
+    end
+    current.namespaces.each do |child_ns|
+      disambiguate_same_name_properties(child_ns)
+    end
+  end
       private def add_backing_store_to_models(current : CodeDOM::CodeNamespace) : Nil
         current.classes.each do |klass|
           next unless klass.kind == CodeDOM::CodeClassKind::Model
