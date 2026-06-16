@@ -50,6 +50,7 @@ module OpenApiGenerator
           write_to_json(writer, klass)
         else
           writer.line("include Serde::Auto")
+          write_discriminator(writer, klass)
           writer.blank_line
           write_properties(writer, klass, for_model: true)
         end
@@ -74,7 +75,7 @@ module OpenApiGenerator
 
         mapping_parts = klass.discriminator_mapping.map { |k, v| "#{k}: #{v}" }
         if mapping_parts.empty?
-          writer.line("use_json_discriminator \"#{disc}\"")
+          # Skip — discriminator without mapping isn't valid
         else
           writer.line("use_discriminator \"#{disc}\", {#{mapping_parts.join(", ")}}")
         end
