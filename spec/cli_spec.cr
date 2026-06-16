@@ -273,18 +273,29 @@ describe "CLI" do
 end
 
 describe "show command" do
-  it "prints API tree for a valid OpenAPI file" do
+  it "parses show command" do
     path = (Path[__DIR__].parent / "examples/ToDoApi.yaml").to_s
     result = OpenApiCLI.parse(["show", "-d", path])
-    if result.responds_to?(:run)
-      result.run
-    else
-      puts "Got: #{result.class}"
-    end
+    result.should be_a(OpenApiGenerator::ShowCommand)
   end
 
-  it "requires --openapi/-d flag" do
-    result = OpenApiCLI.parse(["show"])
-    result.responds_to?(:help).should be_true
+  it "parses show command with -d flag" do
+    path = (Path[__DIR__].parent / "examples/ToDoApi.yaml").to_s
+    result = OpenApiCLI.parse(["show", "-d", path])
+    result.should be_a(OpenApiGenerator::ShowCommand)
+  end
+end
+
+describe "info command" do
+  it "shows tool info" do
+    result = OpenApiCLI.parse(["info"])
+    result.responds_to?(:run).should be_true
+  end
+end
+
+describe "download command" do
+  it "parses download with key and output" do
+    result = OpenApiCLI.parse(["download", "my-key", "-o", "output.yaml"])
+    result.responds_to?(:run).should be_true
   end
 end

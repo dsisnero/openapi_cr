@@ -118,6 +118,52 @@ module OpenApiGenerator
       end
     end
   end
+
+  @[Clip::Doc("Show language support and dependency information.")]
+  class InfoCommand
+    include Clip::Mapper
+
+    @[Clip::Option("--json")]
+    @json_output : Bool = false
+
+    def run
+      if @json_output
+        puts %({"language":"Crystal","version":"#{OpenApi::VERSION}","dependencies":["serde","http/client","clip"]})
+      else
+        puts "OpenAPI Crystal Code Generator v#{OpenApi::VERSION}"
+        puts
+        puts "  Language: Crystal"
+        puts "  Dependencies: serde, http/client (stdlib), clip"
+        puts
+        puts "  Usage: openapi generate -d <openapi.yaml> [-o ./output]"
+        puts "         openapi show -d <openapi.yaml>"
+        puts "         openapi info"
+      end
+    end
+  end
+
+  @[Clip::Doc("Download an OpenAPI description from a URL.")]
+  class DownloadCommand
+    include Clip::Mapper
+
+    @[Clip::Argument]
+    property key : String = ""
+
+    @[Clip::Option("--output", "-o")]
+    property output : String = "openapi.yaml"
+
+    def run
+      raise "URL is required" if @key.empty?
+      raise "URL must start with http:// or https://" unless @key.starts_with?("http")
+
+      client = HTTP::Client.new(URI.parse(@key))
+      response = client.get(@key)
+      raise "HTTP #{response.status_code} downloading #{@key}" unless response.success?
+
+      File.write(@output, response.body)
+      puts "Downloaded #{response.body.size} bytes to #{@output}"
+    end
+  end
 end
 
 @[Clip::Doc("OpenAPI Crystal Code Generator")]
@@ -127,6 +173,8 @@ class OpenApiCLI
   Clip.add_commands({
     "generate" => OpenApiGenerator::GenerateCommand,
     "show"     => OpenApiGenerator::ShowCommand,
+    "info"     => OpenApiGenerator::InfoCommand,
+    "download" => OpenApiGenerator::DownloadCommand,
   })
 
   def run
@@ -150,7 +198,6 @@ class OpenApiCLI
   end
 end
 
-# Auto-run when invoked directly (not from specs or eval)
 unless PROGRAM_NAME.includes?("run-spec") || PROGRAM_NAME.includes?("run-eval")
   OpenApiCLI.main
 end
