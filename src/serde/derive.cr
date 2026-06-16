@@ -1,0 +1,154 @@
+require "./serialize"
+require "./deserialize"
+require "json"
+require "yaml"
+
+module Serde
+  module Auto
+    macro included
+      include Serde::Serialize
+
+      def serialize(s : Serde::Serializer) : Nil
+        {% verbatim do %}
+          {% for ivar in @type.instance_vars %}
+            {% ann = ivar.annotation(Serde::Field) %}
+            {% unless ann && ann[:ignore] %}
+              {% key = (ann && ann[:key]) ? ann[:key] : ivar.name.stringify %}
+              {% ivar_type = ivar.type.resolve %}
+              {% if ivar_type == String %}
+                s.write_string({{key}}, @{{ivar.name}})
+              {% elsif ivar_type.nilable? && ivar_type.union_types.includes?(String) %}
+                if v = @{{ivar.name}}
+                  s.write_string({{key}}, v)
+                else
+                  s.write_null({{key}})
+                end
+              {% elsif ivar_type == Int32 %}
+                s.write_i32({{key}}, @{{ivar.name}})
+              {% elsif ivar_type == Int64 %}
+                s.write_i64({{key}}, @{{ivar.name}})
+              {% elsif ivar_type == Float64 %}
+                s.write_f64({{key}}, @{{ivar.name}})
+              {% elsif ivar_type == Bool %}
+                s.write_bool({{key}}, @{{ivar.name}})
+              {% elsif ivar_type == Array(String) %}
+                s.write_string_array({{key}}, @{{ivar.name}})
+              {% elsif ivar_type <= Serde::Serialize %}
+                s.write_object({{key}}, @{{ivar.name}})
+              {% else %}
+                {% raise "unsupported type in serialize: #{ivar_type}" %}
+              {% end %}
+            {% end %}
+          {% end %}
+        {% end %}
+      end
+
+      def self.from_json(string_or_io) : self
+        new(::JSON::PullParser.new(string_or_io))
+      end
+
+      def initialize(__serde_pull : ::JSON::PullParser)
+        {% verbatim do %}
+          {% for ivar in @type.instance_vars %}
+            {% ann = ivar.annotation(Serde::Field) %}
+            {% ivar_type = ivar.type.resolve %}
+            {% unless ann && ann[:ignore] %}
+              {% if ivar_type.nilable? %}
+                @{{ivar.name}} = nil
+              {% elsif ivar_type == String %}
+                @{{ivar.name}} = ""
+              {% elsif ivar_type == Int32 %}
+                @{{ivar.name}} = 0
+              {% elsif ivar_type == Int64 %}
+                @{{ivar.name}} = 0_i64
+              {% elsif ivar_type == Float64 %}
+                @{{ivar.name}} = 0.0
+              {% elsif ivar_type == Bool %}
+                @{{ivar.name}} = false
+              {% elsif ivar_type == Array(String) %}
+                @{{ivar.name}} = [] of String
+              {% else %}
+                {% raise "unsupported type in from_json default: #{ivar_type}" %}
+              {% end %}
+            {% end %}
+          {% end %}
+          __serde_pull.read_object do |key|
+            {% for ivar in @type.instance_vars %}
+              {% ann = ivar.annotation(Serde::Field) %}
+              {% unless ann && ann[:ignore] %}
+                {% match_key = (ann && ann[:key]) ? ann[:key] : ivar.name.stringify %}
+                {% ivar_type = ivar.type.resolve %}
+                if key == {{match_key}}
+                  {% if ivar_type == String %}
+                    @{{ivar.name}} = __serde_pull.read_string
+                  {% elsif ivar_type == Int32 %}
+                    @{{ivar.name}} = __serde_pull.read_int.to_i32
+                  {% elsif ivar_type == Int64 %}
+                    @{{ivar.name}} = __serde_pull.read_int
+                  {% elsif ivar_type == Float64 %}
+                    @{{ivar.name}} = __serde_pull.read_float
+                  {% elsif ivar_type == Bool %}
+                    @{{ivar.name}} = __serde_pull.read_bool
+                  {% elsif ivar_type == Array(String) %}
+                    @{{ivar.name}} = __serde_pull.read_array { __serde_pull.read_string }
+                  {% elsif ivar_type.nilable? && ivar_type.union_types.includes?(String) %}
+                    @{{ivar.name}} = __serde_pull.kind.null? ? (__serde_pull.read_next; nil) : __serde_pull.read_string
+                  {% else %}
+                    {% raise "unsupported type in from_json: #{ivar_type}" %}
+                  {% end %}
+                  next
+                end
+              {% end %}
+            {% end %}
+            __serde_pull.skip
+          end
+        {% end %}
+      end
+
+      def self.deserialize(d : Serde::Deserializer) : self
+        \{% begin %}
+          \{% args = [] of String %}
+          \{% for ivar in @type.instance_vars %}
+            \{% ann = ivar.annotation(Serde::Field) %}
+            \{% unless ann && ann[:ignore] %}
+              \{% key = (ann && ann[:key]) ? ann[:key] : ivar.name.stringify %}
+              \{% ivar_type = ivar.type.resolve %}
+              \{% if ivar_type == String %}
+                \{% args << "d.read_field(\"#{key.id}\").read_string" %}
+              \{% elsif ivar_type == Int32 %}
+                \{% args << "d.read_field(\"#{key.id}\").read_i32" %}
+              \{% elsif ivar_type == Int64 %}
+                \{% args << "d.read_field(\"#{key.id}\").read_i64" %}
+              \{% elsif ivar_type == Float64 %}
+                \{% args << "d.read_field(\"#{key.id}\").read_f64" %}
+              \{% elsif ivar_type == Bool %}
+                \{% args << "d.read_field(\"#{key.id}\").read_bool" %}
+              \{% elsif ivar_type == Array(String) %}
+                \{% args << "d.read_field(\"#{key.id}\").read_string_array" %}
+              \{% elsif ivar_type.nilable? && ivar_type.union_types.includes?(String) %}
+                \{% args << "(d.has_field(\"#{key.id}\") ? d.read_field(\"#{key.id}\").read_string : nil)" %}
+              \{% else %}
+                \{% raise "unsupported deserialize type: #{ivar_type}" %}
+              \{% end %}
+            \{% end %}
+          \{% end %}
+          new(\{{ args.join(", ").id }})
+        \{% end %}
+      end
+
+      def to_json(json : ::JSON::Builder) : Nil
+        {% verbatim do %}
+          json.object do
+            {% for ivar in @type.instance_vars %}
+              {% ann = ivar.annotation(Serde::Field) %}
+              {% unless ann && ann[:ignore] %}
+                {% key = (ann && ann[:key]) ? ann[:key] : ivar.name.stringify %}
+                json.field({{key}}, @{{ivar.name}})
+              {% end %}
+            {% end %}
+          end
+        {% end %}
+      end
+    end
+  end
+end

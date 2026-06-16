@@ -1,6 +1,6 @@
 require "../spec_helper"
 require "http/server"
-require "serde"
+require "../../src/serde"
 
 include OpenApi::Http
 

@@ -1,6 +1,6 @@
 require "http/client"
 require "xml"
-require "serde"
+require "../../serde"
 require "./serde_extensions"
 
 module OpenApi

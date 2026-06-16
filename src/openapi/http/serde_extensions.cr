@@ -1,5 +1,5 @@
 require "json"
-require "serde"
+require "../../serde"
 
 class String
   def self.deserialize(d : Serde::Deserializer) : self
