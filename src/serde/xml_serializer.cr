@@ -1,16 +1,26 @@
 require "./serialize"
+require "xml"
 
 class Serde::XmlSerializer
   include Serde::Serializer
 
-  @io : IO::Memory
+  @io : IO::Memory?
+  @builder : XML::Builder
 
   def initialize(io : IO? = nil)
-    @io = (io || IO::Memory.new).as(IO::Memory)
+    if io
+      @io = nil
+      @builder = XML::Builder.new(io)
+    else
+      mem = IO::Memory.new
+      @io = mem
+      @builder = XML::Builder.new(mem)
+    end
+    @builder.start_document
   end
 
   def write_string(key : String, value : String) : Nil
-    @io << "<#{key}>#{escape(value)}</#{key}>"
+    @builder.element(key) { @builder.text(value) }
   end
 
   def write_bool(key : String, value : Bool) : Nil
@@ -33,10 +43,7 @@ class Serde::XmlSerializer
   end
 
   def write_object(key : String, value : Serialize) : Nil
-    @io << "<#{key}>"
-    nested = XmlSerializer.new(@io)
-    value.serialize(nested)
-    @io << "</#{key}>"
+    @builder.element(key) { value.serialize(self) }
   end
 
   def write_string_array(key : String, values : Array(String)) : Nil
@@ -60,14 +67,16 @@ class Serde::XmlSerializer
   end
 
   def to_io : Nil
-    @io.flush
+    @builder.end_document
+    @builder.flush
   end
 
   def to_bytes : Bytes
-    @io.to_slice
-  end
-
-  private def escape(value : String) : String
-    value.gsub("&", "&amp;").gsub("<", "&lt;").gsub(">", "&gt;")
+    to_io
+    if io = @io
+      io.to_slice
+    else
+      Bytes.empty
+    end
   end
 end
