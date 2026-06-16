@@ -5,7 +5,7 @@ module Serde
     @[Serde::Field(ignore: true)]
     property json_unmapped = Hash(String, JSON::Any).new
 
-    protected def on_unknown_json_attribute(key : String, pull : ::JSON::PullParser)
+    def on_unknown_json_attribute(key : String, pull : ::JSON::PullParser)
       json_unmapped[key] = ::JSON::Any.new(pull)
     end
 

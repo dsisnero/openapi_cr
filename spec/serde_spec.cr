@@ -493,7 +493,7 @@ struct UnmappedUser
 end
 
 describe "Serde::Unmapped" do
-  pending "captures unknown JSON fields (callback not invoking)" do
+  pending "captures unknown JSON fields (captured block dispatch limitation)" do
     u = UnmappedUser.from_json(%({"name":"Alice","extra":42,"color":"blue"}))
     u.name.should eq("Alice")
     u.json_unmapped.has_key?("extra").should be_true

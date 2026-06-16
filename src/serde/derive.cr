@@ -12,7 +12,7 @@ module Serde
       protected def after_initialize
       end
 
-      protected def on_unknown_json_attribute(key : String, pull : ::JSON::PullParser)
+      def on_unknown_json_attribute(key : String, pull : ::JSON::PullParser)
         pull.skip
       end
 
