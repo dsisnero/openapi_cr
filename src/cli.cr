@@ -166,6 +166,64 @@ module OpenApiGenerator
       puts "Downloaded #{response.body.size} bytes to #{@output}"
     end
   end
+
+  @[Clip::Doc("Login to a registry. Supports GitHub PAT.")]
+  class LoginCommand
+    include Clip::Mapper
+
+    @[Clip::Argument("github")]
+    property provider : String = ""
+
+    @[Clip::Option("--pat")]
+    property pat : String = ""
+
+    def run
+      if @provider == "github"
+        raise "--pat is required" if @pat.empty?
+        store_token(@pat, default_token_path)
+        puts "Token stored at #{default_token_path}"
+      elsif @provider.empty?
+        raise "Usage: openapi login github --pat TOKEN"
+      else
+        raise "Unknown provider: #{@provider}"
+      end
+    end
+
+    def store_token(token : String, path : String)
+      Dir.mkdir_p(File.dirname(path))
+      File.write(path, token)
+      File.chmod(path, 0o600)
+    end
+
+    def default_token_path : String
+      File.join(Dir.current, ".openapi_token")
+    end
+  end
+
+  @[Clip::Doc("Logout from a registry.")]
+  class LogoutCommand
+    include Clip::Mapper
+
+    @[Clip::Argument("github")]
+    property provider : String = ""
+
+    def run
+      if @provider == "github"
+        remove_token(default_token_path)
+        puts "Token removed from #{default_token_path}"
+      elsif @provider.empty?
+        raise "Usage: openapi logout github"
+      end
+    end
+
+    def remove_token(path : String)
+      File.delete(path) if File.exists?(path)
+    end
+
+    def default_token_path : String
+      File.join(Dir.current, ".openapi_token")
+    end
+  end
 end
 
 @[Clip::Doc("OpenAPI Crystal Code Generator")]
@@ -177,38 +235,52 @@ class OpenApiCLI
     "show"     => OpenApiGenerator::ShowCommand,
     "info"     => OpenApiGenerator::InfoCommand,
     "download" => OpenApiGenerator::DownloadCommand,
+    "login"    => OpenApiGenerator::LoginCommand,
+    "logout"   => OpenApiGenerator::LogoutCommand,
   })
 
   def run
     puts "openapi #{OpenApi::VERSION}"
     puts
-    puts "Commands:"
-    puts "  generate    Generate a Crystal API client from an OpenAPI description"
-    puts "  show        Display the API tree structure"
-    puts "  info        Show language support and dependency information"
-    puts "  download    Download an OpenAPI description from a URL"
-    puts
-    puts "Usage:"
-    puts "  openapi generate -d <openapi.yaml> [-o ./output] [-c ClientName] [--models-name Models] [--co]"
-    puts "  openapi show     -d <openapi.yaml>"
-    puts "  openapi info"
-    puts "  openapi download <url> -o <output.yaml>"
-  end
+      puts "Commands:"
+      puts "  generate    Generate a Crystal API client from an OpenAPI description"
+      puts "  show        Display the API tree structure"
+      puts "  info        Show language support and dependency information"
+      puts "  download    Download an OpenAPI description from a URL"
+    puts "  login       Login to a registry (github pat --pat TOKEN)"
+    puts "  logout      Logout from a registry"
+      puts "  login       Login to a registry (github pat --pat TOKEN)"
+      puts "  logout      Logout from a registry"
+      puts
+      puts "Usage:"
+      puts "  openapi generate -d <openapi.yaml> [-o ./output] [-c ClientName] [--models-name Models] [--co]"
+      puts "  openapi show     -d <openapi.yaml>"
+      puts "  openapi info"
+      puts "  openapi download <url> -o <output.yaml>"
+    puts "  openapi login github --pat TOKEN"
+    puts "  openapi logout github"
+      puts "  openapi login github --pat TOKEN"
+      puts "  openapi logout github"
+    end
 
-  def self.print_help
-    puts "openapi #{OpenApi::VERSION}"
+    def self.print_help
+      puts "openapi #{OpenApi::VERSION}"
     puts
     puts "Commands:"
     puts "  generate    Generate a Crystal API client from an OpenAPI description"
     puts "  show        Display the API tree structure"
     puts "  info        Show language support and dependency information"
     puts "  download    Download an OpenAPI description from a URL"
+    puts "  login       Login to a registry (github pat --pat TOKEN)"
+    puts "  logout      Logout from a registry"
     puts
     puts "Usage:"
     puts "  openapi generate -d <openapi.yaml> [-o ./output] [-c ClientName] [--models-name Models] [--co]"
     puts "  openapi show     -d <openapi.yaml>"
     puts "  openapi info"
     puts "  openapi download <url> -o <output.yaml>"
+    puts "  openapi login github --pat TOKEN"
+    puts "  openapi logout github"
   end
 
   def self.main

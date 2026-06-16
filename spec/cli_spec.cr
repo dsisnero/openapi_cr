@@ -299,3 +299,40 @@ describe "download command" do
     result.responds_to?(:run).should be_true
   end
 end
+
+describe "login + logout commands" do
+  it "parses login github" do
+    result = OpenApiCLI.parse(["login", "github", "pat", "--pat", "ghp_test123"])
+    result.responds_to?(:run).should be_true
+  end
+
+  it "stores PAT token to file on login" do
+    token_path = File.join(Dir.tempdir, "openapi_test_token_#{Random.rand(99999)}")
+    begin
+      cmd = OpenApiCLI.parse(["login", "github", "pat", "--pat", "ghp_test"]).as(OpenApiGenerator::LoginCommand)
+      cmd.store_token("ghp_test", token_path)
+      File.exists?(token_path).should be_true
+      content = File.read(token_path)
+      content.should contain("ghp_test")
+    ensure
+      File.delete(token_path) rescue nil
+    end
+  end
+
+  it "parses logout github" do
+    result = OpenApiCLI.parse(["logout", "github"])
+    result.responds_to?(:run).should be_true
+  end
+
+  it "removes token file on logout" do
+    token_path = File.join(Dir.tempdir, "openapi_test_token_#{Random.rand(99999)}")
+    File.write(token_path, "test_token")
+    begin
+      cmd = OpenApiCLI.parse(["logout", "github"]).as(OpenApiGenerator::LogoutCommand)
+      cmd.remove_token(token_path)
+      File.exists?(token_path).should be_false
+    ensure
+      File.delete(token_path) rescue nil
+    end
+  end
+end
