@@ -493,14 +493,14 @@ struct UnmappedUser
 end
 
 describe "Serde::Unmapped" do
-  pending "captures unknown JSON fields (captured block dispatch limitation)" do
+  it "captures unknown JSON fields in json_unmapped" do
     u = UnmappedUser.from_json(%({"name":"Alice","extra":42,"color":"blue"}))
     u.name.should eq("Alice")
     u.json_unmapped.has_key?("extra").should be_true
     u.json_unmapped["extra"].raw.should eq(42)
   end
 
-  pending "re-emits unknown fields on to_json (depends on capture)" do
+  it "re-emits unknown fields on to_json serialization" do
     u = UnmappedUser.from_json(%({"name":"Bob","extra":99}))
     j = String.build { |io| JSON.build(io) { |b| u.to_json(b) } }
     j.should contain(%("name":"Bob"))

@@ -332,6 +332,7 @@ module Serde
               {% end %}
             {% end %}
           end
+          on_to_json(json)
         {% end %}
       end
 
