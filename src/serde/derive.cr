@@ -1,6 +1,7 @@
 require "./serialize"
 require "./deserialize"
 require "json"
+require "xml"
 require "yaml"
 
 module Serde
@@ -45,6 +46,10 @@ module Serde
 
       def self.from_json(string_or_io) : self
         new(::JSON::PullParser.new(string_or_io))
+      end
+
+      def self.from_xml(string_or_io) : self
+        new(::XML::Reader.new(string_or_io))
       end
 
       def initialize(__serde_pull : ::JSON::PullParser)
@@ -105,6 +110,70 @@ module Serde
         {% end %}
       end
 
+      def initialize(__serde_reader : ::XML::Reader)
+        {% verbatim do %}
+          {% for ivar in @type.instance_vars %}
+            {% ann = ivar.annotation(Serde::Field) %}
+            {% ivar_type = ivar.type.resolve %}
+            {% unless ann && ann[:ignore] %}
+              {% if ivar_type.nilable? %}
+                @{{ivar.name}} = nil
+              {% elsif ivar_type == String %}
+                @{{ivar.name}} = ""
+              {% elsif ivar_type == Int32 %}
+                @{{ivar.name}} = 0
+              {% elsif ivar_type == Int64 %}
+                @{{ivar.name}} = 0_i64
+              {% elsif ivar_type == Float64 %}
+                @{{ivar.name}} = 0.0
+              {% elsif ivar_type == Bool %}
+                @{{ivar.name}} = false
+              {% elsif ivar_type == Array(String) %}
+                @{{ivar.name}} = [] of String
+              {% else %}
+                {% raise "unsupported type in from_xml default: #{ivar_type}" %}
+              {% end %}
+            {% end %}
+          {% end %}
+          base_depth = __serde_reader.depth
+          while __serde_reader.read
+            case __serde_reader.node_type
+            when ::XML::Reader::Type::ELEMENT
+              if __serde_reader.depth == base_depth + 1
+                {% for ivar in @type.instance_vars %}
+                  {% ann = ivar.annotation(Serde::Field) %}
+                  {% unless ann && ann[:ignore] %}
+                    {% match_key = (ann && ann[:key]) ? ann[:key] : ivar.name.stringify %}
+                    {% ivar_type = ivar.type.resolve %}
+                    if __serde_reader.name == {{match_key}}
+                      {% if ivar_type == String %}
+                        @{{ivar.name}} = Serde.read_xml_text(__serde_reader)
+                      {% elsif ivar_type == Int32 %}
+                        @{{ivar.name}} = Serde.read_xml_text(__serde_reader).to_i32
+                      {% elsif ivar_type == Int64 %}
+                        @{{ivar.name}} = Serde.read_xml_text(__serde_reader).to_i64
+                      {% elsif ivar_type == Float64 %}
+                        @{{ivar.name}} = Serde.read_xml_text(__serde_reader).to_f64
+                      {% elsif ivar_type == Bool %}
+                        @{{ivar.name}} = Serde.read_xml_text(__serde_reader) == "true"
+                      {% elsif ivar_type.nilable? && ivar_type.union_types.includes?(String) %}
+                        @{{ivar.name}} = Serde.read_xml_text(__serde_reader)
+                      {% elsif ivar_type <= Serde::Serialize %}
+                        @{{ivar.name}} = {{ivar_type}}.new(__serde_reader)
+                      {% else %}
+                        {% raise "unsupported type in from_xml: #{ivar_type}" %}
+                      {% end %}
+                    end
+                  {% end %}
+                {% end %}
+              end
+            when ::XML::Reader::Type::END_ELEMENT
+              break if __serde_reader.depth <= base_depth
+            end
+          end
+        {% end %}
+      end
+
       def self.deserialize(d : Serde::Deserializer) : self
         \{% begin %}
           \{% args = [] of String %}
@@ -149,6 +218,28 @@ module Serde
           end
         {% end %}
       end
+
+      def to_yaml(yaml : ::YAML::Nodes::Builder) : Nil
+        {% verbatim do %}
+          yaml.mapping do
+            {% for ivar in @type.instance_vars %}
+              {% ann = ivar.annotation(Serde::Field) %}
+              {% unless ann && ann[:ignore] %}
+                {% key = (ann && ann[:key]) ? ann[:key] : ivar.name.stringify %}
+                {{key}}.to_yaml(yaml)
+                @{{ivar.name}}.to_yaml(yaml)
+              {% end %}
+            {% end %}
+          end
+        {% end %}
+      end
     end
+  end
+
+  def self.read_xml_text(reader : ::XML::Reader) : String
+    while reader.read
+      return reader.value if reader.node_type == ::XML::Reader::Type::TEXT
+    end
+    ""
   end
 end

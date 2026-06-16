@@ -193,3 +193,112 @@ describe Serde::Registry do
     expect_raises(ArgumentError) { r.serializer_for("text/yaml") }
   end
 end
+
+# XML serialization + deserialization
+
+struct XmlAddr
+  include Serde::Serialize
+  getter city : String
+  def initialize(@city); end
+  def serialize(s : Serde::Serializer) : Nil
+    s.write_string("city", @city)
+  end
+end
+
+struct XmlUser
+  include Serde::Auto
+  getter name : String
+  getter age : Int32
+  getter active : Bool
+  def initialize(@name, @age, @active); end
+end
+
+describe Serde::XmlSerializer do
+  it "implements Serializer" do
+    Serde::XmlSerializer.new.should be_a(Serde::Serializer)
+  end
+
+  it "serializes primitives to XML" do
+    s = Serde::XmlSerializer.new
+    s.write_string("name", "Alice")
+    s.write_i32("age", 30)
+    s.write_bool("active", true)
+    r = String.new(s.to_bytes)
+    r.should contain("<name>Alice</name>")
+    r.should contain("<age>30</age>")
+    r.should contain("<active>true</active>")
+  end
+
+  it "serializes nested objects" do
+    s = Serde::XmlSerializer.new
+    s.write_string("title", "Mr")
+    s.write_object("address", XmlAddr.new("NYC"))
+    r = String.new(s.to_bytes)
+    r.should contain("<title>Mr</title>")
+    r.should contain("<address><city>NYC</city></address>")
+  end
+
+  it "omits null elements" do
+    s = Serde::XmlSerializer.new
+    s.write_null("empty")
+    s.write_string("name", "test")
+    r = String.new(s.to_bytes)
+    r.should_not contain("empty")
+    r.should contain("<name>test</name>")
+  end
+
+  it "supports external IO" do
+    io = IO::Memory.new
+    s = Serde::XmlSerializer.new(io)
+    s.write_string("x", "y")
+    s.to_io
+    io.rewind
+    io.gets_to_end.should contain("<x>y</x>")
+  end
+end
+
+describe Serde::XmlDeserializer do
+  it "implements Deserializer" do
+    d = Serde::XmlDeserializer.new("<root><x>1</x></root>".to_slice)
+    d.should be_a(Serde::Deserializer)
+  end
+
+  it "reads fields by name" do
+    d = Serde::XmlDeserializer.new("<root><name>Alice</name><age>30</age></root>".to_slice)
+    d.read_field("name").read_string.should eq("Alice")
+    d.read_field("age").read_i32.should eq(30)
+  end
+
+  it "reports field names" do
+    d = Serde::XmlDeserializer.new("<root><a>1</a><b>2</b></root>".to_slice)
+    d.field_names.sort.should eq(["a", "b"])
+  end
+
+  it "handles nested elements" do
+    d = Serde::XmlDeserializer.new("<root><addr><city>NYC</city></addr></root>".to_slice)
+    d.read_field("addr").read_field("city").read_string.should eq("NYC")
+  end
+
+  it "supports read_object callback" do
+    d = Serde::XmlDeserializer.new("<root><a>1</a><b>2</b></root>".to_slice)
+    keys = [] of String
+    d.read_object { |k| keys << k }
+    keys.sort.should eq(["a", "b"])
+  end
+end
+
+describe "Serde::Auto from_xml" do
+  it "auto-derives from_xml via XML::Reader" do
+    u = XmlUser.from_xml("<root><name>Bob</name><age>25</age><active>true</active></root>")
+    u.name.should eq("Bob")
+    u.age.should eq(25)
+    u.active.should be_true
+  end
+
+  it "handles missing fields with defaults" do
+    u = XmlUser.from_xml("<root><name>Eve</name></root>")
+    u.name.should eq("Eve")
+    u.age.should eq(0)
+    u.active.should be_false
+  end
+end

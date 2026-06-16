@@ -1,114 +1,85 @@
 require "./deserialize"
 require "xml"
 
-module Serde
-  class XmlDeserializer
-    include Deserializer
+class Serde::XmlDeserializer
+  include Serde::Deserializer
 
-    @current : XML::Node?
-    @root : XML::Node?
+  @node : XML::Node
 
-    def initialize(string_or_io : String | IO)
-      doc = XML.parse(string_or_io)
-      root = doc.root
-      @root = root
-      @current = root
+  def initialize(content : Bytes)
+    parsed = XML.parse(String.new(content))
+    @node = find_root(parsed)
+  end
+
+  def initialize(@node : XML::Node)
+  end
+
+  private def find_root(doc : XML::Node) : XML::Node
+    doc.children.each do |child_node|
+      return child_node if child_node.element?
     end
+    doc
+  end
 
-    def self.from_node(node : XML::Node) : self
-      deser = allocate
-      deser.initialize_from_node(node)
-      deser
-    end
+  def read_string : String
+    @node.content.try(&.strip) || ""
+  end
 
-    protected def initialize_from_node(node : XML::Node) : Nil
-      @root = node
-      @current = node
-    end
+  def read_bool : Bool
+    read_string == "true"
+  end
 
-    def read_object(& : String -> _) : Nil
-      if node = @current
-        node.children.each do |child|
-          if child.element?
-            yield child.name
-          end
-        end
-      end
-    end
+  def read_i32 : Int32
+    read_string.to_i32
+  end
 
-    def read_string : String
-      if node = @current
-        node.content.strip
-      else
-        ""
-      end
-    end
+  def read_i64 : Int64
+    read_string.to_i64
+  end
 
-    def read_bool : Bool
-      read_string == "true"
-    end
+  def read_f64 : Float64
+    read_string.to_f64
+  end
 
-    def read_i32 : Int32
-      read_string.to_i32
-    end
+  def read_null : Nil
+    nil
+  end
 
-    def read_i64 : Int64
-      read_string.to_i64
-    end
+  def read_string_array : Array(String)
+    @node.children.select(&.element?).map { |c| c.content.try(&.strip) || "" }
+  end
 
-    def read_f64 : Float64
-      read_string.to_f64
+  def read_object(& : String -> _) : Nil
+    @node.children.each do |child_node|
+      next unless child_node.element?
+      yield child_node.name
     end
+  end
 
-    def read_null : Nil
-      nil
+  def read_array(&) : Nil
+    @node.children.each do |child_node|
+      next unless child_node.element?
+      yield
     end
+  end
 
-    def read_string_array : Array(String)
-      if node = @current
-        node.children.select(&.element?).map(&.content.strip)
-      else
-        [] of String
-      end
-    end
+  def skip : Nil
+  end
 
-    def read_array(&) : Nil
-      if parent = @current
-        parent.children.each do |child|
-          if child.element?
-            yield XmlDeserializer.from_node(child)
-          end
-        end
-      end
+  def read_field(key : String) : Deserializer
+    child = @node.children.find { |child_node| child_node.element? && child_node.name == key }
+    if child
+      XmlDeserializer.new(child)
+    else
+      raise "field '#{key}' not found in XML"
     end
+  end
 
-    def skip : Nil
-    end
+  def has_field(key : String) : Bool
+    @node.children.any? { |child_node| child_node.element? && child_node.name == key }
+  end
 
-    def read_field(key : String) : Deserializer
-      if parent = @current
-        child = parent.children.find { |c| c.element? && c.name == key }
-        if child
-          return XmlDeserializer.from_node(child)
-        end
-      end
-      XmlDeserializer.new("")
-    end
-
-    def has_field(key : String) : Bool
-      if parent = @current
-        parent.children.any? { |c| c.element? && c.name == key }
-      else
-        false
-      end
-    end
-
-    def field_names : Array(String)
-      if node = @current
-        node.children.select(&.element?).map(&.name)
-      else
-        [] of String
-      end
-    end
+  def field_names : Array(String)
+    @node.children.select(&.element?).map(&.name)
   end
 end
