@@ -1,6 +1,7 @@
 require "clip"
 require "file_utils"
 require "http/client"
+require "./openapi"
 require "./openapi_generator"
 
 module OpenApiGenerator
