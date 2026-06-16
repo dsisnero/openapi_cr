@@ -18,10 +18,10 @@ Kiota parity: all commands except `--language` option (Crystal-only port).
 | `generate` | ✓ | `-d`, `-o`, `-c`, `--models-name`, `--co`, `-i`, `-e`, `--backing-store` |
 | `show` | ✓ basic | `-d`; missing `-a`, `-k`, `--m-d`, `-i`, `-e` |
 | `search` | — | Search term + `-k`; searches API registries |
-| `download` | — | Key + `-o`; downloads OpenAPI descriptions |
+| `download` | ✓ | URL + `-o`; downloads OpenAPI descriptions |
 | `login` | — | `github device`, `github pat --pat` |
 | `logout` | — | `github` |
-| `info` | — | `-l`, `-d`, `-k`, `--json`, `--dt` |
+| `info` | ✓ | `--json`; version, language (Crystal), dependencies |
 | `update` | — | `-o`, `--co`; needs lock file support |
 | `rpc` | maybe | JSON-RPC server mode |
 | `client` | — | `add`, `remove`, `edit`, `generate` (preview) |
