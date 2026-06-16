@@ -181,7 +181,34 @@ class OpenApiCLI
 
   def run
     puts "openapi #{OpenApi::VERSION}"
-    puts "Usage: openapi generate -d <openapi.json> [-o ./output] [-c ApiClient] [--models-name Models] [--co]"
+    puts
+    puts "Commands:"
+    puts "  generate    Generate a Crystal API client from an OpenAPI description"
+    puts "  show        Display the API tree structure"
+    puts "  info        Show language support and dependency information"
+    puts "  download    Download an OpenAPI description from a URL"
+    puts
+    puts "Usage:"
+    puts "  openapi generate -d <openapi.yaml> [-o ./output] [-c ClientName] [--models-name Models] [--co]"
+    puts "  openapi show     -d <openapi.yaml>"
+    puts "  openapi info"
+    puts "  openapi download <url> -o <output.yaml>"
+  end
+
+  def self.print_help
+    puts "openapi #{OpenApi::VERSION}"
+    puts
+    puts "Commands:"
+    puts "  generate    Generate a Crystal API client from an OpenAPI description"
+    puts "  show        Display the API tree structure"
+    puts "  info        Show language support and dependency information"
+    puts "  download    Download an OpenAPI description from a URL"
+    puts
+    puts "Usage:"
+    puts "  openapi generate -d <openapi.yaml> [-o ./output] [-c ClientName] [--models-name Models] [--co]"
+    puts "  openapi show     -d <openapi.yaml>"
+    puts "  openapi info"
+    puts "  openapi download <url> -o <output.yaml>"
   end
 
   def self.main
@@ -192,7 +219,11 @@ class OpenApiCLI
       puts result.help
     end
   rescue ex : Clip::Error
-    STDERR.puts ex.message
+    if ex.is_a?(Clip::MissingCommand)
+      OpenApiCLI.print_help
+    else
+      STDERR.puts ex.message
+    end
     exit(1)
   rescue ex : Exception
     STDERR.puts "Error: #{ex.message}"
