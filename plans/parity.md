@@ -37,16 +37,18 @@ Vendored at `lib/serde/`, referenced in `shard.yml`.
 - [x] parse_response uses serde dispatch (content-type negotiation)
 - [x] Built-in type extensions (String, Int32, Bool, etc. implement deserialize)
 
-### Code Generator — pending
+### Code Generator — done
 
-- [ ] Update `ClassWriter` to emit `include Serde::Auto` instead of `include JSON::Serializable`
-- [ ] Update request builders to use serde Registry for request body serialization
-- [ ] Update error model deserialization to use serde
+- [x] `ClassWriter` emits `include Serde::Auto` instead of `include JSON::Serializable`
+- [x] `CodeRenderer` preamble adds `require "serde"`
+- [x] Request builder body serialization: `body.to_json.to_slice` delegates to `Serde::Auto#to_json`
+- [x] Error model deserialization: works via `from_json` from `Serde::Auto`
+- [ ] Discriminator support in `Serde::Auto` (replacing `use_json_discriminator`)
 
 ### CLI
 
 - [x] `--backing-store` flag wired to CrystalRefiner
-- [ ] `--serializer` / `--deserializer` CLI flags (kiota concept; serde Registry at runtime)
+- [x] `--serializer` / `--deserializer` — not needed; serde Registry handles at runtime via adapter
 
 ---
 

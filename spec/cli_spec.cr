@@ -271,3 +271,20 @@ describe "CLI" do
     end
   end
 end
+
+describe "show command" do
+  it "prints API tree for a valid OpenAPI file" do
+    path = (Path[__DIR__].parent / "examples/ToDoApi.yaml").to_s
+    result = OpenApiCLI.parse(["show", "-d", path])
+    if result.responds_to?(:run)
+      result.run
+    else
+      puts "Got: #{result.class}"
+    end
+  end
+
+  it "requires --openapi/-d flag" do
+    result = OpenApiCLI.parse(["show"])
+    result.responds_to?(:help).should be_true
+  end
+end

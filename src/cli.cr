@@ -3,6 +3,34 @@ require "file_utils"
 require "./openapi_generator"
 
 module OpenApiGenerator
+  @[Clip::Doc("Display the API tree structure from an OpenAPI description.")]
+  class ShowCommand
+    include Clip::Mapper
+
+    @[Clip::Option("--openapi", "-d")]
+    property input : String = ""
+
+    def run
+      raise "input file is required (use -d or --openapi)" if @input.empty?
+      raise "input file not found: #{@input}" unless File.exists?(@input)
+
+      doc = load_document(@input)
+      builder = KiotaBuilder.new("ApiClient", "Models")
+      tree = builder.create_uri_space(doc)
+
+      puts tree.to_s
+    end
+
+    private def load_document(input : String) : OpenAPI::OpenApiDocument
+      ext = File.extname(input).downcase
+      case ext
+      when ".json"         then OpenAPI::OpenApiDocument.from_json_file(input)
+      when ".yaml", ".yml" then OpenAPI::OpenApiDocument.from_yaml_file(input)
+      else                      OpenAPI::OpenApiDocument.from_json_file(input)
+      end
+    end
+  end
+
   @[Clip::Doc("Generate a Crystal API client from an OpenAPI description.")]
   class GenerateCommand
     include Clip::Mapper
@@ -98,6 +126,7 @@ class OpenApiCLI
 
   Clip.add_commands({
     "generate" => OpenApiGenerator::GenerateCommand,
+    "show"     => OpenApiGenerator::ShowCommand,
   })
 
   def run
