@@ -302,3 +302,26 @@ describe "Serde::Auto from_xml" do
     u.active.should be_false
   end
 end
+
+# YAML from_yaml
+
+struct YamlAutoUser
+  include Serde::Auto
+  getter name : String
+  getter age : Int32
+  def initialize(@name, @age); end
+end
+
+describe "Serde::Auto from_yaml" do
+  it "auto-derives from_yaml" do
+    u = YamlAutoUser.from_yaml("name: Alice\nage: 30\n")
+    u.name.should eq("Alice")
+    u.age.should eq(30)
+  end
+
+  it "handles missing fields" do
+    u = YamlAutoUser.from_yaml("name: Bob\n")
+    u.name.should eq("Bob")
+    u.age.should eq(0)
+  end
+end

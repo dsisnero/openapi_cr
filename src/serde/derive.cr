@@ -52,6 +52,15 @@ module Serde
         new(::XML::Reader.new(string_or_io))
       end
 
+      def self.from_yaml(string_or_io) : self
+        pull = ::YAML::PullParser.new(string_or_io)
+        pull.read_stream do
+          pull.read_document do
+            new(pull)
+          end
+        end
+      end
+
       def initialize(__serde_pull : ::JSON::PullParser)
         {% verbatim do %}
           {% for ivar in @type.instance_vars %}
@@ -169,6 +178,100 @@ module Serde
               end
             when ::XML::Reader::Type::END_ELEMENT
               break if __serde_reader.depth <= base_depth
+            end
+          end
+        {% end %}
+      end
+
+      def initialize(__serde_yaml : ::YAML::PullParser)
+        {% verbatim do %}
+          {% for ivar in @type.instance_vars %}
+            {% ann = ivar.annotation(Serde::Field) %}
+            {% ivar_type = ivar.type.resolve %}
+            {% unless ann && ann[:ignore] %}
+              {% if ivar_type.nilable? %}
+                @{{ivar.name}} = nil
+              {% elsif ivar_type == String %}
+                @{{ivar.name}} = ""
+              {% elsif ivar_type == Int32 %}
+                @{{ivar.name}} = 0
+              {% elsif ivar_type == Int64 %}
+                @{{ivar.name}} = 0_i64
+              {% elsif ivar_type == Float64 %}
+                @{{ivar.name}} = 0.0
+              {% elsif ivar_type == Bool %}
+                @{{ivar.name}} = false
+              {% elsif ivar_type == Array(String) %}
+                @{{ivar.name}} = [] of String
+              {% else %}
+                {% raise "unsupported type in from_yaml default: #{ivar_type}" %}
+              {% end %}
+            {% end %}
+          {% end %}
+          __serde_yaml.read_mapping do
+            loop do
+              break if __serde_yaml.kind.mapping_end?
+              key = __serde_yaml.read_scalar
+              matched = false
+              {% for ivar in @type.instance_vars %}
+                {% ann = ivar.annotation(Serde::Field) %}
+                {% unless ann && ann[:ignore] %}
+                  {% match_key = (ann && ann[:key]) ? ann[:key] : ivar.name.stringify %}
+                  {% ivar_type = ivar.type.resolve %}
+                  if key == {{match_key}}
+                    {% if ivar_type == String %}
+                      if __serde_yaml.kind.scalar?
+                        @{{ivar.name}} = __serde_yaml.read_scalar
+                        matched = true
+                      end
+                    {% elsif ivar_type == Int32 %}
+                      if __serde_yaml.kind.scalar?
+                        @{{ivar.name}} = __serde_yaml.read_scalar.to_i32
+                        matched = true
+                      end
+                    {% elsif ivar_type == Int64 %}
+                      if __serde_yaml.kind.scalar?
+                        @{{ivar.name}} = __serde_yaml.read_scalar.to_i64
+                        matched = true
+                      end
+                    {% elsif ivar_type == Float64 %}
+                      if __serde_yaml.kind.scalar?
+                        @{{ivar.name}} = __serde_yaml.read_scalar.to_f64
+                        matched = true
+                      end
+                    {% elsif ivar_type == Bool %}
+                      if __serde_yaml.kind.scalar?
+                        @{{ivar.name}} = __serde_yaml.read_scalar == "true"
+                        matched = true
+                      end
+                    {% elsif ivar_type.nilable? && ivar_type.union_types.includes?(String) %}
+                      if __serde_yaml.kind.scalar?
+                        @{{ivar.name}} = __serde_yaml.read_scalar
+                        matched = true
+                      end
+                    {% elsif ivar_type <= Serde::Serialize %}
+                      if __serde_yaml.kind.mapping_start?
+                        @{{ivar.name}} = {{ivar_type}}.new(__serde_yaml)
+                        matched = true
+                      end
+                    {% elsif ivar_type == Array(String) %}
+                      if __serde_yaml.kind.sequence_start?
+                        @{{ivar.name}} = [] of String
+                        __serde_yaml.read_sequence do
+                          loop do
+                            break unless __serde_yaml.kind.scalar?
+                            @{{ivar.name}} << __serde_yaml.read_scalar
+                          end
+                        end
+                        matched = true
+                      end
+                    {% else %}
+                      {% raise "unsupported type in from_yaml: #{ivar_type}" %}
+                    {% end %}
+                  end
+                {% end %}
+              {% end %}
+              __serde_yaml.skip unless matched
             end
           end
         {% end %}
