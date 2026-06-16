@@ -276,8 +276,8 @@ private def replace_reserved_namespace_segments(current : CodeDOM::CodeNamespace
     current.classes.each do |klass|
       klass_name = klass.name.downcase
       klass.properties.each do |prop|
-        next if prop.kind == CodePropertyKind::PathParameters || prop.kind == CodePropertyKind::RequestAdapter
-        next if prop.kind == CodePropertyKind::UrlTemplate || prop.kind == CodePropertyKind::BackingStore
+        next if prop.kind == CodeDOM::CodePropertyKind::PathParameters || prop.kind == CodeDOM::CodePropertyKind::RequestAdapter
+        next if prop.kind == CodeDOM::CodePropertyKind::UrlTemplate || prop.kind == CodeDOM::CodePropertyKind::BackingStore
         if prop.name.downcase == klass_name
           prop.serialization_name = prop.name
           prop.name = "#{prop.name}_prop"
