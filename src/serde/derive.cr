@@ -9,9 +9,6 @@ module Serde
     macro included
       include Serde::Serialize
 
-      def initialize
-      end
-
       protected def after_initialize
       end
 

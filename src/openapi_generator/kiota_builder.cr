@@ -335,6 +335,17 @@ module OpenApiGenerator
           create_property_for_schema(klass, prop_name, prop_schema, required: required_names.includes?(prop_name))
         end
       end
+
+      if all_of = schema.all_of
+        all_of.each do |member|
+          if member_props = member.properties
+            member_props.each do |prop_name, prop_schema|
+              next if klass.properties.any? { |p| p.name == prop_name }
+              create_property_for_schema(klass, prop_name, prop_schema, required: required_names.includes?(prop_name))
+            end
+          end
+        end
+      end
       ns.add_class(klass)
       klass
     end
