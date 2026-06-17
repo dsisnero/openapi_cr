@@ -1,7 +1,7 @@
 module OpenApiGenerator
   module Extensions
     module OpenApiOperationExtensions
-      SUCCESS_CODES = {"200", "201", "202", "203", "206", "2XX"}
+      SUCCESS_CODES = {"200", "201", "202", "203", "206", "2XX", "2xx", "default"}
 
       def self.response_schema(operation : OpenAPI::OpenApiOperation, mime_types : Array(String) = ["application/json"]) : OpenAPI::OpenApiSchema?
         if responses = operation.responses
