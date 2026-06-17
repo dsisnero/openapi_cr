@@ -3,22 +3,34 @@ module OpenApiGenerator
     module OpenApiOperationExtensions
       SUCCESS_CODES = {"200", "201", "202", "203", "206", "2XX", "2xx", "default"}
 
-      def self.response_schema(operation : OpenAPI::OpenApiOperation, mime_types : Array(String) = ["application/json"]) : OpenAPI::OpenApiSchema?
+      def self.response_schema(operation : OpenAPI::OpenApiOperation, components : OpenAPI::OpenApiComponents? = nil, mime_types : Array(String) = ["application/json"]) : OpenAPI::OpenApiSchema?
         if responses = operation.responses
           responses.each do |code, response|
             next unless SUCCESS_CODES.includes?(code)
 
-            if content = response.content
+            resolved = resolve_response_ref(response, components)
+
+            if content = resolved.content
               schema = valid_schema(content, mime_types)
               return schema if schema
             end
 
-            if schema = response.schema
+            if schema = resolved.schema
               return schema
             end
           end
         end
         nil
+      end
+
+      def self.resolve_response_ref(response : OpenAPI::OpenApiResponse, components : OpenAPI::OpenApiComponents?) : OpenAPI::OpenApiResponse
+        if (ref = response.ref) && (comps = components) && (resps = comps.responses)
+          ref_name = ref.split('/').last
+          if resolved = resps[ref_name]?
+            return resolved
+          end
+        end
+        response
       end
 
       def self.request_schema(operation : OpenAPI::OpenApiOperation, mime_types : Array(String) = ["application/json"]) : OpenAPI::OpenApiSchema?

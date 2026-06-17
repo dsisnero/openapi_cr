@@ -244,7 +244,7 @@ module OpenApiGenerator
         code_method.documentation.description_template = summary
       end
 
-      response_schema = Extensions::OpenApiOperationExtensions.response_schema(operation)
+      response_schema = Extensions::OpenApiOperationExtensions.response_schema(operation, components: @doc.try(&.components))
       if response_schema
         code_method.return_type = resolve_type_for_schema(response_schema)
       end
