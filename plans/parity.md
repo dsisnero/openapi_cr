@@ -47,7 +47,7 @@ Generate options missing: `--type-access-modifier`, `--exclude-backward-compatib
 
 - [x] Emits `include Serde::Auto`
 - [x] Body serialization delegates to Serde::Auto#to_json
-- [ ] Discriminator support (`use_json_discriminator` → Serde::Auto)
+- [x] Discriminator support (`use_discriminator` macro)
 
 ---
 
