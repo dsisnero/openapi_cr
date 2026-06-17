@@ -88,23 +88,8 @@ describe "Generated code compiles" do
     property_lines.should_not be_empty
   end
 
-  pending "generates use_discriminator for polymorphic schemas (needs multi-schema OpenAPI with allOf)" do
-    json = %({
-      "openapi": "3.0.1",
-      "info": {"title": "Test", "version": "1.0.0"},
-      "paths": {},
-      "components": {
-        "schemas": {
-          "Shape": {
-            "type": "object",
-            "discriminator": {"propertyName": "kind"},
-            "properties": {"kind": {"type": "string"}}
-          }
-        }
-      }
-    })
-
-    doc = OpenAPI::OpenApiDocument.from_json(json)
+  it "generates discriminator for polymorphic schemas" do
+    doc = OpenAPI::OpenApiDocument.from_json_file("spec/fixtures/discriminator_test.json")
     builder = KiotaBuilder.new("ApiClient", "models")
     tree = builder.create_uri_space(doc)
     builder.create_source_model(tree)
@@ -120,6 +105,6 @@ describe "Generated code compiles" do
     shape_file.should_not be_nil
 
     content = File.read(shape_file.not_nil!)
-    content.should contain("use_discriminator")
+    content.should contain("discriminator kind")
   end
 end

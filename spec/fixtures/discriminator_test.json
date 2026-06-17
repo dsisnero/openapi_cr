@@ -1,0 +1,39 @@
+{
+  "openapi": "3.0.1",
+  "info": {"title": "Test", "version": "1.0.0"},
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Shape": {
+        "type": "object",
+        "discriminator": {"propertyName": "kind"},
+        "required": ["kind"],
+        "properties": {
+          "kind": {"type": "string"}
+        }
+      },
+      "Circle": {
+        "allOf": [
+          {"$ref": "#/components/schemas/Shape"},
+          {
+            "type": "object",
+            "properties": {
+              "radius": {"type": "number"}
+            }
+          }
+        ]
+      },
+      "Square": {
+        "allOf": [
+          {"$ref": "#/components/schemas/Shape"},
+          {
+            "type": "object",
+            "properties": {
+              "side": {"type": "integer"}
+            }
+          }
+        ]
+      }
+    }
+  }
+}

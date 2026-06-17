@@ -75,7 +75,7 @@ module OpenApiGenerator
 
         mapping_parts = klass.discriminator_mapping.map { |k, v| "#{k}: #{v}" }
         if mapping_parts.empty?
-          # Skip — discriminator without mapping isn't valid
+          writer.line("# discriminator #{disc} (no subtypes registered)")
         else
           writer.line("use_discriminator \"#{disc}\", {#{mapping_parts.join(", ")}}")
         end
