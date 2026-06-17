@@ -315,6 +315,17 @@ module OpenApiGenerator
       klass = CodeDOM::CodeClass.new(name: class_name)
       klass.kind = CodeDOM::CodeClassKind::Model
 
+      if all_of = schema.all_of
+        ref_members = all_of.select { |m| (r = m.ref) && !r.empty? }
+        inline_members = all_of.select { |m| (r = m.ref).nil? || r.empty? }
+
+        if ref_members.size == 1 && (inline_members.size == 1 || (props = schema.properties))
+          parent_ref = ref_members.first.ref.not_nil!
+          parent_name = parent_ref.to_s.split('/').last.split('.').last
+          klass.parent_class_name = to_pascal_case(parent_name)
+        end
+      end
+
       if (disc = schema.discriminator) && (pn = disc.property_name)
         klass.discriminator_property_name = pn
         if mapping = disc.mapping
