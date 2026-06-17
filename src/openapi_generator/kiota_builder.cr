@@ -368,6 +368,17 @@ module OpenApiGenerator
       prop
     end
 
+    private def unwrap_collection_wrapper(schema : OpenAPI::OpenApiSchema) : OpenAPI::OpenApiSchema?
+      return nil unless schema.type == "object"
+      props = schema.properties
+      return nil unless props && props.size == 1
+      value_prop = props["value"]?
+      return nil unless value_prop
+      items = value_prop.items
+      return nil unless items && value_prop.type == "array"
+      items
+    end
+
     private def resolve_type_for_schema(schema : OpenAPI::OpenApiSchema) : CodeDOM::CodeType?
       if Extensions::OpenApiSchemaExtensions.array?(schema)
         ct = CodeDOM::CodeType.new(name: "array")
@@ -390,6 +401,13 @@ module OpenApiGenerator
           if item_type = resolve_type_for_schema(items)
             ct.add_generic_type_parameter_value(item_type)
           end
+        end
+        ct
+      elsif (value_array = unwrap_collection_wrapper(schema))
+        ct = CodeDOM::CodeType.new(name: "array")
+        ct.collection_kind = CodeDOM::CodeTypeCollectionKind::Array
+        if item_type = resolve_type_for_schema(value_array)
+          ct.add_generic_type_parameter_value(item_type)
         end
         ct
       elsif Extensions::OpenApiSchemaExtensions.object?(schema)
