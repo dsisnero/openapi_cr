@@ -83,10 +83,7 @@ module OpenApi
         end
 
         unless request_info.contains_header?(AUTHORIZATION_HEADER)
-          uri = request_info.get_uri
-          return if uri.nil?
-
-          token = @access_token_provider.get_authorization_token(uri, additional_auth_context)
+          token = @access_token_provider.get_authorization_token(URI.parse("https://localhost/"), additional_auth_context)
           if token && !token.empty?
             request_info.add_header(AUTHORIZATION_HEADER, "Bearer #{token}")
           end

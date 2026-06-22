@@ -21,10 +21,10 @@ auth = BaseBearerTokenAuthenticationProvider.new(BearerTokenAccessTokenProvider.
 adapter = StdlibRequestAdapter.new("https://graph.microsoft.com/v1.0", auth_provider: auth)
 
 def get(adapter, path)
-  RequestInfo.new(http_method: "GET", url_template: "{+baseurl}#{path}",
-    path_parameters: {"baseurl" => "https://graph.microsoft.com/v1.0"}).tap do |ri|
-    ri.add_header("Accept", "application/json")
-  end.yield_self { |ri| JSON.parse(adapter.send(ri, String).receive) }
+  ri = RequestInfo.new(http_method: "GET", url_template: "{+baseurl}#{path}",
+    path_parameters: {"baseurl" => "https://graph.microsoft.com/v1.0"})
+  ri.add_header("Accept", "application/json")
+  JSON.parse(adapter.send(ri, String).receive)
 end
 
 me    = get(adapter, "/me")
