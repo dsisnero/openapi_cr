@@ -5,6 +5,7 @@ module OpenApiGenerator
 
     REQUEST_BUILDER_SUFFIX      = "RequestBuilder"
     ITEM_REQUEST_BUILDER_SUFFIX = "ItemRequestBuilder"
+    PRIMITIVE_TYPES             = Set{"string", "integer", "number", "boolean", "binary"}
 
     @client_namespace_name : String
     @models_namespace_name : String
@@ -298,12 +299,13 @@ module OpenApiGenerator
     end
 
     private def node_navigation_name(node : OpenAPI::OpenApiUrlTreeNode) : String
-      segment = node.deduplicated_segment.gsub("()", "").gsub("(", "").gsub(")", "").strip
+      segment = node.deduplicated_segment.gsub("()", "").gsub("$", "").strip
       if segment.starts_with?('{') && segment.ends_with?('}')
         inner = segment[1..-2]
         Extensions::OpenApiUrlTreeNodeExtensions.cleanup_parameters_from_path(inner)
       else
-        segment[0].upcase + segment[1..]
+        cleaned = Extensions::OpenApiUrlTreeNodeExtensions.cleanup_parameters_from_path(segment)
+        cleaned[0].upcase + cleaned[1..]
       end
     end
 
@@ -343,7 +345,8 @@ module OpenApiGenerator
                        end
       if props = schema.properties
         props.each do |prop_name, prop_schema|
-          create_property_for_schema(klass, prop_name, prop_schema, required: required_names.includes?(prop_name))
+          sanitized = sanitize_property_name(prop_name)
+          create_property_for_schema(klass, sanitized, prop_schema, original_name: prop_name, required: required_names.includes?(prop_name))
         end
       end
 
@@ -351,8 +354,9 @@ module OpenApiGenerator
         all_of.each do |member|
           if member_props = member.properties
             member_props.each do |prop_name, prop_schema|
-              next if klass.properties.any? { |p| p.name == prop_name }
-              create_property_for_schema(klass, prop_name, prop_schema, required: required_names.includes?(prop_name))
+              next if klass.properties.any? { |p| p.name == sanitize_property_name(prop_name) }
+              sanitized = sanitize_property_name(prop_name)
+              create_property_for_schema(klass, sanitized, prop_schema, original_name: prop_name, required: required_names.includes?(prop_name))
             end
           end
         end
@@ -367,16 +371,24 @@ module OpenApiGenerator
       schema : OpenAPI::OpenApiSchema,
       *,
       required : Bool = false,
+      original_name : String? = nil,
     )
       prop = CodeDOM::CodeProperty.new(name: property_name)
       prop.kind = CodeDOM::CodePropertyKind::Custom
       prop.type = resolve_type_for_schema(schema)
       prop.required = required
+      if original_name && original_name != property_name
+        prop.serialization_name = original_name
+      end
       if desc = schema.description
         prop.documentation.description_template = desc
       end
       parent_class.add_property(prop)
       prop
+    end
+
+    private def sanitize_property_name(name : String) : String
+      name.gsub("@", "").gsub(".", "_")
     end
 
     private def unwrap_collection_wrapper(schema : OpenAPI::OpenApiSchema) : OpenAPI::OpenApiSchema?
@@ -393,11 +405,13 @@ module OpenApiGenerator
     private def resolve_type_for_schema(schema : OpenAPI::OpenApiSchema) : CodeDOM::CodeType?
       if Extensions::OpenApiSchemaExtensions.array?(schema)
         ct = CodeDOM::CodeType.new(name: "array")
-        ct.collection_kind = CodeDOM::CodeTypeCollectionKind::Array
         if items = schema.items
           if item_type = resolve_type_for_schema(items)
             ct.add_generic_type_parameter_value(item_type)
           end
+          ct.collection_kind = primitive_type?(items) ? CodeDOM::CodeTypeCollectionKind::Array : CodeDOM::CodeTypeCollectionKind::Complex
+        else
+          ct.collection_kind = CodeDOM::CodeTypeCollectionKind::Array
         end
         ct
       elsif name = Extensions::OpenApiSchemaExtensions.class_name(schema)
@@ -405,28 +419,48 @@ module OpenApiGenerator
         ct
       elsif Extensions::OpenApiSchemaExtensions.enum?(schema)
         CodeDOM::CodeType.new(name: "string")
-      elsif Extensions::OpenApiSchemaExtensions.array?(schema)
-        ct = CodeDOM::CodeType.new(name: "array")
-        ct.collection_kind = CodeDOM::CodeTypeCollectionKind::Array
-        if items = schema.items
-          if item_type = resolve_type_for_schema(items)
-            ct.add_generic_type_parameter_value(item_type)
-          end
-        end
-        ct
       elsif (value_array = unwrap_collection_wrapper(schema))
         ct = CodeDOM::CodeType.new(name: "array")
-        ct.collection_kind = CodeDOM::CodeTypeCollectionKind::Array
         if item_type = resolve_type_for_schema(value_array)
           ct.add_generic_type_parameter_value(item_type)
         end
+        ct.collection_kind = primitive_type?(value_array) ? CodeDOM::CodeTypeCollectionKind::Array : CodeDOM::CodeTypeCollectionKind::Complex
         ct
+      elsif Extensions::OpenApiSchemaExtensions.is_odata_primitive_type?(schema)
+        odata_type_member = find_odata_type_member(schema)
+        if odata_type_member
+          fmt = odata_type_member.format || schema.format
+          Extensions::OpenApiSchemaExtensions.get_primitive_type(odata_type_member, fmt)
+        else
+          CodeDOM::CodeType.new(name: "string")
+        end
       elsif Extensions::OpenApiSchemaExtensions.object?(schema)
         CodeDOM::CodeType.new(name: "object")
       else
         type_name = Extensions::OpenApiSchemaExtensions.type_for_schema(schema)
         CodeDOM::CodeType.new(name: type_name)
       end
+    end
+
+    private def primitive_type?(schema : OpenAPI::OpenApiSchema) : Bool
+      return false if Extensions::OpenApiSchemaExtensions.enum?(schema)
+      t = schema.type
+      return false if t.nil?
+      PRIMITIVE_TYPES.includes?(t)
+    end
+
+    private def find_odata_type_member(schema : OpenAPI::OpenApiSchema) : OpenAPI::OpenApiSchema?
+      {% for field in %w[one_of any_of] %}
+        if arr = schema.{{ field.id }}
+          arr.each do |member|
+            t = member.type
+            if t == "number" || t == "integer"
+              return member
+            end
+          end
+        end
+      {% end %}
+      nil
     end
 
     private def create_url_management(
@@ -513,6 +547,7 @@ module OpenApiGenerator
         next unless schema = error_schema_from_response(response)
 
         error_type = resolve_type_for_schema(schema)
+        next unless error_type
         next if error_type.name == "object" || error_type.name == "Nil"
 
         code_method.error_mappings[code.upcase] = error_type

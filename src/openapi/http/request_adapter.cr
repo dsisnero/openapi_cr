@@ -1,6 +1,7 @@
 module OpenApi
   module Http
     alias ParsableFactory = Proc(ParseNode, Parsable)
+    alias ErrorMappings = Hash(String, Object.class)
 
     module RequestAdapter
       abstract def send(request_info : RequestInfo, type : T.class, error_mappings : Hash(String, T.class) = {} of String => T.class) : Channel forall T

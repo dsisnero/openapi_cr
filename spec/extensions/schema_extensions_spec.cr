@@ -128,4 +128,186 @@ describe OpenApiGenerator::Extensions::OpenApiSchemaExtensions do
       E.class_name(schema).should be_nil
     end
   end
+
+  describe ".inclusive_union?" do
+    it "returns false for nil" do
+      E.inclusive_union?(nil).should be_false
+    end
+
+    it "returns false for schema without anyOf" do
+      schema = OpenAPI::OpenApiSchema.from_json(%({"type": "string"}))
+      E.inclusive_union?(schema).should be_false
+    end
+
+    it "returns true when anyOf has multiple meaningful entries" do
+      json = %({
+        "anyOf": [
+          {"type": "string"},
+          {"type": "number"},
+          {"type": "boolean"}
+        ]
+      })
+      schema = OpenAPI::OpenApiSchema.from_json(json)
+      E.inclusive_union?(schema).should be_true
+    end
+
+    it "returns false when anyOf has only one meaningful entry" do
+      json = %({
+        "anyOf": [
+          {"type": "string"},
+          {}
+        ]
+      })
+      schema = OpenAPI::OpenApiSchema.from_json(json)
+      E.inclusive_union?(schema).should be_false
+    end
+  end
+
+  describe ".exclusive_union?" do
+    it "returns false for nil" do
+      E.exclusive_union?(nil).should be_false
+    end
+
+    it "returns false for schema without oneOf" do
+      schema = OpenAPI::OpenApiSchema.from_json(%({"type": "string"}))
+      E.exclusive_union?(schema).should be_false
+    end
+
+    it "returns true when oneOf has multiple meaningful entries" do
+      json = %({
+        "oneOf": [
+          {"type": "string"},
+          {"type": "number"},
+          {"type": "boolean"}
+        ]
+      })
+      schema = OpenAPI::OpenApiSchema.from_json(json)
+      E.exclusive_union?(schema).should be_true
+    end
+  end
+
+  describe ".is_odata_primitive_type?" do
+    it "returns false for nil" do
+      E.is_odata_primitive_type?(nil).should be_false
+    end
+
+    it "returns false for non-union schema" do
+      schema = OpenAPI::OpenApiSchema.from_json(%({"type": "string"}))
+      E.is_odata_primitive_type?(schema).should be_false
+    end
+
+    it "returns false for 2-member union" do
+      json = %({
+        "oneOf": [
+          {"type": "string", "enum": ["a", "b"]},
+          {"type": "number"}
+        ]
+      })
+      schema = OpenAPI::OpenApiSchema.from_json(json)
+      E.is_odata_primitive_type?(schema).should be_false
+    end
+
+    it "detects OData primitive with oneOf pattern" do
+      json = %({
+        "oneOf": [
+          {"type": "string", "enum": ["P1D", "PT1H"]},
+          {"type": "integer"},
+          {"type": "string"}
+        ]
+      })
+      schema = OpenAPI::OpenApiSchema.from_json(json)
+      E.is_odata_primitive_type?(schema).should be_true
+    end
+
+    it "detects OData primitive with anyOf pattern" do
+      json = %({
+        "anyOf": [
+          {"type": "string", "enum": ["P1D", "PT1H"]},
+          {"type": "number"},
+          {"type": "string"}
+        ]
+      })
+      schema = OpenAPI::OpenApiSchema.from_json(json)
+      E.is_odata_primitive_type?(schema).should be_true
+    end
+
+    it "detects OData backward compatible pattern" do
+      json = %({
+        "oneOf": [
+          {"type": "string"},
+          {"enum": ["auto", "manual"]},
+          {"type": "number"}
+        ]
+      })
+      schema = OpenAPI::OpenApiSchema.from_json(json)
+      E.is_odata_primitive_type?(schema).should be_true
+    end
+
+    it "returns false for non-OData 3-member union" do
+      json = %({
+        "oneOf": [
+          {"type": "string"},
+          {"type": "string"},
+          {"type": "string"}
+        ]
+      })
+      schema = OpenAPI::OpenApiSchema.from_json(json)
+      E.is_odata_primitive_type?(schema).should be_false
+    end
+  end
+
+  describe ".get_primitive_type" do
+    it "returns string for string type" do
+      schema = OpenAPI::OpenApiSchema.from_json(%({"type": "string"}))
+      result = E.get_primitive_type(schema, nil)
+      result.should_not be_nil
+      result.try(&.name).should eq("string")
+    end
+
+    it "returns integer for integer type" do
+      schema = OpenAPI::OpenApiSchema.from_json(%({"type": "integer"}))
+      result = E.get_primitive_type(schema, nil)
+      result.should_not be_nil
+      result.try(&.name).should eq("integer")
+    end
+
+    it "returns boolean for boolean type" do
+      schema = OpenAPI::OpenApiSchema.from_json(%({"type": "boolean"}))
+      result = E.get_primitive_type(schema, nil)
+      result.should_not be_nil
+      result.try(&.name).should eq("boolean")
+    end
+
+    it "returns date_time for date-time format" do
+      schema = OpenAPI::OpenApiSchema.from_json(%({"type": "string", "format": "date-time"}))
+      result = E.get_primitive_type(schema, "date-time")
+      result.should_not be_nil
+      result.try(&.name).should eq("date_time")
+    end
+
+    it "returns duration for duration format" do
+      schema = OpenAPI::OpenApiSchema.from_json(%({"type": "string", "format": "duration"}))
+      result = E.get_primitive_type(schema, "duration")
+      result.should_not be_nil
+      result.try(&.name).should eq("duration")
+    end
+
+    it "returns date for date format" do
+      schema = OpenAPI::OpenApiSchema.from_json(%({"type": "string", "format": "date"}))
+      result = E.get_primitive_type(schema, "date")
+      result.should_not be_nil
+      result.try(&.name).should eq("date")
+    end
+
+    it "returns base64url for byte format" do
+      schema = OpenAPI::OpenApiSchema.from_json(%({"type": "string", "format": "byte"}))
+      result = E.get_primitive_type(schema, "byte")
+      result.should_not be_nil
+      result.try(&.name).should eq("base64url")
+    end
+
+    it "returns nil for nil schema" do
+      E.get_primitive_type(nil, nil).should be_nil
+    end
+  end
 end

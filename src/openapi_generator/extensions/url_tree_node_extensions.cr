@@ -35,20 +35,26 @@ module OpenApiGenerator
 
         cleaned = path_segment
           .gsub("()", "")
+          .gsub("$", "")
+          .gsub("-", "_")
           .gsub("(", "").gsub(")", "")
-          .gsub(/\w+='?\{([\w-]+)\}'?,?/) { |_match, regex_md|
+          .gsub(/\w+='?\{([\w@.\-]+)\}'?,?/) { |_match, regex_md|
             name = regex_md[1]
-            if m = path_segment.match(/(\w+)?='?\{([\w-]+)\}'?/)
+            if m = path_segment.match(/(\w+)?='?\{([\w@.\-]+)\}'?/)
               if m[1]?
                 "With#{m[1].capitalize}"
               else
-                "With#{name.split(/[\-_]/).map(&.capitalize).join}"
+                "With#{name.gsub("@", "").split(/[_.\-]/).map(&.capitalize).join}"
               end
             end
           }
-          .gsub(/\{([\w-]+)\}/) { |_match, regex_md|
+          .gsub(/\{([\w@.\-]+)\}/) { |_match, regex_md|
             name = regex_md[1]
-            "With#{name.split(/[\-_]/).map(&.capitalize).join}"
+            "With#{name.gsub("@", "").split(/[_.\-]/).map(&.capitalize).join}"
+          }
+          .gsub(/(\w+)='[@\w.\-]+',?/) { |md|
+            name = md[1]?.to_s
+            "With#{name.capitalize}"
           }
           .gsub(")", "")
           .gsub("(", "")
