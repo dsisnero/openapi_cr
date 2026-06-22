@@ -12,21 +12,25 @@ include OpenApi::Http
 token = ENV["MSGRAPH_TOKEN"]?
 abort "Set MSGRAPH_TOKEN env var" unless token
 
-auth = BaseBearerTokenAuthenticationProvider.new(BearerTokenAccessTokenProvider.new(token))
-@adapter = StdlibRequestAdapter.new("https://graph.microsoft.com/v1.0", auth_provider: auth)
+struct FluentClient
+  def initialize(@token : String)
+    auth = BaseBearerTokenAuthenticationProvider.new(BearerTokenAccessTokenProvider.new(@token))
+    @adapter = StdlibRequestAdapter.new("https://graph.microsoft.com/v1.0", auth_provider: auth)
+  end
 
-# Request helper
-def api(path : String) : JSON::Any
-  ri = RequestInfo.new(http_method: "GET", url_template: "{+baseurl}#{path}",
-    path_parameters: {"baseurl" => "https://graph.microsoft.com/v1.0"})
-  ri.add_header("Accept", "application/json")
-  JSON.parse(@adapter.send(ri, String).receive)
+  def get(path : String) : JSON::Any
+    ri = RequestInfo.new(http_method: "GET", url_template: "{+baseurl}#{path}",
+      path_parameters: {"baseurl" => "https://graph.microsoft.com/v1.0"})
+    ri.add_header("Accept", "application/json")
+    JSON.parse(@adapter.send(ri, String).receive)
+  end
 end
 
-# Fluent: client.me.drive.root.children.get(15)
-me    = api("/me")
-drive = api("/me/drive")
-files = api("/me/drive/root/children?$top=15&$orderby=name")
+client = FluentClient.new(token)
+
+me    = client.get("/me")
+drive = client.get("/me/drive")
+files = client.get("/me/drive/root/children?$top=15&$orderby=name")
 
 puts "#{me["displayName"]} (#{me["mail"] || me["userPrincipalName"]})"
 puts "Drive: #{drive["driveType"]}"
