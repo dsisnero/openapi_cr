@@ -1,24 +1,29 @@
-# MS Graph OneDrive — verified working
+# MS Graph OneDrive using StdlibRequestAdapter  
 # Usage: MSGRAPH_TOKEN=xxx crystal run examples/drive_example.cr
 
 require "json"
-require "http/client"
+require "../src/openapi"
+require "../src/openapi/http/auth_provider"
+require "../src/openapi/http/stdlib_adapter"
+
+include OpenApi::Http
 
 token = ENV["MSGRAPH_TOKEN"]?
 abort "Set MSGRAPH_TOKEN env var" unless token
 
-client = HTTP::Client.new("graph.microsoft.com", tls: true)
-h = HTTP::Headers{"Authorization" => "Bearer #{token}"}
+auth = BaseBearerTokenAuthenticationProvider.new(BearerTokenAccessTokenProvider.new(token))
+adapter = StdlibRequestAdapter.new("https://graph.microsoft.com/v1.0", auth_provider: auth)
 
-def api(c, h, path)
-  r = c.get(path, headers: h)
-  raise "HTTP #{r.status_code}" unless r.success?
-  JSON.parse(r.body)
+def get(adapter, path)
+  ri = RequestInfo.new(http_method: "GET", url_template: "{+baseurl}#{path}",
+    path_parameters: {"baseurl" => "https://graph.microsoft.com/v1.0"})
+  ri.add_header("Accept", "application/json")
+  adapter.send(ri, String).receive
 end
 
-me    = api(client, h, "/v1.0/me")
-drive = api(client, h, "/v1.0/me/drive")
-files = api(client, h, "/v1.0/me/drive/root/children?$top=15")
+me    = JSON.parse(get(adapter, "/me"))
+drive = JSON.parse(get(adapter, "/me/drive"))
+files = JSON.parse(get(adapter, "/me/drive/root/children?$top=15"))
 
 puts "#{me["displayName"]} (#{me["mail"] || me["userPrincipalName"]})"
 puts "Drive: #{drive["driveType"]}"

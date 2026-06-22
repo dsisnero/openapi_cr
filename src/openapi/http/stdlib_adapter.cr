@@ -44,7 +44,7 @@ module OpenApi
               value = parse_response(response, type)
               channel.send(value)
             else
-              channel.close
+              raise_error_from_response(response, error_mappings)
             end
           rescue ex : ApiError
             channel.close
@@ -171,6 +171,15 @@ module OpenApi
 
       private def authenticate(request_info : RequestInfo)
         @auth_provider.try(&.authenticate_request(request_info))
+      end
+
+      private def parse_response(response : HTTP::Client::Response, type : String.class) : String
+        ct = response.content_type
+        if ct && ct.starts_with?("text/plain")
+          response.body
+        else
+          response.body
+        end
       end
 
       private def parse_response(response : HTTP::Client::Response, type : T.class) : T forall T
