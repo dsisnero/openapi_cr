@@ -40,14 +40,8 @@ module OpenApi
           begin
             authenticate(request_info)
             response = execute(request_info)
-            if response.success?
-              value = parse_response(response, type)
-              channel.send(value)
-            else
-              raise_error_from_response(response, error_mappings)
-            end
-          rescue ex : ApiError
-            channel.close
+            value = parse_response(response, type)
+            channel.send(value)
           rescue ex
             channel.close
           end

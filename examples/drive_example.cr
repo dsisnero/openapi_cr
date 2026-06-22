@@ -14,16 +14,19 @@ abort "Set MSGRAPH_TOKEN env var" unless token
 auth = BaseBearerTokenAuthenticationProvider.new(BearerTokenAccessTokenProvider.new(token))
 adapter = StdlibRequestAdapter.new("https://graph.microsoft.com/v1.0", auth_provider: auth)
 
-def get(adapter, path)
+# Crystal-idiomatic: Channel.receive? returns nil on close (error)
+def api(adapter, path)
   ri = RequestInfo.new(http_method: "GET", url_template: "{+baseurl}#{path}",
     path_parameters: {"baseurl" => "https://graph.microsoft.com/v1.0"})
   ri.add_header("Accept", "application/json")
-  adapter.send(ri, String).receive
+  body = adapter.send(ri, String).receive?
+  raise "Request failed for #{path}" unless body
+  JSON.parse(body)
 end
 
-me    = JSON.parse(get(adapter, "/me"))
-drive = JSON.parse(get(adapter, "/me/drive"))
-files = JSON.parse(get(adapter, "/me/drive/root/children?$top=15"))
+me    = api(adapter, "/me")
+drive = api(adapter, "/me/drive")
+files = api(adapter, "/me/drive/root/children?$top=15")
 
 puts "#{me["displayName"]} (#{me["mail"] || me["userPrincipalName"]})"
 puts "Drive: #{drive["driveType"]}"
