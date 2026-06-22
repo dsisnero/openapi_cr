@@ -199,7 +199,9 @@ end
 struct XmlAddr
   include Serde::Serialize
   getter city : String
+
   def initialize(@city); end
+
   def serialize(s : Serde::Serializer) : Nil
     s.write_string("city", @city)
   end
@@ -210,6 +212,7 @@ struct XmlUser
   getter name : String
   getter age : Int32
   getter active : Bool
+
   def initialize(@name, @age, @active); end
 end
 
@@ -309,6 +312,7 @@ struct YamlAutoUser
   include Serde::Auto
   getter name : String
   getter age : Int32
+
   def initialize(@name, @age); end
 end
 
@@ -426,6 +430,7 @@ struct AllFormats
   include Serde::Auto
   getter name : String
   getter age : Int32
+
   def initialize(@name, @age); end
 end
 

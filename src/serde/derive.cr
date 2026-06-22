@@ -361,7 +361,7 @@ module Serde
   end
 end
 
-  macro use_discriminator(field, mapping)
+macro use_discriminator(field, mapping)
     def self.from_json(string_or_io) : self
       pull = ::JSON::PullParser.new(string_or_io)
       disc = nil

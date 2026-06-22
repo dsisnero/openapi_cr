@@ -34,6 +34,8 @@ module OpenApiGenerator
         return path_segment if path_segment.empty?
 
         cleaned = path_segment
+          .gsub("()", "")
+          .gsub("(", "").gsub(")", "")
           .gsub(/\w+='?\{([\w-]+)\}'?,?/) { |_match, regex_md|
             name = regex_md[1]
             if m = path_segment.match(/(\w+)?='?\{([\w-]+)\}'?/)

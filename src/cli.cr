@@ -341,31 +341,31 @@ class OpenApiCLI
   def run
     puts "openapi #{OpenApi::VERSION}"
     puts
-      puts "Commands:"
-      puts "  generate    Generate a Crystal API client from an OpenAPI description"
-      puts "  show        Display the API tree structure"
-      puts "  info        Show language support and dependency information"
-      puts "  download    Download an OpenAPI description from a URL"
-      puts "  search      Search for OpenAPI descriptions (ApisGuru)"
+    puts "Commands:"
+    puts "  generate    Generate a Crystal API client from an OpenAPI description"
+    puts "  show        Display the API tree structure"
+    puts "  info        Show language support and dependency information"
+    puts "  download    Download an OpenAPI description from a URL"
+    puts "  search      Search for OpenAPI descriptions (ApisGuru)"
     puts "  login       Login to a registry (github --pat TOKEN)"
     puts "  logout      Logout from a registry"
-      puts "  login       Login to a registry (github --pat TOKEN)"
-      puts "  logout      Logout from a registry"
-      puts
-      puts "Usage:"
-      puts "  openapi generate -d <openapi.yaml> [-o ./output] [-c ClientName] [--models-name Models] [--co]"
-      puts "  openapi show     -d <openapi.yaml>"
-      puts "  openapi info"
-      puts "  openapi download <url> -o <output.yaml>"
-      puts "  openapi search <term>"
+    puts "  login       Login to a registry (github --pat TOKEN)"
+    puts "  logout      Logout from a registry"
+    puts
+    puts "Usage:"
+    puts "  openapi generate -d <openapi.yaml> [-o ./output] [-c ClientName] [--models-name Models] [--co]"
+    puts "  openapi show     -d <openapi.yaml>"
+    puts "  openapi info"
+    puts "  openapi download <url> -o <output.yaml>"
+    puts "  openapi search <term>"
     puts "  openapi login github --pat TOKEN"
     puts "  openapi logout github"
-      puts "  openapi login github --pat TOKEN"
-      puts "  openapi logout github"
-    end
+    puts "  openapi login github --pat TOKEN"
+    puts "  openapi logout github"
+  end
 
-    def self.print_help
-      puts "openapi #{OpenApi::VERSION}"
+  def self.print_help
+    puts "openapi #{OpenApi::VERSION}"
     puts
     puts "Commands:"
     puts "  generate    Generate a Crystal API client from an OpenAPI description"

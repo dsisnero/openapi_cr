@@ -251,43 +251,44 @@ module OpenApiGenerator
         end
       end
 
-private def replace_reserved_namespace_segments(current : CodeDOM::CodeNamespace) : Nil
-    current.namespaces.each do |ns|
-      if CRYSTAL_RESERVED_NAMES.includes?(ns.name.downcase)
-        ns.name = "#{ns.name}_namespace"
-      end
-      replace_reserved_namespace_segments(ns)
-    end
-  end
-
-  private def disambiguate_class_names(current : CodeDOM::CodeNamespace) : Nil
-    current.classes.each do |klass|
-      next unless klass.kind == CodeDOM::CodeClassKind::Model
-      if CRYSTAL_STDLIB_NAMES.includes?(klass.name.downcase)
-        klass.name = "#{klass.name}Object"
-      end
-    end
-    current.namespaces.each do |child_ns|
-      disambiguate_class_names(child_ns)
-    end
-  end
-
-  private def disambiguate_same_name_properties(current : CodeDOM::CodeNamespace) : Nil
-    current.classes.each do |klass|
-      klass_name = klass.name.downcase
-      klass.properties.each do |prop|
-        next if prop.kind == CodeDOM::CodePropertyKind::PathParameters || prop.kind == CodeDOM::CodePropertyKind::RequestAdapter
-        next if prop.kind == CodeDOM::CodePropertyKind::UrlTemplate || prop.kind == CodeDOM::CodePropertyKind::BackingStore
-        if prop.name.downcase == klass_name
-          prop.serialization_name = prop.name
-          prop.name = "#{prop.name}_prop"
+      private def replace_reserved_namespace_segments(current : CodeDOM::CodeNamespace) : Nil
+        current.namespaces.each do |ns|
+          if CRYSTAL_RESERVED_NAMES.includes?(ns.name.downcase)
+            ns.name = "#{ns.name}_namespace"
+          end
+          replace_reserved_namespace_segments(ns)
         end
       end
-    end
-    current.namespaces.each do |child_ns|
-      disambiguate_same_name_properties(child_ns)
-    end
-  end
+
+      private def disambiguate_class_names(current : CodeDOM::CodeNamespace) : Nil
+        current.classes.each do |klass|
+          next unless klass.kind == CodeDOM::CodeClassKind::Model
+          if CRYSTAL_STDLIB_NAMES.includes?(klass.name.downcase)
+            klass.name = "#{klass.name}Object"
+          end
+        end
+        current.namespaces.each do |child_ns|
+          disambiguate_class_names(child_ns)
+        end
+      end
+
+      private def disambiguate_same_name_properties(current : CodeDOM::CodeNamespace) : Nil
+        current.classes.each do |klass|
+          klass_name = klass.name.downcase
+          klass.properties.each do |prop|
+            next if prop.kind == CodeDOM::CodePropertyKind::PathParameters || prop.kind == CodeDOM::CodePropertyKind::RequestAdapter
+            next if prop.kind == CodeDOM::CodePropertyKind::UrlTemplate || prop.kind == CodeDOM::CodePropertyKind::BackingStore
+            if prop.name.downcase == klass_name
+              prop.serialization_name = prop.name
+              prop.name = "#{prop.name}_prop"
+            end
+          end
+        end
+        current.namespaces.each do |child_ns|
+          disambiguate_same_name_properties(child_ns)
+        end
+      end
+
       private def add_backing_store_to_models(current : CodeDOM::CodeNamespace) : Nil
         current.classes.each do |klass|
           next unless klass.kind == CodeDOM::CodeClassKind::Model

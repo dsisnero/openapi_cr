@@ -298,7 +298,7 @@ module OpenApiGenerator
     end
 
     private def node_navigation_name(node : OpenAPI::OpenApiUrlTreeNode) : String
-      segment = node.deduplicated_segment
+      segment = node.deduplicated_segment.gsub("()", "").gsub("(", "").gsub(")", "").strip
       if segment.starts_with?('{') && segment.ends_with?('}')
         inner = segment[1..-2]
         Extensions::OpenApiUrlTreeNodeExtensions.cleanup_parameters_from_path(inner)
