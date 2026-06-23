@@ -175,7 +175,7 @@ Target: Crystal openapi_cr
 | 8. CLI | 8 | 7 | 1 |
 | 9. Generated Client Features | 15 | 9 | 6 |
 | 10. BackingStore | 4 | 4 | 0 |
-| **Total** | **103** | **98** | **5** |
+| **Total** | **103** | **98** | **4** |
 
 ## Remaining (8 items)
 
