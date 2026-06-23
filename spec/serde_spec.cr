@@ -449,6 +449,23 @@ describe "Serde::Auto with enum types" do
     json.should contain(%("required_color":"blue"))
   end
 end
+
+describe "Serde::Auto serialize nilable and enum" do
+  it "serializes nilable Int32 to JSON (some)" do
+    obj = NilableTypes.from_json(%({"name":"x","age":42,"active":true,"score":1.5}))
+    json = obj.to_json
+    json.should contain(%("age":42))
+  end
+
+  it "serializes nilable Int32 to JSON (nil emitted as null)" do
+    obj = NilableTypes.from_json(%({"name":"x","age":null,"active":null,"score":null}))
+    json = obj.to_json
+    json.should contain(%("name":"x"))
+    json.should contain(%("age":null))
+    json.should contain(%("active":null))
+    json.should contain(%("score":null))
+  end
+end
 end
 
 # Remaining format specs

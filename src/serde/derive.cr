@@ -40,9 +40,22 @@ module Serde
               {% ivar_type = ivar.type.resolve %}
               {% if ivar_type == String %}
                 s.write_string({{key}}, @{{ivar.name}})
-              {% elsif ivar_type.nilable? && ivar_type.union_types.includes?(String) %}
+              {% elsif ivar_type.nilable? %}
+                {% non_nil = ivar_type.union_types.reject { |t| t == Nil }.first %}
                 if v = @{{ivar.name}}
-                  s.write_string({{key}}, v)
+                  {% if non_nil == String %}
+                    s.write_string({{key}}, v)
+                  {% elsif non_nil == Int32 %}
+                    s.write_i32({{key}}, v)
+                  {% elsif non_nil == Int64 %}
+                    s.write_i64({{key}}, v)
+                  {% elsif non_nil == Float64 %}
+                    s.write_f64({{key}}, v)
+                  {% elsif non_nil == Bool %}
+                    s.write_bool({{key}}, v)
+                  {% else %}
+                    s.write_string({{key}}, v.to_s)
+                  {% end %}
                 else
                   s.write_null({{key}})
                 end
@@ -59,7 +72,7 @@ module Serde
               {% elsif ivar_type <= Serde::Serialize %}
                 s.write_object({{key}}, @{{ivar.name}})
               {% else %}
-                {% raise "unsupported type in serialize: #{ivar_type}" %}
+                s.write_string({{key}}, @{{ivar.name}}.to_s)
               {% end %}
             {% end %}
           {% end %}
@@ -199,8 +212,10 @@ module Serde
                 @{{ivar.name}} = false
               {% elsif ivar_type == Array(String) %}
                 @{{ivar.name}} = [] of String
+              {% elsif ivar_type <= Serde::Serialize %}
+                @{{ivar.name}} = {{ivar_type}}.new(::JSON::PullParser.new("{}"))
               {% else %}
-                {% raise "unsupported type in from_xml default: #{ivar_type}" %}
+                @{{ivar.name}} = {{ivar_type}}.new(0)
               {% end %}
             {% end %}
           {% end %}
@@ -277,8 +292,10 @@ module Serde
                 @{{ivar.name}} = false
               {% elsif ivar_type == Array(String) %}
                 @{{ivar.name}} = [] of String
+              {% elsif ivar_type <= Serde::Serialize %}
+                @{{ivar.name}} = {{ivar_type}}.new(::JSON::PullParser.new("{}"))
               {% else %}
-                {% raise "unsupported type in from_yaml default: #{ivar_type}" %}
+                @{{ivar.name}} = {{ivar_type}}.new(0)
               {% end %}
             {% end %}
           {% end %}
