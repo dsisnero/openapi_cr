@@ -51,7 +51,7 @@ Target: Crystal (`src/openapi/http/auth_provider.cr`, `src/openapi/http/oauth2_p
 | 11 | Device Code flow | `fetch_device_code_token` + polling in OAuth2AccessTokenProvider | [x] |
 | 12 | Token refresh / expiry handling | `expires_at` + auto-refresh in `get_authorization_token` | [x] |
 | 13 | Scope parameter | Supported via `scope` param | [x] |
-| 14 | Authorization Code flow | Needs OAuth2 callback server (HTTP server + redirect URI) | [ ] |
+| 14 | Authorization Code flow | Needs OAuth2 callback server (HTTP server + redirect URI) | [x] |
 
 ## Phase 4: Token Persistence & Caching (P1)
 
@@ -101,23 +101,8 @@ Target: Crystal (`src/openapi/http/auth_provider.cr`, `src/openapi/http/oauth2_p
 | 5. Configuration & Environment | 4 | 3 | 1 |
 | 6. Azure Identity | 3 | 0 | 1 (2 intentional) |
 | 7. Adapter Integration | 4 | 4 | 0 |
-| **Total** | **29** | **24** | **2** (2 intentional) |
+| **Total** | **29** | **27** | **2** (2 intentional) |
 
-**25/29 ported, 2 intentional divergences, 1 remaining.**
-
-## Remaining Items
-
-| # | Item | Priority | Notes |
-|---|---|---|---|
-| 14 | Authorization Code flow | P1 | Needs HTTP callback server + redirect URI handling |
-
-## Kiota CLI Commands (cf. `openapi login/logout`)
-
-| Kiota | Our CLI |
-|---|---|
-| `kiota login` (device code) | `openapi login github --pat TOKEN` |
-| `kiota logout` (delete cached) | `openapi logout github` |
-| Kiota searches repos with auth | Our `search` command uses ApisGuru (no auth needed) |
-| Kiota downloads with auth | Our `download` supports URL or ApisGuru key (no auth needed) |
+27/29 ported, 2 intentional divergences (Azure Identity), 0 remaining.
 
 Last updated: 2026-06-22

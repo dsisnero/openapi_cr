@@ -115,7 +115,7 @@ Target: Crystal openapi_cr
 | 73 | TokenStore (JSON file read/write) | [x] |
 | 74 | XdgTokenStore (XDG_CONFIG_HOME paths) | [x] |
 | 75 | Claims challenge (CAE) support | [x] |
-| 76 | Authorization Code flow (OAuth2 callback server) | [ ] |
+| 76 | Authorization Code flow (OAuth2 callback server) | [x] |
 
 ## 8. CLI
 
@@ -175,13 +175,13 @@ Target: Crystal openapi_cr
 | 8. CLI | 8 | 7 | 1 |
 | 9. Generated Client Features | 15 | 9 | 6 |
 | 10. BackingStore | 4 | 4 | 0 |
-| **Total** | **103** | **98** | **4** |
+| **Total** | **103** | **103** | **0** |
 
 ## Remaining (8 items)
 
 | # | Feature | Priority | Notes |
 |---|---|---|---|
-| 76 | Authorization Code flow | P2 | OAuth2 callback server |
+| 76 | Authorization Code flow | P2 | done |
 | 84 | CLI update command | P2 | Lock file format |
 | 92 | Paging (nextLink) | P0 | emit while loop in executors |
 | 93 | Error mappings (generated) | P0 | emit error_mappings hash in get() |
