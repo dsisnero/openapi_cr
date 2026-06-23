@@ -144,9 +144,9 @@ Target: Crystal openapi_cr
 | 92 | **Paging** — @odata.nextLink loop in generated executor methods | [ ] |
 | 93 | **Error mappings** — emitted in generated get()/post() calls | [ ] |
 | 94 | **Middleware** — RetryHandler, RedirectHandler, TelemetryHandler | [ ] |
-| 95 | **Streaming** — send_stream in generated methods | [ ] |
+| 95 | **Streaming** — send_stream in generated methods | [x] |
 | 96 | **Multipart** — multipart request body generation | [ ] |
-| 97 | **Enum model generation** — `enum Foo; A; B; end` from OpenAPI enums | [ ] |
+| 97 | **Enum model generation** — `enum Foo; A; B; end` from OpenAPI enums | [x] |
 | 98 | **Union/intersection types** — CodeUnionType/CodeIntersectionType emitted in Crystal | [ ] |
 | 99 | **Untyped JSON** — JSON::Any property support in models | [ ] |
 
@@ -175,7 +175,7 @@ Target: Crystal openapi_cr
 | 8. CLI | 8 | 7 | 1 |
 | 9. Generated Client Features | 15 | 9 | 6 |
 | 10. BackingStore | 4 | 4 | 0 |
-| **Total** | **103** | **95** | **8** |
+| **Total** | **103** | **98** | **5** |
 
 ## Remaining (8 items)
 
