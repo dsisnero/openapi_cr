@@ -441,7 +441,13 @@ module Serde
                   obj.{{ivar.name}} = d.has_field({{key}}) ? d.read_field({{key}}).read_bool : nil
                 {% elsif non_nil == Array(String) %}
                   obj.{{ivar.name}} = d.has_field({{key}}) ? d.read_field({{key}}).read_string_array : nil
+                {% else %}
+                  obj.{{ivar.name}} = d.has_field({{key}}) ? {{non_nil}}.parse(d.read_field({{key}}).read_string) : nil
                 {% end %}
+              {% else %}
+                if d.has_field({{key}})
+                  obj.{{ivar.name}} = {{ivar_type}}.parse(d.read_field({{key}}).read_string)
+                end
               {% end %}
             {% end %}
           {% end %}

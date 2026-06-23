@@ -449,6 +449,24 @@ describe "Serde::Auto with enum types" do
     obj.required_color.should eq(Color::Red)
   end
 
+  it "round-trips enum via to_json -> from_json" do
+    original = WithEnum.from_json(%({"name":"test","color":"Green","required_color":"Blue"}))
+    json = original.to_json
+    restored = WithEnum.from_json(json)
+    restored.name.should eq("test")
+    restored.color.should eq(Color::Green)
+    restored.required_color.should eq(Color::Blue)
+  end
+
+  it "deserializes enum via deserialize (Deserializer path)" do
+    body = %({"name":"test","color":"Green","required_color":"Blue"})
+    deser = Serde::JsonDeserializer.new(body.to_slice)
+    obj = WithEnum.deserialize(deser)
+    obj.name.should eq("test")
+    obj.color.should eq(Color::Green)
+    obj.required_color.should eq(Color::Blue)
+  end
+
   it "serializes enum to JSON" do
     obj = WithEnum.from_json(%({"name":"test","color":"Green","required_color":"Blue"}))
     json = obj.to_json
