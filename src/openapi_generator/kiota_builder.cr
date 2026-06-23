@@ -426,6 +426,9 @@ module OpenApiGenerator
         ct
       elsif name = Extensions::OpenApiSchemaExtensions.class_name(schema)
         ct = CodeDOM::CodeType.new(name: to_pascal_case(name))
+        if mn = @models_namespace
+          ct.type_definition = mn.find_child_by_name(ct.name, find_in_child_elements: false)
+        end
         ct
       elsif Extensions::OpenApiSchemaExtensions.enum?(schema)
         CodeDOM::CodeType.new(name: "string")
@@ -565,12 +568,20 @@ module OpenApiGenerator
     end
 
     private def error_schema_from_response(response : OpenAPI::OpenApiResponse) : OpenAPI::OpenApiSchema?
-      if content = response.content
+      resp = response
+      if (ref_id = resp.ref) && !ref_id.empty?
+        if components = @doc.try(&.components)
+          if (responses = components.responses) && (r = responses[ref_id.sub("#/components/responses/", "")]?)
+            resp = r
+          end
+        end
+      end
+      if content = resp.content
         if media = content["application/json"]?
           return media.schema
         end
       end
-      response.schema
+      resp.schema
     end
 
     private def content_type_from_body(body : OpenAPI::OpenApiRequestBody) : String?
