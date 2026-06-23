@@ -20,7 +20,19 @@ module OpenApiGenerator
         paths = [] of String
         children = ns.get_child_elements(inner_only: true)
         children.each do |child|
-          if child.is_a?(CodeDOM::CodeClass) || child.is_a?(CodeDOM::CodeEnum)
+          if child.is_a?(CodeDOM::CodeClass)
+            file_path = render_to_file(child, ns)
+            @class_path_map[child.name] = file_path
+            paths << file_path
+            # Also render nested classes (e.g. query parameter classes)
+            child.get_child_elements(inner_only: true).each do |nested|
+              if nested.is_a?(CodeDOM::CodeClass)
+                nested_path = render_to_file(nested, ns)
+                @class_path_map[nested.name] = nested_path
+                paths << nested_path
+              end
+            end
+          elsif child.is_a?(CodeDOM::CodeEnum)
             file_path = render_to_file(child, ns)
             @class_path_map[child.name] = file_path
             paths << file_path

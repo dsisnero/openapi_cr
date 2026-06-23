@@ -1,0 +1,43 @@
+require "../spec_helper"
+
+include OpenApiGenerator
+
+describe "Query parameter class generation" do
+  it "renders query parameter class as separate file" do
+    json = %({
+      "openapi": "3.0.1",
+      "info": {"title": "Test", "version": "1.0.0"},
+      "paths": {
+        "/users": {
+          "get": {
+            "operationId": "listUsers",
+            "parameters": [
+              {"name": "$top", "in": "query", "schema": {"type": "integer"}},
+              {"name": "$skip", "in": "query", "schema": {"type": "integer"}},
+              {"name": "$filter", "in": "query", "schema": {"type": "string"}}
+            ],
+            "responses": {"200": {"description": "OK"}}
+          }
+        }
+      }
+    })
+
+    doc = OpenAPI::OpenApiDocument.from_json(json)
+    builder = KiotaBuilder.new("Client", "Models")
+    tree = builder.create_uri_space(doc)
+    builder.create_source_model(tree)
+    Refiners::CrystalRefiner.refine(builder.root_namespace.not_nil!)
+
+    tmpdir = File.join(Dir.tempdir, "qp_test_#{Random.rand(99999)}")
+    Dir.mkdir_p(tmpdir)
+
+    begin
+      renderer = Codegen::CodeRenderer.new(tmpdir)
+      if rn = builder.root_namespace
+        paths = renderer.render_namespace(rn)
+        qp_file = paths.find { |p| p.includes?("query_parameters") }
+        qp_file.should_not be_nil
+      end
+    end
+  end
+end

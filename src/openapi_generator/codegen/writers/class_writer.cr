@@ -33,6 +33,10 @@ module OpenApiGenerator
           write_model_body(writer, klass)
         when CodeDOM::CodeClassKind::RequestBuilder
           write_request_builder_body(writer, klass)
+        when CodeDOM::CodeClassKind::QueryParameters
+          writer.line("include Serde::Auto")
+          writer.blank_line
+          write_properties(writer, klass)
         else
           write_includes(writer, klass)
           write_properties(writer, klass)
