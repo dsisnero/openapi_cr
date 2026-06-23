@@ -97,6 +97,19 @@ module OpenApiGenerator
         if meth.response_content_type == "application/octet-stream"
           error_args = build_error_mappings_arg(meth)
           writer.line("@request_adapter.send_stream(request_info#{error_args})")
+        elsif (paging_prop = paging_next_link_property(meth.return_type))
+          error_args = build_error_mappings_arg(meth)
+          writer.line("channel = @request_adapter.send(request_info, #{type_name}#{error_args})")
+          writer.line("response = channel.receive?")
+          writer.start_block("while response && response.#{paging_prop}")
+          writer.line("next_ri = RequestInfo.new(http_method: \"GET\", url_template: response.#{paging_prop}.not_nil!, path_parameters: @path_parameters)")
+          writer.line("next_ri.add_header(\"Accept\", \"application/json\")")
+          writer.line("next_channel = @request_adapter.send(next_ri, #{type_name}#{error_args})")
+          writer.line("next_page = next_channel.receive?")
+          writer.line("break unless next_page")
+          writer.line("response.value.concat(next_page.value) if response.responds_to?(:value) && next_page.responds_to?(:value)")
+          writer.line("response.#{paging_prop} = next_page.#{paging_prop}")
+          writer.close_block
         elsif type_name == "Nil"
           error_args = build_error_mappings_arg(meth)
           writer.line("@request_adapter.send_no_content(request_info#{error_args})")
@@ -256,6 +269,17 @@ module OpenApiGenerator
         return "" if pairs.empty?
 
         ", error_mappings: {#{pairs.join(", ")}}"
+      end
+
+      private def paging_next_link_property(return_type : CodeDOM::CodeType?) : String?
+        return nil unless return_type
+        return nil if return_type.name == "Nil" || return_type.array?
+        type_def = return_type.type_definition
+        return nil unless type_def.is_a?(CodeDOM::CodeClass)
+        type_def.properties.each do |prop|
+          return prop.name if prop.name == "odata_next_link"
+        end
+        nil
       end
     end
   end

@@ -46,8 +46,8 @@ module OpenApiGenerator
       if rn = @root_namespace
         code_namespace = rn.add_namespace(@client_namespace_name)
         @models_namespace = rn.add_namespace(@models_namespace_name)
-        create_request_builder_class(code_namespace, root, root)
         create_models_from_components
+        create_request_builder_class(code_namespace, root, root)
         rn
       else
         raise "failed to initialize root namespace"
@@ -282,6 +282,9 @@ module OpenApiGenerator
       response_schema = Extensions::OpenApiOperationExtensions.response_schema(operation, components: @doc.try(&.components))
       if response_schema
         code_method.return_type = resolve_type_for_schema(response_schema)
+        if (rt = code_method.return_type) && (mn = @models_namespace) && !rt.type_definition
+          rt.type_definition = mn.find_child_by_name(rt.name, find_in_child_elements: false)
+        end
       end
 
       code_method.response_content_type = response_content_type_from_operation(operation)
