@@ -128,8 +128,17 @@ module OpenApiGenerator
 
         if body_param
           ct = content_type_for(meth)
-          writer.line("request_info.add_header(\"Content-Type\", \"#{ct}\")")
-          writer.line("request_info.body = #{body_param.name}.#{body_serializer_for(ct)}.to_slice")
+          if ct == "multipart/form-data"
+            writer.line("request_info.add_header(\"Content-Type\", \"multipart/form-data\")")
+            writer.line("io = IO::Memory.new")
+            writer.line("form = HTTP::FormData::Builder.new(io)")
+            writer.line("form.field(\"body\", #{body_param.name}.to_s)")
+            writer.line("form.finish")
+            writer.line("request_info.body = io.to_s.to_slice")
+          else
+            writer.line("request_info.add_header(\"Content-Type\", \"#{ct}\")")
+            writer.line("request_info.body = #{body_param.name}.#{body_serializer_for(ct)}.to_slice")
+          end
         end
 
         writer.line("request_info.add_header(\"Accept\", \"#{accept_for(meth)}\")")
@@ -156,7 +165,7 @@ module OpenApiGenerator
         case content_type
         when "text/plain"                        then "to_s"
         when "application/x-www-form-urlencoded" then "to_form_params.to_s"
-        when "multipart/form-data"               then "to_multipart.to_s"
+        when "multipart/form-data"               then "to_multipart"
         when "application/xml", "text/xml"       then "to_xml.to_s"
         else                                          "to_json"
         end
