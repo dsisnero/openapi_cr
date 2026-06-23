@@ -5,7 +5,7 @@ module OpenApiGenerator
         prop_name = crystal_property_name(prop.name)
 
         if for_model && (sn = prop.serialization_name) && !sn.empty? && sn != prop.name
-          writer.line("@[JSON::Field(key: \"#{sn}\")]")
+          writer.line("@[Serde::Field(key: \"#{sn}\")]")
         end
 
         if prop.documentation.description_available?

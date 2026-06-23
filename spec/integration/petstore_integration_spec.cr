@@ -31,7 +31,7 @@ describe "PetStore integration" do
       File.exists?(pet_file).should be_true
       content = File.read(pet_file)
       content.should contain("property photo_urls")
-      content.should contain("@[JSON::Field(key: \"photoUrls\")]")
+      content.should contain("@[Serde::Field(key: \"photoUrls\")]")
 
       # Verify request builder has with_url method
       pet_builder = File.join(output_dir, "PetStore", "pet", "pet_request_builder.cr")
