@@ -32,3 +32,15 @@ describe "Serde::Auto from_yaml nilable complex" do
     obj.inner.should be_nil
   end
 end
+
+describe "Serde::Auto serialize nilable complex" do
+  it "serializes nilable Serde::Serialize via Serializer" do
+    obj = Outer.from_json(%({"name":"test","inner":{"value":"hello"}}))
+    io = IO::Memory.new
+    ser = JsonSerializer.new(io)
+    obj.serialize(ser)
+    str = io.to_s
+    str.should contain(%("name":"test"))
+    str.should contain(%("inner":{"value":"hello"}))
+  end
+end

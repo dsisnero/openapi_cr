@@ -53,6 +53,8 @@ module Serde
                     s.write_f64({{key}}, v)
                   {% elsif non_nil == Bool %}
                     s.write_bool({{key}}, v)
+                  {% elsif non_nil <= Serde::Serialize %}
+                    s.write_object({{key}}, v)
                   {% else %}
                     s.write_string({{key}}, v.to_s)
                   {% end %}
