@@ -30,7 +30,9 @@ module OpenApi
       def initialize(base_url : String = "", *, @auth_provider : AuthenticationProvider? = nil,
                      @parse_node_factory : ParseNodeFactory? = nil,
                      @serialization_writer_factory : SerializationWriterFactory? = nil,
-                     @serde_registry : Serde::Registry? = nil)
+                     @serde_registry : Serde::Registry? = nil,
+                     @max_retries : Int32 = 3,
+                     @retry_delay : Float64 = 1.0)
         @base_url = base_url
       end
 
@@ -139,11 +141,29 @@ module OpenApi
       end
 
       private def execute(request_info : RequestInfo) : HTTP::Client::Response
-        url = resolve_url(request_info)
-        STDERR.puts "HTTP #{request_info.http_method} #{url}"
-        response = http_client.exec(request_info.http_method, url, headers: request_info.headers || HTTP::Headers.new, body: request_info.body)
-        STDERR.puts "  → #{response.status_code} (#{response.body.size} bytes)"
-        response
+        retries = 0
+        loop do
+          url = resolve_url(request_info)
+          STDERR.puts "HTTP #{request_info.http_method} #{url}"
+          response = http_client.exec(request_info.http_method, url, headers: request_info.headers || HTTP::Headers.new, body: request_info.body)
+          STDERR.puts "  → #{response.status_code} (#{response.body.size} bytes)"
+
+          break response unless retryable?(response.status_code) && retries < @max_retries
+
+          retries += 1
+          delay = retry_after(response) || (@retry_delay * (2 ** (retries - 1)))
+          sleep delay.seconds if delay > 0
+        end
+      end
+
+      private def retryable?(status_code : Int32) : Bool
+        {429, 503, 504}.includes?(status_code)
+      end
+
+      private def retry_after(response : HTTP::Client::Response) : Float64?
+        if val = response.headers["Retry-After"]?
+          val.to_f64?
+        end
       end
 
       private def resolve_url(request_info : RequestInfo) : String
