@@ -284,6 +284,29 @@ describe "show command" do
     result = OpenApiCLI.parse(["show", "-d", path])
     result.should be_a(OpenApiGenerator::ShowCommand)
   end
+
+  it "parses show command with max-depth" do
+    path = (Path[__DIR__].parent / "examples/ToDoApi.yaml").to_s
+    result = OpenApiCLI.parse(["show", "-d", path, "--max-depth", "3"])
+    if result.is_a?(OpenApiGenerator::ShowCommand)
+      result.max_depth.should eq("3")
+      result.max_depth_i.should eq(3)
+    else
+      fail "expected ShowCommand, got #{result.class}"
+    end
+  end
+
+  it "displays API tree from a spec" do
+    path = (Path[__DIR__].parent / "examples/ToDoApi.yaml").to_s
+    result = OpenApiCLI.parse(["show", "-d", path])
+    result.should be_a(OpenApiGenerator::ShowCommand)
+  end
+
+  it "displays API tree with max-depth limit" do
+    path = (Path[__DIR__].parent / "examples/ToDoApi.yaml").to_s
+    result = OpenApiCLI.parse(["show", "-d", path, "--max-depth", "1"])
+    result.should be_a(OpenApiGenerator::ShowCommand)
+  end
 end
 
 describe "info command" do

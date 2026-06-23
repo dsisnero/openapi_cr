@@ -12,15 +12,29 @@ module OpenApiGenerator
     @[Clip::Option("--openapi", "-d")]
     property input : String = ""
 
+    @[Clip::Option("--max-depth")]
+    property max_depth : String = "-1"
+
+    def max_depth_i : Int32
+      @max_depth.to_i
+    end
+
+    @[Clip::Option("--include-path", "-i")]
+    property include_paths : Array(String) = [] of String
+
+    @[Clip::Option("--exclude-path", "-e")]
+    property exclude_paths : Array(String) = [] of String
+
     def run
       raise "input file is required (use -d or --openapi)" if @input.empty?
       raise "input file not found: #{@input}" unless File.exists?(@input)
 
       doc = load_document(@input)
       builder = KiotaBuilder.new("ApiClient", "Models")
+      builder.filter_paths(doc, include_patterns: @include_paths, exclude_patterns: @exclude_paths)
       tree = builder.create_uri_space(doc)
 
-      puts tree.to_s
+      puts tree.to_s(@max_depth.to_i)
     end
 
     private def load_document(input : String) : OpenAPI::OpenApiDocument
