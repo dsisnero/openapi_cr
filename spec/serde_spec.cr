@@ -481,6 +481,15 @@ describe "Serde::Auto from_xml with enums" do
     u.color.should eq(Color::Green)
   end
 end
+
+describe "Serde::Auto to_yaml with nilable" do
+  it "serializes nilable types to YAML" do
+    obj = NilableTypes.from_json(%({"name":"test","age":30}))
+    yaml = obj.to_yaml
+    yaml.should contain("name: test")
+    yaml.should contain("age: 30")
+  end
+end
 end
 
 # Remaining format specs
