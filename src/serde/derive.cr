@@ -253,12 +253,12 @@ module Serde
                         {% elsif non_nil == Bool %}
                           @{{ivar.name}} = Serde.read_xml_text(__serde_reader) == "true"
                         {% else %}
-                          {% raise "unsupported nilable type in from_xml: #{ivar_type}" %}
+                          @{{ivar.name}} = {{non_nil}}.parse(Serde.read_xml_text(__serde_reader))
                         {% end %}
                       {% elsif ivar_type <= Serde::Serialize %}
                         @{{ivar.name}} = {{ivar_type}}.new(__serde_reader)
                       {% else %}
-                        {% raise "unsupported type in from_xml: #{ivar_type}" %}
+                        @{{ivar.name}} = {{ivar_type}}.parse(Serde.read_xml_text(__serde_reader))
                       {% end %}
                     end
                   {% end %}

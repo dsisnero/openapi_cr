@@ -1,6 +1,7 @@
 require "spec"
 require "../src/serde"
 require "json"
+require "xml"
 
 enum Color
   Red
@@ -13,6 +14,12 @@ struct WithEnum
   property name : String
   property color : Color?
   property required_color : Color
+end
+
+struct EnumXmlUser
+  include Serde::Auto
+  property name : String
+  property color : Color?
 end
 
 # --- RED phase: all specs written, none pass ---
@@ -464,6 +471,14 @@ describe "Serde::Auto serialize nilable and enum" do
     json.should contain(%("age":null))
     json.should contain(%("active":null))
     json.should contain(%("score":null))
+  end
+end
+
+describe "Serde::Auto from_xml with enums" do
+  it "deserializes enum from XML" do
+    u = EnumXmlUser.from_xml("<root><name>test</name><color>Green</color></root>")
+    u.name.should eq("test")
+    u.color.should eq(Color::Green)
   end
 end
 end
