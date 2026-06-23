@@ -81,6 +81,9 @@ module OpenApiGenerator
 
         klass.methods.each do |meth|
           add_type_refs(meth.return_type, klass.name, refs)
+          meth.error_mappings.each_value do |error_type|
+            add_type_refs(error_type, klass.name, refs)
+          end
         end
 
         klass.get_child_elements(inner_only: true).each do |child|

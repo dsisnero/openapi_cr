@@ -34,7 +34,7 @@ module OpenApi
         @base_url = base_url
       end
 
-      def send(request_info : RequestInfo, type : T.class, error_mappings : Hash(String, T.class) = {} of String => T.class) : Channel forall T
+      def send(request_info : RequestInfo, type : T.class, error_mappings : Hash(String, Object.class) = {} of String => Object.class) : Channel forall T
         channel = Channel(T).new(1)
         spawn do
           begin
@@ -49,7 +49,7 @@ module OpenApi
         channel
       end
 
-      def send_collection(request_info : RequestInfo, type : T.class, error_mappings : Hash(String, T.class) = {} of String => T.class) : Channel forall T
+      def send_collection(request_info : RequestInfo, type : T.class, error_mappings : Hash(String, Object.class) = {} of String => Object.class) : Channel forall T
         channel = Channel(Array(T)).new(1)
         spawn do
           begin

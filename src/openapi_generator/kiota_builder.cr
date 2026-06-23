@@ -62,16 +62,48 @@ module OpenApiGenerator
           schemas.each do |schema_name, schema|
             short_name = schema_name.split('.').last
             class_name = to_pascal_case(short_name)
-            create_model_class(mn, schema, class_name)
+            if Extensions::OpenApiSchemaExtensions.enum?(schema) && !Extensions::OpenApiSchemaExtensions.has_any_property?(schema)
+              create_model_enum(mn, schema, class_name)
+            else
+              create_model_class(mn, schema, class_name)
+            end
           end
         end
       elsif definitions = doc.definitions
         definitions.each do |schema_name, schema|
           short_name = schema_name.split('.').last
           class_name = to_pascal_case(short_name)
-          create_model_class(mn, schema, class_name)
+          if Extensions::OpenApiSchemaExtensions.enum?(schema) && !Extensions::OpenApiSchemaExtensions.has_any_property?(schema)
+            create_model_enum(mn, schema, class_name)
+          else
+            create_model_class(mn, schema, class_name)
+          end
         end
       end
+    end
+
+    private def create_model_enum(
+      ns : CodeDOM::CodeNamespace,
+      schema : OpenAPI::OpenApiSchema,
+      enum_name : String,
+    ) : CodeDOM::CodeEnum
+      code_enum = CodeDOM::CodeEnum.new(name: enum_name)
+      if desc = schema.description
+        code_enum.documentation.description_template = desc
+      end
+      if values = schema.enum_values
+        values.each do |raw_value|
+          value = case v = raw_value.raw
+                  when String then v
+                  else             v.to_s
+                  end
+          option = CodeDOM::CodeEnumOption.new(name: to_pascal_case(value))
+          option.serialization_name = value
+          code_enum.add_option(option)
+        end
+      end
+      ns.add_enum(code_enum)
+      code_enum
     end
 
     private def create_request_builder_class(
@@ -614,7 +646,7 @@ module OpenApiGenerator
     end
 
     private def to_pascal_case(name : String) : String
-      name.split(/[_\-.]+/).map { |part| part[0].upcase + part[1..] }.join
+      name.split(/[_\-.]+/).reject(&.empty?).map { |part| part[0].upcase + part[1..] }.join
     end
   end
 end

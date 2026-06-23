@@ -103,8 +103,14 @@ module Serde
                 @{{ivar.name}} = false
               {% elsif ivar_type == Array(String) %}
                 @{{ivar.name}} = [] of String
+              {% elsif ivar_type == Array(JSON::Any) %}
+                @{{ivar.name}} = [] of JSON::Any
+              {% elsif ivar_type == Bytes %}
+                @{{ivar.name}} = Bytes.empty
+              {% elsif ivar_type <= Serde::Serialize %}
+                @{{ivar.name}} = {{ivar_type}}.new(::JSON::PullParser.new("{}"))
               {% else %}
-                {% raise "unsupported type in from_json default: #{ivar_type}" %}
+                @{{ivar.name}} = {{ivar_type}}.new(0)
               {% end %}
             {% end %}
           {% end %}
@@ -131,6 +137,8 @@ module Serde
                     __serde_from_json_any_array(__serde_pull) { |v| @{{ivar.name}} = v }
                   {% elsif ivar_type == Bytes %}
                     @{{ivar.name}} = __serde_pull.read_string.to_slice
+                  {% elsif ivar_type <= Serde::Serialize %}
+                    @{{ivar.name}} = {{ivar_type}}.new(__serde_pull)
                   {% elsif ivar_type.nilable? %}
                     if __serde_pull.read_null?
                       @{{ivar.name}} = nil
@@ -155,11 +163,11 @@ module Serde
                       {% elsif non_nil <= Serde::Serialize %}
                         @{{ivar.name}} = {{non_nil}}.new(__serde_pull)
                       {% else %}
-                        {% raise "unsupported nilable type in from_json: #{ivar_type}" %}
+                        @{{ivar.name}} = {{non_nil}}.parse(__serde_pull.read_string)
                       {% end %}
                     end
                   {% else %}
-                    {% raise "unsupported type in from_json: #{ivar_type}" %}
+                    @{{ivar.name}} = {{ivar_type}}.parse(__serde_pull.read_string)
                   {% end %}
                   next
                 end

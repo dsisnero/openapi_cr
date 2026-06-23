@@ -2,6 +2,19 @@ require "spec"
 require "../src/serde"
 require "json"
 
+enum Color
+  Red
+  Green
+  Blue
+end
+
+struct WithEnum
+  include Serde::Auto
+  property name : String
+  property color : Color?
+  property required_color : Color
+end
+
 # --- RED phase: all specs written, none pass ---
 
 # Serialize trait + JsonSerializer
@@ -365,8 +378,24 @@ describe "Serde discriminator" do
   it "raises on unknown discriminator value" do
     expect_raises(Exception, /discriminator/) do
       Shape.from_json(%({"kind":"triangle"}))
-    end
   end
+end
+
+describe "Serde::Auto with enum types" do
+  it "deserializes nilable enum (some)" do
+    obj = WithEnum.from_json(%({"name":"test","color":"Green","required_color":"Blue"}))
+    obj.name.should eq("test")
+    obj.color.should eq(Color::Green)
+    obj.required_color.should eq(Color::Blue)
+  end
+
+  it "deserializes nilable enum (null)" do
+    obj = WithEnum.from_json(%({"name":"test","color":null,"required_color":"Red"}))
+    obj.name.should eq("test")
+    obj.color.should be_nil
+    obj.required_color.should eq(Color::Red)
+  end
+end
 end
 
 # Remaining format specs
