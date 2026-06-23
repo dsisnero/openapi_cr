@@ -2,6 +2,10 @@ module OpenApiGenerator
   module Codegen
     class MethodWriter
       def write(writer : LanguageWriter, meth : CodeDOM::CodeMethod) : Nil
+        if meth.documentation.description_available?
+          writer.line("# #{meth.documentation.description_template}")
+        end
+
         case meth.kind
         when CodeDOM::CodeMethodKind::QueryParametersMapper
           write_query_parameters_mapper(writer, meth)

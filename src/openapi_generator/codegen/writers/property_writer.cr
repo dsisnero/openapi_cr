@@ -8,6 +8,10 @@ module OpenApiGenerator
           writer.line("@[JSON::Field(key: \"#{sn}\")]")
         end
 
+        if prop.documentation.description_available?
+          writer.line("# #{prop.documentation.description_template}")
+        end
+
         case prop.kind
         when CodeDOM::CodePropertyKind::UrlTemplate
           write_url_template(writer, prop, prop_name)

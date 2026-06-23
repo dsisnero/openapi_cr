@@ -12,6 +12,10 @@ module OpenApiGenerator
       end
 
       def write(writer : LanguageWriter, klass : CodeDOM::CodeClass) : Nil
+        if klass.documentation.description_available?
+          writer.line("# #{klass.documentation.description_template}")
+        end
+
         superclass = resolve_superclass(klass)
         declaration = if superclass.empty?
                         "class #{klass.name}"

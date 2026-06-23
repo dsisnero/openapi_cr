@@ -125,4 +125,47 @@ describe "End-to-End Integration" do
       end
     end
   end
+
+  it "generates documentation comments from schema descriptions" do
+    json = %({
+      "openapi": "3.0.1",
+      "info": {"title": "Test", "version": "1.0.0"},
+      "paths": {},
+      "components": {
+        "schemas": {
+          "Customer": {
+            "type": "object",
+            "description": "A customer record",
+            "properties": {
+              "id": {"type": "string", "description": "Unique identifier"},
+              "name": {"type": "string", "description": "Customer name"}
+            }
+          }
+        }
+      }
+    })
+
+    doc = OpenAPI::OpenApiDocument.from_json(json)
+    builder = KiotaBuilder.new("ApiClient", "models")
+    tree = builder.create_uri_space(doc)
+    builder.create_source_model(tree)
+
+    tmpdir = File.join(Dir.tempdir, "codegen_docs_#{Random.rand(99999)}")
+    Dir.mkdir(tmpdir)
+
+    begin
+      renderer = Codegen::CodeRenderer.new(tmpdir)
+      if mn = builder.models_namespace
+        paths = renderer.render_namespace(mn)
+        paths.should_not be_empty
+
+        customer_file = paths.first
+        content = File.read(customer_file)
+
+        content.should contain("# A customer record")
+        content.should contain("# Unique identifier")
+        content.should contain("# Customer name")
+      end
+    end
+  end
 end

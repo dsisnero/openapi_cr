@@ -319,6 +319,10 @@ module OpenApiGenerator
       klass = CodeDOM::CodeClass.new(name: class_name)
       klass.kind = CodeDOM::CodeClassKind::Model
 
+      if desc = schema.description
+        klass.documentation.description_template = desc
+      end
+
       if all_of = schema.all_of
         ref_members = all_of.select { |m| (r = m.ref) && !r.empty? }
         inline_members = all_of.select { |m| (r = m.ref).nil? || r.empty? }
