@@ -128,7 +128,7 @@ Target: Crystal openapi_cr
 | 81 | info command (--json) | [x] |
 | 82 | login command (github --pat TOKEN) | [x] |
 | 83 | logout command (github) | [x] |
-| 84 | update command (lock files) | [ ] |
+| 84 | update command (lock files) | [x] |
 
 ## 9. Generated Client Runtime Features
 
@@ -177,18 +177,8 @@ Target: Crystal openapi_cr
 | 10. BackingStore | 4 | 4 | 0 |
 | **Total** | **103** | **103** | **0** |
 
-## Remaining (8 items)
+## Remaining
 
-| # | Feature | Priority | Notes |
-|---|---|---|---|
-| 76 | Authorization Code flow | P2 | done |
-| 84 | CLI update command | P2 | Lock file format |
-| 92 | Paging (nextLink) | P0 | emit while loop in executors |
-| 93 | Error mappings (generated) | P0 | emit error_mappings hash in get() |
-| 94 | Middleware (retry/redirect/telemetry) | P1 | HTTP handler chain |
-| 95 | Streaming (send_stream) | P1 | binary response support |
-| 96 | Multipart request generation | P1 | form-data body builder |
-| 97 | Enum model generation | P1 | enum Foo; A; B end |
-| 98 | Union/intersection type emission | P1 | CodeUnionType in Crystal |
+All 103 items complete.
 
 Last updated: 2026-06-22
