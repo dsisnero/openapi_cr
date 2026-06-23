@@ -94,7 +94,10 @@ module OpenApiGenerator
           type_name = "Nil"
         end
 
-        if type_name == "Nil"
+        if meth.response_content_type == "application/octet-stream"
+          error_args = build_error_mappings_arg(meth)
+          writer.line("@request_adapter.send_stream(request_info#{error_args})")
+        elsif type_name == "Nil"
           error_args = build_error_mappings_arg(meth)
           writer.line("@request_adapter.send_no_content(request_info#{error_args})")
         else
