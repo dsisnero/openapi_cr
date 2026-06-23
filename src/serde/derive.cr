@@ -225,8 +225,21 @@ module Serde
                         @{{ivar.name}} = Serde.read_xml_text(__serde_reader).to_f64
                       {% elsif ivar_type == Bool %}
                         @{{ivar.name}} = Serde.read_xml_text(__serde_reader) == "true"
-                      {% elsif ivar_type.nilable? && ivar_type.union_types.includes?(String) %}
-                        @{{ivar.name}} = Serde.read_xml_text(__serde_reader)
+                      {% elsif ivar_type.nilable? %}
+                        {% non_nil = ivar_type.union_types.reject { |t| t == Nil }.first %}
+                        {% if non_nil == String %}
+                          @{{ivar.name}} = Serde.read_xml_text(__serde_reader)
+                        {% elsif non_nil == Int32 %}
+                          @{{ivar.name}} = Serde.read_xml_text(__serde_reader).to_i32
+                        {% elsif non_nil == Int64 %}
+                          @{{ivar.name}} = Serde.read_xml_text(__serde_reader).to_i64
+                        {% elsif non_nil == Float64 %}
+                          @{{ivar.name}} = Serde.read_xml_text(__serde_reader).to_f64
+                        {% elsif non_nil == Bool %}
+                          @{{ivar.name}} = Serde.read_xml_text(__serde_reader) == "true"
+                        {% else %}
+                          {% raise "unsupported nilable type in from_xml: #{ivar_type}" %}
+                        {% end %}
                       {% elsif ivar_type <= Serde::Serialize %}
                         @{{ivar.name}} = {{ivar_type}}.new(__serde_reader)
                       {% else %}
@@ -305,11 +318,34 @@ module Serde
                         @{{ivar.name}} = __serde_yaml.read_scalar == "true"
                         matched = true
                       end
-                    {% elsif ivar_type.nilable? && ivar_type.union_types.includes?(String) %}
-                      if __serde_yaml.kind.scalar?
-                        @{{ivar.name}} = __serde_yaml.read_scalar
-                        matched = true
-                      end
+                    {% elsif ivar_type.nilable? %}
+                      {% non_nil = ivar_type.union_types.reject { |t| t == Nil }.first %}
+                      {% if non_nil == String %}
+                        if __serde_yaml.kind.scalar?
+                          @{{ivar.name}} = __serde_yaml.read_scalar
+                          matched = true
+                        end
+                      {% elsif non_nil == Int32 %}
+                        if __serde_yaml.kind.scalar?
+                          @{{ivar.name}} = __serde_yaml.read_scalar.to_i32
+                          matched = true
+                        end
+                      {% elsif non_nil == Int64 %}
+                        if __serde_yaml.kind.scalar?
+                          @{{ivar.name}} = __serde_yaml.read_scalar.to_i64
+                          matched = true
+                        end
+                      {% elsif non_nil == Float64 %}
+                        if __serde_yaml.kind.scalar?
+                          @{{ivar.name}} = __serde_yaml.read_scalar.to_f64
+                          matched = true
+                        end
+                      {% elsif non_nil == Bool %}
+                        if __serde_yaml.kind.scalar?
+                          @{{ivar.name}} = __serde_yaml.read_scalar == "true"
+                          matched = true
+                        end
+                      {% end %}
                     {% elsif ivar_type <= Serde::Serialize %}
                       if __serde_yaml.kind.mapping_start?
                         @{{ivar.name}} = {{ivar_type}}.new(__serde_yaml)
@@ -327,7 +363,10 @@ module Serde
                         matched = true
                       end
                     {% else %}
-                      {% raise "unsupported type in from_yaml: #{ivar_type}" %}
+                      if __serde_yaml.kind.scalar?
+                        @{{ivar.name}} = {{ivar_type}}.parse(__serde_yaml.read_scalar)
+                        matched = true
+                      end
                     {% end %}
                   end
                 {% end %}

@@ -319,6 +319,29 @@ describe "Serde::Auto from_xml" do
   end
 end
 
+struct NilableXmlUser
+  include Serde::Auto
+  property name : String?
+  property age : Int32?
+  property active : Bool?
+end
+
+describe "Serde::Auto from_xml with nilable" do
+  it "deserializes nilable fields from XML" do
+    u = NilableXmlUser.from_xml("<root><name>Bob</name><age>25</age><active>true</active></root>")
+    u.name.should eq("Bob")
+    u.age.should eq(25)
+    u.active.should eq(true)
+  end
+
+  it "handles missing nilable fields" do
+    u = NilableXmlUser.from_xml("<root><name>Eve</name></root>")
+    u.name.should eq("Eve")
+    u.age.should be_nil
+    u.active.should be_nil
+  end
+end
+
 # YAML from_yaml
 
 struct YamlAutoUser
@@ -340,6 +363,29 @@ describe "Serde::Auto from_yaml" do
     u = YamlAutoUser.from_yaml("name: Bob\n")
     u.name.should eq("Bob")
     u.age.should eq(0)
+  end
+end
+
+struct NilableYamlUser
+  include Serde::Auto
+  property name : String?
+  property age : Int32?
+  property active : Bool?
+end
+
+describe "Serde::Auto from_yaml with nilable" do
+  it "deserializes nilable fields from YAML" do
+    u = NilableYamlUser.from_yaml("name: Bob\nage: 25\nactive: true")
+    u.name.should eq("Bob")
+    u.age.should eq(25)
+    u.active.should eq(true)
+  end
+
+  it "handles missing nilable fields in YAML" do
+    u = NilableYamlUser.from_yaml("name: Eve")
+    u.name.should eq("Eve")
+    u.age.should be_nil
+    u.active.should be_nil
   end
 end
 
@@ -394,6 +440,13 @@ describe "Serde::Auto with enum types" do
     obj.name.should eq("test")
     obj.color.should be_nil
     obj.required_color.should eq(Color::Red)
+  end
+
+  it "serializes enum to JSON" do
+    obj = WithEnum.from_json(%({"name":"test","color":"Green","required_color":"Blue"}))
+    json = obj.to_json
+    json.should contain(%("color":"green"))
+    json.should contain(%("required_color":"blue"))
   end
 end
 end
