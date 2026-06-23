@@ -260,6 +260,8 @@ module Serde
                           @{{ivar.name}} = Serde.read_xml_text(__serde_reader).to_f64
                         {% elsif non_nil == Bool %}
                           @{{ivar.name}} = Serde.read_xml_text(__serde_reader) == "true"
+                        {% elsif non_nil <= Serde::Serialize %}
+                          @{{ivar.name}} = {{non_nil}}.new(__serde_reader)
                         {% else %}
                           @{{ivar.name}} = {{non_nil}}.parse(Serde.read_xml_text(__serde_reader))
                         {% end %}
