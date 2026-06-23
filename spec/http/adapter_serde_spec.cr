@@ -8,8 +8,8 @@ struct SerdeUser
   include Serde::Auto
   include BackedModel
 
-  getter name : String
-  getter email : String
+  property name : String
+  property email : String
 
   @[Serde::Field(ignore: true)]
   @backing_store : BackingStore = BackingStoreFactory.instance.call

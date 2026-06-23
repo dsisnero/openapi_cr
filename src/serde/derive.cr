@@ -332,55 +332,57 @@ module Serde
       end
 
       def self.deserialize(d : Serde::Deserializer) : self
-        \{% begin %}
-          \{% args = [] of String %}
-          \{% for ivar in @type.instance_vars %}
-            \{% ann = ivar.annotation(Serde::Field) %}
-            \{% unless ann && ann[:ignore] %}
-              \{% key = (ann && ann[:key]) ? ann[:key] : ivar.name.stringify %}
-              \{% ivar_type = ivar.type.resolve %}
-              \{% if ivar_type == String %}
-                \{% args << "d.read_field(\"#{key.id}\").read_string" %}
-              \{% elsif ivar_type == Int32 %}
-                \{% args << "d.read_field(\"#{key.id}\").read_i32" %}
-              \{% elsif ivar_type == Int64 %}
-                \{% args << "d.read_field(\"#{key.id}\").read_i64" %}
-              \{% elsif ivar_type == Float64 %}
-                \{% args << "d.read_field(\"#{key.id}\").read_f64" %}
-              \{% elsif ivar_type == Bool %}
-                \{% args << "d.read_field(\"#{key.id}\").read_bool" %}
-              \{% elsif ivar_type == Array(String) %}
-                \{% args << "d.read_field(\"#{key.id}\").read_string_array" %}
-              \{% elsif ivar_type <= Serde::Serialize || ivar_type == Array(JSON::Any) || ivar_type == JSON::Any || ivar_type == Bytes %}
-                \{% args << "nil" %}
-              \{% elsif ivar_type.nilable? %}
-                \{% non_nil = ivar_type.union_types.reject { |t| t == Nil }.first %}
-                \{% if non_nil == String %}
-                  \{% args << "(d.has_field(\"#{key.id}\") ? d.read_field(\"#{key.id}\").read_string : nil)" %}
-                \{% elsif non_nil == Int32 %}
-                  \{% args << "(d.has_field(\"#{key.id}\") ? d.read_field(\"#{key.id}\").read_i32 : nil)" %}
-                \{% elsif non_nil == Int64 %}
-                  \{% args << "(d.has_field(\"#{key.id}\") ? d.read_field(\"#{key.id}\").read_i64 : nil)" %}
-                \{% elsif non_nil == Float64 %}
-                  \{% args << "(d.has_field(\"#{key.id}\") ? d.read_field(\"#{key.id}\").read_f64 : nil)" %}
-                \{% elsif non_nil == Bool %}
-                  \{% args << "(d.has_field(\"#{key.id}\") ? d.read_field(\"#{key.id}\").read_bool : nil)" %}
-                \{% elsif non_nil == Array(String) %}
-                  \{% args << "(d.has_field(\"#{key.id}\") ? d.read_field(\"#{key.id}\").read_string_array : nil)" %}
-                \{% elsif non_nil == Array(JSON::Any) || non_nil == JSON::Any || non_nil == Bytes %}
-                  \{% args << "nil" %}
-                \{% elsif non_nil <= Serde::Serialize %}
-                  \{% args << "nil" %}
-                \{% else %}
-                  \{% raise "unsupported deserialize nilable type: #{ivar_type}" %}
-                \{% end %}
-              \{% else %}
-                \{% raise "unsupported deserialize type: #{ivar_type}" %}
-              \{% end %}
-            \{% end %}
-          \{% end %}
-          new(\{{ args.join(", ").id }})
-        \{% end %}
+        {% verbatim do %}
+          obj = from_json("{}")
+          {% for ivar in @type.instance_vars %}
+            {% ann = ivar.annotation(Serde::Field) %}
+            {% unless ann && ann[:ignore] %}
+              {% key = (ann && ann[:key]) ? ann[:key] : ivar.name.stringify %}
+              {% ivar_type = ivar.type.resolve %}
+              {% if ivar_type == String %}
+                if d.has_field({{key}})
+                  obj.{{ivar.name}} = d.read_field({{key}}).read_string
+                end
+              {% elsif ivar_type == Int32 %}
+                if d.has_field({{key}})
+                  obj.{{ivar.name}} = d.read_field({{key}}).read_i32
+                end
+              {% elsif ivar_type == Int64 %}
+                if d.has_field({{key}})
+                  obj.{{ivar.name}} = d.read_field({{key}}).read_i64
+                end
+              {% elsif ivar_type == Float64 %}
+                if d.has_field({{key}})
+                  obj.{{ivar.name}} = d.read_field({{key}}).read_f64
+                end
+              {% elsif ivar_type == Bool %}
+                if d.has_field({{key}})
+                  obj.{{ivar.name}} = d.read_field({{key}}).read_bool
+                end
+              {% elsif ivar_type == Array(String) %}
+                if d.has_field({{key}})
+                  obj.{{ivar.name}} = d.read_field({{key}}).read_string_array
+                end
+              {% elsif ivar_type.nilable? %}
+                {% non_nil = ivar_type.union_types.reject { |t| t == Nil }.first %}
+                {% if non_nil == String %}
+                  obj.{{ivar.name}} = d.has_field({{key}}) ? d.read_field({{key}}).read_string : nil
+                {% elsif non_nil == Int32 %}
+                  obj.{{ivar.name}} = d.has_field({{key}}) ? d.read_field({{key}}).read_i32 : nil
+                {% elsif non_nil == Int64 %}
+                  obj.{{ivar.name}} = d.has_field({{key}}) ? d.read_field({{key}}).read_i64 : nil
+                {% elsif non_nil == Float64 %}
+                  obj.{{ivar.name}} = d.has_field({{key}}) ? d.read_field({{key}}).read_f64 : nil
+                {% elsif non_nil == Bool %}
+                  obj.{{ivar.name}} = d.has_field({{key}}) ? d.read_field({{key}}).read_bool : nil
+                {% elsif non_nil == Array(String) %}
+                  obj.{{ivar.name}} = d.has_field({{key}}) ? d.read_field({{key}}).read_string_array : nil
+                {% end %}
+              {% end %}
+            {% end %}
+          {% end %}
+          obj
+        {% end %}
       end
 
       def to_json(json : ::JSON::Builder) : Nil
