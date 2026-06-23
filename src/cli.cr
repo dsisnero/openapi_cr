@@ -1,6 +1,8 @@
 require "clip"
 require "file_utils"
 require "http/client"
+require "digest/sha256"
+require "json"
 require "./openapi"
 require "./openapi_generator"
 
@@ -111,6 +113,20 @@ module OpenApiGenerator
         puts "Generated #{paths.size} files in #{dir_path}"
         paths.each { |path| puts "  #{path}" }
       end
+
+      write_lock_file(dir_path)
+    end
+
+    private def write_lock_file(dir_path : String) : Nil
+      hash = Digest::SHA256.hexdigest(File.read(@input))
+      lock = {
+        "openapi"     => File.expand_path(@input),
+        "output"      => File.expand_path(@output),
+        "client_name" => @client_name,
+        "models_name" => @models_name,
+        "hash"        => hash,
+      }
+      File.write(File.join(dir_path, "openapi.lock"), lock.to_pretty_json)
     end
 
     private def load_document(input : String) : OpenAPI::OpenApiDocument
@@ -336,6 +352,70 @@ module OpenApiGenerator
       File.join(Dir.current, ".openapi_token")
     end
   end
+
+  @[Clip::Doc("Update a generated client from its lock file.")]
+  class UpdateCommand
+    include Clip::Mapper
+
+    @[Clip::Option("--output", "-o")]
+    property output : String = "./output"
+
+    def run
+      dir_path = File.expand_path(@output)
+      lock_path = File.join(dir_path, "openapi.lock")
+      raise "No lock file found at #{lock_path}. Run 'generate' first." unless File.exists?(lock_path)
+
+      lock = JSON.parse(File.read(lock_path))
+      spec_path = lock["openapi"].as_s
+      client_name = lock["client_name"].as_s
+      models_name = lock["models_name"].as_s
+      old_hash = lock["hash"].as_s
+
+      raise "Spec file not found: #{spec_path}" unless File.exists?(spec_path)
+      new_hash = Digest::SHA256.hexdigest(File.read(spec_path))
+
+      if new_hash == old_hash
+        puts "No changes detected — client is up to date."
+        return
+      end
+
+      puts "Spec changed, regenerating..."
+      doc = load_document(spec_path)
+      builder = KiotaBuilder.new(client_name, models_name)
+      tree = builder.create_uri_space(doc)
+      builder.create_source_model(tree)
+
+      if rn = builder.root_namespace
+        Refiners::CrystalRefiner.refine(rn)
+      end
+
+      Dir.mkdir_p(dir_path)
+      renderer = Codegen::CodeRenderer.new(dir_path)
+      if rn = builder.root_namespace
+        paths = renderer.render_namespace(rn)
+        puts "Regenerated #{paths.size} files in #{dir_path}"
+      end
+
+      # Rewrite lock with new hash
+      new_lock = {
+        "openapi"     => JSON::Any.new(spec_path),
+        "output"      => JSON::Any.new(dir_path),
+        "client_name" => JSON::Any.new(client_name),
+        "models_name" => JSON::Any.new(models_name),
+        "hash"        => JSON::Any.new(new_hash),
+      }
+      File.write(lock_path, new_lock.to_pretty_json)
+    end
+
+    private def load_document(input : String) : OpenAPI::OpenApiDocument
+      ext = File.extname(input).downcase
+      case ext
+      when ".json"         then OpenAPI::OpenApiDocument.from_json_file(input)
+      when ".yaml", ".yml" then OpenAPI::OpenApiDocument.from_yaml_file(input)
+      else                      OpenAPI::OpenApiDocument.from_json_file(input)
+      end
+    end
+  end
 end
 
 @[Clip::Doc("OpenAPI Crystal Code Generator")]
@@ -350,6 +430,7 @@ class OpenApiCLI
     "search"   => OpenApiGenerator::SearchCommand,
     "login"    => OpenApiGenerator::LoginCommand,
     "logout"   => OpenApiGenerator::LogoutCommand,
+    "update"   => OpenApiGenerator::UpdateCommand,
   })
 
   def run
@@ -363,8 +444,10 @@ class OpenApiCLI
     puts "  search      Search for OpenAPI descriptions (ApisGuru)"
     puts "  login       Login to a registry (github --pat TOKEN)"
     puts "  logout      Logout from a registry"
+    puts "  update      Regenerate client when spec changes"
     puts "  login       Login to a registry (github --pat TOKEN)"
     puts "  logout      Logout from a registry"
+    puts "  update      Regenerate client when spec changes"
     puts
     puts "Usage:"
     puts "  openapi generate -d <openapi.yaml> [-o ./output] [-c ClientName] [--models-name Models] [--co]"
@@ -389,6 +472,7 @@ class OpenApiCLI
     puts "  search      Search for OpenAPI descriptions (ApisGuru)"
     puts "  login       Login to a registry (github --pat TOKEN)"
     puts "  logout      Logout from a registry"
+    puts "  update      Regenerate client when spec changes"
     puts
     puts "Usage:"
     puts "  openapi generate -d <openapi.yaml> [-o ./output] [-c ClientName] [--models-name Models] [--co]"
