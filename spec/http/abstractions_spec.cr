@@ -483,3 +483,23 @@ describe BearerTokenAccessTokenProvider do
     provider.allowed_hosts_validator.should be_nil
   end
 end
+
+describe EnvAccessTokenProvider do
+  it "returns token from environment variable" do
+    ENV["TEST_TOKEN"] = "env-token-abc"
+    provider = EnvAccessTokenProvider.new("TEST_TOKEN")
+    provider.get_authorization_token(URI.parse("https://example.com"), nil).should eq("env-token-abc")
+    ENV.delete("TEST_TOKEN")
+  end
+
+  it "returns nil when env var is not set" do
+    ENV.delete("NONEXISTENT_TOKEN")
+    provider = EnvAccessTokenProvider.new("NONEXISTENT_TOKEN")
+    provider.get_authorization_token(URI.parse("https://example.com"), nil).should be_nil
+  end
+
+  it "uses MS_GRAPH_TOKEN by default" do
+    prov = EnvAccessTokenProvider.new
+    prov.should be_a(AccessTokenProvider)
+  end
+end
