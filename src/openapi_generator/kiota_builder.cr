@@ -293,7 +293,18 @@ module OpenApiGenerator
         content_type = content_type_from_body(body)
         if content_type && (media = body.content[content_type]?)
           if body_schema = media.schema
-            add_body_parameter(code_method, body_schema)
+            # Handle oneOf/anyOf request body by creating union class
+            if (body_schema.one_of && !body_schema.one_of.not_nil!.empty?) || (body_schema.any_of && !body_schema.any_of.not_nil!.empty?)
+              union_name = "#{to_pascal_case(node_navigation_name(current_node))}RequestBody"
+              union_class = create_union_class(@models_namespace.not_nil!, body_schema, union_name, "")
+              param = CodeDOM::CodeParameter.new(name: "body")
+              param.kind = CodeDOM::CodeParameterKind::RequestBody
+              param.type = CodeDOM::CodeType.new(name: union_name)
+              param.type.as(CodeDOM::CodeType).type_definition = union_class
+              code_method.add_parameter(param)
+            else
+              add_body_parameter(code_method, body_schema)
+            end
             code_method.content_type = content_type
           end
         end

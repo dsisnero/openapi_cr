@@ -34,7 +34,7 @@ module Serde
       def serialize(s : Serde::Serializer) : Nil
         {% verbatim do %}
           {% for ivar in @type.instance_vars %}
-            {% ann = ivar.annotation(Serde::Field) %}
+            {% ann = ivar.annotation(Serde::Field) || ivar.annotation(::JSON::Field) %}
             {% unless ann && ann[:ignore] %}
               {% key = (ann && ann[:key]) ? ann[:key] : ivar.name.stringify %}
               {% ivar_type = ivar.type.resolve %}
@@ -99,7 +99,7 @@ module Serde
       def initialize(__serde_pull : ::JSON::PullParser)
         {% verbatim do %}
           {% for ivar in @type.instance_vars %}
-            {% ann = ivar.annotation(Serde::Field) %}
+            {% ann = ivar.annotation(Serde::Field) || ivar.annotation(::JSON::Field) %}
             {% ivar_type = ivar.type.resolve %}
             {% unless ann && ann[:ignore] %}
               {% if ivar_type.nilable? %}
@@ -129,7 +129,7 @@ module Serde
           {% end %}
           __serde_pull.read_object do |key|
             {% for ivar in @type.instance_vars %}
-              {% ann = ivar.annotation(Serde::Field) %}
+              {% ann = ivar.annotation(Serde::Field) || ivar.annotation(::JSON::Field) %}
               {% unless ann && ann[:ignore] %}
                 {% match_key = (ann && ann[:key]) ? ann[:key] : ivar.name.stringify %}
                 {% ivar_type = ivar.type.resolve %}
@@ -203,7 +203,7 @@ module Serde
       def initialize(__serde_reader : ::XML::Reader)
         {% verbatim do %}
           {% for ivar in @type.instance_vars %}
-            {% ann = ivar.annotation(Serde::Field) %}
+            {% ann = ivar.annotation(Serde::Field) || ivar.annotation(::JSON::Field) %}
             {% ivar_type = ivar.type.resolve %}
             {% unless ann && ann[:ignore] %}
               {% if ivar_type.nilable? %}
@@ -232,8 +232,8 @@ module Serde
             case __serde_reader.node_type
             when ::XML::Reader::Type::ELEMENT
               if __serde_reader.depth == base_depth + 1
-                {% for ivar in @type.instance_vars %}
-                  {% ann = ivar.annotation(Serde::Field) %}
+          {% for ivar in @type.instance_vars %}
+            {% ann = ivar.annotation(Serde::Field) || ivar.annotation(::JSON::Field) %}
                   {% unless ann && ann[:ignore] %}
                     {% match_key = (ann && ann[:key]) ? ann[:key] : ivar.name.stringify %}
                     {% ivar_type = ivar.type.resolve %}
@@ -283,7 +283,7 @@ module Serde
       def initialize(__serde_yaml : ::YAML::PullParser)
         {% verbatim do %}
           {% for ivar in @type.instance_vars %}
-            {% ann = ivar.annotation(Serde::Field) %}
+            {% ann = ivar.annotation(Serde::Field) || ivar.annotation(::JSON::Field) %}
             {% ivar_type = ivar.type.resolve %}
             {% unless ann && ann[:ignore] %}
               {% if ivar_type.nilable? %}
@@ -313,7 +313,7 @@ module Serde
               key = __serde_yaml.read_scalar
               matched = false
               {% for ivar in @type.instance_vars %}
-                {% ann = ivar.annotation(Serde::Field) %}
+                {% ann = ivar.annotation(Serde::Field) || ivar.annotation(::JSON::Field) %}
                 {% unless ann && ann[:ignore] %}
                   {% match_key = (ann && ann[:key]) ? ann[:key] : ivar.name.stringify %}
                   {% ivar_type = ivar.type.resolve %}
@@ -407,7 +407,7 @@ module Serde
         {% verbatim do %}
           obj = from_json("{}")
           {% for ivar in @type.instance_vars %}
-            {% ann = ivar.annotation(Serde::Field) %}
+            {% ann = ivar.annotation(Serde::Field) || ivar.annotation(::JSON::Field) %}
             {% unless ann && ann[:ignore] %}
               {% key = (ann && ann[:key]) ? ann[:key] : ivar.name.stringify %}
               {% ivar_type = ivar.type.resolve %}
@@ -473,7 +473,7 @@ module Serde
         {% verbatim do %}
           json.object do
             {% for ivar in @type.instance_vars %}
-              {% ann = ivar.annotation(Serde::Field) %}
+              {% ann = ivar.annotation(Serde::Field) || ivar.annotation(::JSON::Field) %}
               {% unless ann && ann[:ignore] %}
                 {% key = (ann && ann[:key]) ? ann[:key] : ivar.name.stringify %}
                 json.field({{key}}, @{{ivar.name}})
@@ -488,7 +488,7 @@ module Serde
         {% verbatim do %}
           yaml.mapping do
             {% for ivar in @type.instance_vars %}
-              {% ann = ivar.annotation(Serde::Field) %}
+              {% ann = ivar.annotation(Serde::Field) || ivar.annotation(::JSON::Field) %}
               {% unless ann && ann[:ignore] %}
                 {% key = (ann && ann[:key]) ? ann[:key] : ivar.name.stringify %}
                 {{key}}.to_yaml(yaml)
