@@ -73,7 +73,7 @@ module OpenApiGenerator
         disc = klass.discriminator_property_name
         return if disc.nil? || disc.empty?
 
-        mapping_parts = klass.discriminator_mapping.map { |k, v| "#{k}: #{v}" }
+        mapping_parts = klass.discriminator_mapping.map { |k, v| "\"#{k}\" => #{v}" }
         if mapping_parts.empty?
           writer.line("# discriminator #{disc} (no subtypes registered)")
         else

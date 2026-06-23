@@ -264,11 +264,52 @@ module OpenApiGenerator
         current.classes.each do |klass|
           next unless klass.kind == CodeDOM::CodeClassKind::Model
           if CRYSTAL_STDLIB_NAMES.includes?(klass.name.downcase)
+            old_name = klass.name
             klass.name = "#{klass.name}Object"
+            update_type_references(current.root_namespace, old_name, klass.name)
           end
         end
         current.namespaces.each do |child_ns|
           disambiguate_class_names(child_ns)
+        end
+      end
+
+      private def update_type_references(ns : CodeDOM::CodeNamespace, old_name : String, new_name : String) : Nil
+        ns.classes.each do |klass|
+          update_type_in_properties(klass, old_name, new_name)
+          update_type_in_methods(klass, old_name, new_name)
+          klass.get_child_elements(inner_only: true).each do |el|
+            if el.is_a?(CodeDOM::CodeIndexer)
+              if rt = el.return_type
+                update_type(rt.as?(CodeDOM::CodeType), old_name, new_name)
+              end
+            end
+          end
+        end
+        ns.namespaces.each do |child_ns|
+          update_type_references(child_ns, old_name, new_name)
+        end
+      end
+
+      private def update_type_in_properties(klass : CodeDOM::CodeClass, old_name : String, new_name : String) : Nil
+        klass.properties.each do |prop|
+          update_type(prop.type, old_name, new_name)
+        end
+      end
+
+      private def update_type_in_methods(klass : CodeDOM::CodeClass, old_name : String, new_name : String) : Nil
+        klass.methods.each do |meth|
+          update_type(meth.return_type, old_name, new_name)
+        end
+      end
+
+      private def update_type(type : CodeDOM::CodeType?, old_name : String, new_name : String) : Nil
+        return unless type
+        if type.name == old_name
+          type.name = new_name
+        end
+        type.generic_type_parameter_values.each do |gen_type|
+          update_type(gen_type, old_name, new_name)
         end
       end
 

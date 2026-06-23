@@ -157,7 +157,6 @@ module OpenApiGenerator
       private def write_preamble(writer : LanguageWriter, ns : CodeDOM::CodeNamespace) : Nil
         writer.line("require \"openapi\"")
         writer.line("require \"openapi/request_aliases\"")
-        writer.line("require \"serde\"")
         writer.blank_line
         writer.line("include OpenApi::RequestAliases")
         writer.blank_line

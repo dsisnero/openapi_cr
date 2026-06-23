@@ -60,13 +60,15 @@ module OpenApiGenerator
       if components = doc.components
         if schemas = components.schemas
           schemas.each do |schema_name, schema|
-            class_name = to_pascal_case(schema_name)
+            short_name = schema_name.split('.').last
+            class_name = to_pascal_case(short_name)
             create_model_class(mn, schema, class_name)
           end
         end
       elsif definitions = doc.definitions
         definitions.each do |schema_name, schema|
-          class_name = to_pascal_case(schema_name)
+          short_name = schema_name.split('.').last
+          class_name = to_pascal_case(short_name)
           create_model_class(mn, schema, class_name)
         end
       end
@@ -332,8 +334,8 @@ module OpenApiGenerator
         klass.discriminator_property_name = pn
         if mapping = disc.mapping
           mapping.each do |key, ref|
-            class_ref = ref.split('/').last
-            klass.discriminator_mapping[key] = class_ref
+            class_ref = ref.split('/').last.split('.').last
+            klass.discriminator_mapping[key.gsub("#", "")] = to_pascal_case(class_ref)
           end
         end
       end
@@ -343,8 +345,11 @@ module OpenApiGenerator
                        else
                          Set(String).new
                        end
+
+      has_parent = !klass.parent_class_name.empty?
       if props = schema.properties
         props.each do |prop_name, prop_schema|
+          next if has_parent && prop_name.starts_with?('@')
           sanitized = sanitize_property_name(prop_name)
           create_property_for_schema(klass, sanitized, prop_schema, original_name: prop_name, required: required_names.includes?(prop_name))
         end
@@ -354,8 +359,9 @@ module OpenApiGenerator
         all_of.each do |member|
           if member_props = member.properties
             member_props.each do |prop_name, prop_schema|
-              next if klass.properties.any? { |p| p.name == sanitize_property_name(prop_name) }
+              next if has_parent && prop_name.starts_with?('@')
               sanitized = sanitize_property_name(prop_name)
+              next if klass.properties.any? { |p| p.name == sanitized }
               create_property_for_schema(klass, sanitized, prop_schema, original_name: prop_name, required: required_names.includes?(prop_name))
             end
           end

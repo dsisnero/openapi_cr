@@ -16,6 +16,7 @@ require "./openapi/http/auth_provider"
 require "./openapi/http/oauth2_provider"
 require "./openapi/http/caching_access_token_provider"
 require "./openapi/http/stdlib_adapter"
+require "./serde"
 
 module OpenApi
   VERSION = "0.1.0"

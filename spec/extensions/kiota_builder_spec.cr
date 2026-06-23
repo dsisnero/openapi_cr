@@ -392,4 +392,68 @@ describe "Path filtering" do
       p.has_key?("/gists").should be_false
     end
   end
+
+  describe "inheritance" do
+    it "skips @-prefixed properties for child classes (inherited discriminator)" do
+      json = %({
+        "openapi": "3.0.1",
+        "info": {"title": "Test", "version": "1.0.0"},
+        "paths": {},
+        "components": {
+          "schemas": {
+            "Entity": {
+              "type": "object",
+              "discriminator": {"propertyName": "@odata.type"},
+              "required": ["@odata.type"],
+              "properties": {
+                "@odata.type": {"type": "string"},
+                "id": {"type": "string"}
+              }
+            },
+            "AccessPackage": {
+              "allOf": [
+                {"$ref": "#/components/schemas/Entity"},
+                {
+                  "type": "object",
+                  "properties": {
+                    "@odata.type": {"type": "string"},
+                    "displayName": {"type": "string"}
+                  }
+                }
+              ]
+            }
+          }
+        }
+      })
+      doc = OpenAPI::OpenApiDocument.from_json(json)
+      builder = KiotaBuilder.new("Client", "Models")
+      tree = builder.create_uri_space(doc)
+      builder.create_source_model(tree)
+
+      mn = builder.models_namespace
+      mn.should_not be_nil
+
+      if models = mn
+        entity = models.find_child_by_name("Entity", find_in_child_elements: false)
+        entity.should_not be_nil
+        if e = entity
+          e_klass = e.as(CodeDOM::CodeClass)
+          e_klass.parent_class_name.should eq("")
+          e_props = e_klass.properties.map(&.name)
+          e_props.should contain("odata_type")
+          e_props.should contain("id")
+        end
+
+        access = models.find_child_by_name("AccessPackage", find_in_child_elements: false)
+        access.should_not be_nil
+        if a = access
+          a_klass = a.as(CodeDOM::CodeClass)
+          a_klass.parent_class_name.should eq("Entity")
+          a_props = a_klass.properties.map(&.name)
+          a_props.should contain("displayName")
+          a_props.should_not contain("odata_type")
+        end
+      end
+    end
+  end
 end
