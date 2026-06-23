@@ -370,6 +370,11 @@ module Serde
                           @{{ivar.name}} = __serde_yaml.read_scalar == "true"
                           matched = true
                         end
+                      {% elsif non_nil <= Serde::Serialize %}
+                        if __serde_yaml.kind.mapping_start?
+                          @{{ivar.name}} = {{non_nil}}.new(__serde_yaml)
+                          matched = true
+                        end
                       {% end %}
                     {% elsif ivar_type <= Serde::Serialize %}
                       if __serde_yaml.kind.mapping_start?
