@@ -441,13 +441,19 @@ module Serde
                   obj.{{ivar.name}} = d.has_field({{key}}) ? d.read_field({{key}}).read_bool : nil
                 {% elsif non_nil == Array(String) %}
                   obj.{{ivar.name}} = d.has_field({{key}}) ? d.read_field({{key}}).read_string_array : nil
+                {% elsif non_nil == Array(JSON::Any) || non_nil == JSON::Any || non_nil == Bytes || non_nil <= Serde::Serialize %}
+                  # skip: unsupported in deserialize path
                 {% else %}
                   obj.{{ivar.name}} = d.has_field({{key}}) ? {{non_nil}}.parse(d.read_field({{key}}).read_string) : nil
                 {% end %}
               {% else %}
-                if d.has_field({{key}})
-                  obj.{{ivar.name}} = {{ivar_type}}.parse(d.read_field({{key}}).read_string)
-                end
+                {% if ivar_type == Array(JSON::Any) || ivar_type == JSON::Any || ivar_type == Bytes || ivar_type <= Serde::Serialize %}
+                  # skip: unsupported in deserialize path
+                {% else %}
+                  if d.has_field({{key}})
+                    obj.{{ivar.name}} = {{ivar_type}}.parse(d.read_field({{key}}).read_string)
+                  end
+                {% end %}
               {% end %}
             {% end %}
           {% end %}

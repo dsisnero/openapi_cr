@@ -418,9 +418,19 @@ module OpenApiGenerator
       required : Bool = false,
       original_name : String? = nil,
     )
+      # Handle oneOf/anyOf by creating a union wrapper class
+      if (schema.one_of && !schema.one_of.not_nil!.empty?) || (schema.any_of && !schema.any_of.not_nil!.empty?)
+        union_class_name = "#{parent_class.name}_#{property_name}"
+        union_class = create_union_class(@models_namespace.not_nil!, schema, union_class_name, parent_class.name)
+        prop_type = CodeDOM::CodeType.new(name: union_class_name)
+        prop_type.type_definition = union_class
+      else
+        prop_type = resolve_type_for_schema(schema)
+      end
+
       prop = CodeDOM::CodeProperty.new(name: property_name)
       prop.kind = CodeDOM::CodePropertyKind::Custom
-      prop.type = resolve_type_for_schema(schema)
+      prop.type = prop_type
       prop.required = required
       if original_name && original_name != property_name
         prop.serialization_name = original_name
@@ -430,6 +440,50 @@ module OpenApiGenerator
       end
       parent_class.add_property(prop)
       prop
+    end
+
+    private def create_union_class(
+      ns : CodeDOM::CodeNamespace,
+      schema : OpenAPI::OpenApiSchema,
+      class_name : String,
+      parent_class_name : String,
+    ) : CodeDOM::CodeClass
+      union_members = (schema.one_of || schema.any_of).not_nil!
+      klass = CodeDOM::CodeClass.new(name: class_name)
+      klass.kind = CodeDOM::CodeClassKind::Model
+
+      # Add discriminator field
+      disc_prop = CodeDOM::CodeProperty.new(name: "__type")
+      disc_prop.kind = CodeDOM::CodePropertyKind::Custom
+      disc_prop.type = CodeDOM::CodeType.new(name: "string")
+      klass.add_property(disc_prop)
+
+      # Add each union variant as a nullable property
+      union_members.each_with_index do |member, idx|
+        variant_name = member_type_name(member, idx)
+        variant_prop = CodeDOM::CodeProperty.new(name: variant_name)
+        variant_prop.kind = CodeDOM::CodePropertyKind::Custom
+        if member.ref
+          variant_prop.type = CodeDOM::CodeType.new(name: to_pascal_case(member.ref.not_nil!.split('/').last.split('.').last))
+          variant_prop.type.as(CodeDOM::CodeType).type_definition = ns.find_child_by_name(variant_prop.type.not_nil!.name, find_in_child_elements: false)
+        elsif member.type
+          variant_prop.type = resolve_type_for_schema(member)
+        end
+        klass.add_property(variant_prop)
+      end
+
+      ns.add_class(klass)
+      klass
+    end
+
+    private def member_type_name(member : OpenAPI::OpenApiSchema, idx : Int32) : String
+      if ref = member.ref
+        ref.split('/').last.split('.').last
+      elsif t = member.type
+        "#{t}#{idx}"
+      else
+        "variant#{idx}"
+      end
     end
 
     private def sanitize_property_name(name : String) : String
