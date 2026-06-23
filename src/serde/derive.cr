@@ -9,6 +9,18 @@ module Serde
     macro included
       include Serde::Serialize
 
+      private def __serde_from_json_string_array(pull : ::JSON::PullParser, & : Array(String) ->)
+        arr = [] of String
+        pull.read_array { arr << pull.read_string }
+        yield arr
+      end
+
+      private def __serde_from_json_any_array(pull : ::JSON::PullParser, & : Array(JSON::Any) ->)
+        arr = [] of ::JSON::Any
+        pull.read_array { arr << ::JSON.parse(pull.read_raw) }
+        yield arr
+      end
+
       protected def after_initialize
       end
 
@@ -114,9 +126,38 @@ module Serde
                   {% elsif ivar_type == Bool %}
                     @{{ivar.name}} = __serde_pull.read_bool
                   {% elsif ivar_type == Array(String) %}
-                    @{{ivar.name}} = __serde_pull.read_array { __serde_pull.read_string }
-                  {% elsif ivar_type.nilable? && ivar_type.union_types.includes?(String) %}
-                    @{{ivar.name}} = __serde_pull.kind.null? ? (__serde_pull.read_next; nil) : __serde_pull.read_string
+                    __serde_from_json_string_array(__serde_pull) { |v| @{{ivar.name}} = v }
+                  {% elsif ivar_type == Array(JSON::Any) %}
+                    __serde_from_json_any_array(__serde_pull) { |v| @{{ivar.name}} = v }
+                  {% elsif ivar_type == Bytes %}
+                    @{{ivar.name}} = __serde_pull.read_string.to_slice
+                  {% elsif ivar_type.nilable? %}
+                    if __serde_pull.read_null?
+                      @{{ivar.name}} = nil
+                    else
+                      {% non_nil = ivar_type.union_types.reject { |t| t == Nil }.first %}
+                      {% if non_nil == String %}
+                        @{{ivar.name}} = __serde_pull.read_string
+                      {% elsif non_nil == Int32 %}
+                        @{{ivar.name}} = __serde_pull.read_int.to_i32
+                      {% elsif non_nil == Int64 %}
+                        @{{ivar.name}} = __serde_pull.read_int
+                      {% elsif non_nil == Float64 %}
+                        @{{ivar.name}} = __serde_pull.read_float
+                      {% elsif non_nil == Bool %}
+                        @{{ivar.name}} = __serde_pull.read_bool
+                      {% elsif non_nil == Array(String) %}
+                        __serde_from_json_string_array(__serde_pull) { |v| @{{ivar.name}} = v }
+                      {% elsif non_nil == Array(JSON::Any) %}
+                        __serde_from_json_any_array(__serde_pull) { |v| @{{ivar.name}} = v }
+                      {% elsif non_nil == Bytes %}
+                        @{{ivar.name}} = __serde_pull.read_string.to_slice
+                      {% elsif non_nil <= Serde::Serialize %}
+                        @{{ivar.name}} = {{non_nil}}.new(__serde_pull)
+                      {% else %}
+                        {% raise "unsupported nilable type in from_json: #{ivar_type}" %}
+                      {% end %}
+                    end
                   {% else %}
                     {% raise "unsupported type in from_json: #{ivar_type}" %}
                   {% end %}
@@ -310,8 +351,29 @@ module Serde
                 \{% args << "d.read_field(\"#{key.id}\").read_bool" %}
               \{% elsif ivar_type == Array(String) %}
                 \{% args << "d.read_field(\"#{key.id}\").read_string_array" %}
-              \{% elsif ivar_type.nilable? && ivar_type.union_types.includes?(String) %}
-                \{% args << "(d.has_field(\"#{key.id}\") ? d.read_field(\"#{key.id}\").read_string : nil)" %}
+              \{% elsif ivar_type <= Serde::Serialize || ivar_type == Array(JSON::Any) || ivar_type == JSON::Any || ivar_type == Bytes %}
+                \{% args << "nil" %}
+              \{% elsif ivar_type.nilable? %}
+                \{% non_nil = ivar_type.union_types.reject { |t| t == Nil }.first %}
+                \{% if non_nil == String %}
+                  \{% args << "(d.has_field(\"#{key.id}\") ? d.read_field(\"#{key.id}\").read_string : nil)" %}
+                \{% elsif non_nil == Int32 %}
+                  \{% args << "(d.has_field(\"#{key.id}\") ? d.read_field(\"#{key.id}\").read_i32 : nil)" %}
+                \{% elsif non_nil == Int64 %}
+                  \{% args << "(d.has_field(\"#{key.id}\") ? d.read_field(\"#{key.id}\").read_i64 : nil)" %}
+                \{% elsif non_nil == Float64 %}
+                  \{% args << "(d.has_field(\"#{key.id}\") ? d.read_field(\"#{key.id}\").read_f64 : nil)" %}
+                \{% elsif non_nil == Bool %}
+                  \{% args << "(d.has_field(\"#{key.id}\") ? d.read_field(\"#{key.id}\").read_bool : nil)" %}
+                \{% elsif non_nil == Array(String) %}
+                  \{% args << "(d.has_field(\"#{key.id}\") ? d.read_field(\"#{key.id}\").read_string_array : nil)" %}
+                \{% elsif non_nil == Array(JSON::Any) || non_nil == JSON::Any || non_nil == Bytes %}
+                  \{% args << "nil" %}
+                \{% elsif non_nil <= Serde::Serialize %}
+                  \{% args << "nil" %}
+                \{% else %}
+                  \{% raise "unsupported deserialize nilable type: #{ivar_type}" %}
+                \{% end %}
               \{% else %}
                 \{% raise "unsupported deserialize type: #{ivar_type}" %}
               \{% end %}

@@ -512,3 +512,39 @@ describe "Serde::Unmapped" do
     j.should contain(%("extra":99))
   end
 end
+
+struct NilableTypes
+  include Serde::Auto
+
+  property name : String
+  property age : Int32?
+  property active : Bool?
+  property score : Float64?
+end
+
+describe "Serde::Auto with nilable types" do
+  it "deserializes nilable Int32 (null)" do
+    obj = NilableTypes.from_json(%({"name":"test","age":null,"active":null,"score":null}))
+    obj.name.should eq("test")
+    obj.age.should be_nil
+    obj.active.should be_nil
+    obj.score.should be_nil
+  end
+
+  it "deserializes nilable Bool (true)" do
+    obj = NilableTypes.from_json(%({"name":"test","age":25,"active":true,"score":3.14}))
+    obj.name.should eq("test")
+    obj.age.should eq(25)
+    obj.active.should eq(true)
+    obj.score.should eq(3.14)
+  end
+
+  it "serializes nilable types to JSON" do
+    obj = NilableTypes.from_json(%({"name":"test","age":30,"active":false,"score":2.5}))
+    json = obj.to_json
+    json.should contain(%("name":"test"))
+    json.should contain(%("age":30))
+    json.should contain(%("active":false))
+    json.should contain(%("score":2.5))
+  end
+end
