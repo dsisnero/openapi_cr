@@ -1,0 +1,52 @@
+module OpenApiGenerator
+  module CodeDOM
+    class CodeType < CodeTypeBase
+      property type_definition : CodeElement?
+      @external : Bool = false
+      @generic_type_parameter_values : Array(CodeType)
+
+      def initialize(name : String = "")
+        super(name)
+        @generic_type_parameter_values = [] of CodeType
+      end
+
+      def external? : Bool
+        @external
+      end
+
+      def external=(value : Bool)
+        @external = value
+      end
+
+      def name : String
+        if external?
+          super
+        elsif td = type_definition
+          td.name
+        else
+          super
+        end
+      end
+
+      def name=(value : String)
+        if !external? && (td = type_definition)
+          td.name = value
+        else
+          super(value)
+        end
+      end
+
+      def generic_type_parameter_values : Array(CodeType)
+        @generic_type_parameter_values
+      end
+
+      def add_generic_type_parameter_value(*types : CodeType)
+        return if types.empty?
+        types.each do |type|
+          ensure_elements_are_children(type)
+          @generic_type_parameter_values << type
+        end
+      end
+    end
+  end
+end

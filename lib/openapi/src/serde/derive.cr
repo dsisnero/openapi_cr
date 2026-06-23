@@ -1,0 +1,385 @@
+require "./serialize"
+require "./deserialize"
+require "json"
+require "xml"
+require "yaml"
+
+module Serde
+  module Auto
+    macro included
+      include Serde::Serialize
+
+      protected def after_initialize
+      end
+
+      def on_unknown_json_attribute(key : String, pull : ::JSON::PullParser)
+        pull.skip
+      end
+
+      protected def on_to_json(json : ::JSON::Builder) : Nil
+      end
+
+      def serialize(s : Serde::Serializer) : Nil
+        {% verbatim do %}
+          {% for ivar in @type.instance_vars %}
+            {% ann = ivar.annotation(Serde::Field) %}
+            {% unless ann && ann[:ignore] %}
+              {% key = (ann && ann[:key]) ? ann[:key] : ivar.name.stringify %}
+              {% ivar_type = ivar.type.resolve %}
+              {% if ivar_type == String %}
+                s.write_string({{key}}, @{{ivar.name}})
+              {% elsif ivar_type.nilable? && ivar_type.union_types.includes?(String) %}
+                if v = @{{ivar.name}}
+                  s.write_string({{key}}, v)
+                else
+                  s.write_null({{key}})
+                end
+              {% elsif ivar_type == Int32 %}
+                s.write_i32({{key}}, @{{ivar.name}})
+              {% elsif ivar_type == Int64 %}
+                s.write_i64({{key}}, @{{ivar.name}})
+              {% elsif ivar_type == Float64 %}
+                s.write_f64({{key}}, @{{ivar.name}})
+              {% elsif ivar_type == Bool %}
+                s.write_bool({{key}}, @{{ivar.name}})
+              {% elsif ivar_type == Array(String) %}
+                s.write_string_array({{key}}, @{{ivar.name}})
+              {% elsif ivar_type <= Serde::Serialize %}
+                s.write_object({{key}}, @{{ivar.name}})
+              {% else %}
+                {% raise "unsupported type in serialize: #{ivar_type}" %}
+              {% end %}
+            {% end %}
+          {% end %}
+        {% end %}
+      end
+
+      def self.from_json(string_or_io) : self
+        new(::JSON::PullParser.new(string_or_io))
+      end
+
+      def self.from_xml(string_or_io) : self
+        new(::XML::Reader.new(string_or_io))
+      end
+
+      def self.from_yaml(string_or_io) : self
+        pull = ::YAML::PullParser.new(string_or_io)
+        pull.read_stream do
+          pull.read_document do
+            new(pull)
+          end
+        end
+      end
+
+      def initialize(__serde_pull : ::JSON::PullParser)
+        {% verbatim do %}
+          {% for ivar in @type.instance_vars %}
+            {% ann = ivar.annotation(Serde::Field) %}
+            {% ivar_type = ivar.type.resolve %}
+            {% unless ann && ann[:ignore] %}
+              {% if ivar_type.nilable? %}
+                @{{ivar.name}} = nil
+              {% elsif ivar_type == String %}
+                @{{ivar.name}} = ""
+              {% elsif ivar_type == Int32 %}
+                @{{ivar.name}} = 0
+              {% elsif ivar_type == Int64 %}
+                @{{ivar.name}} = 0_i64
+              {% elsif ivar_type == Float64 %}
+                @{{ivar.name}} = 0.0
+              {% elsif ivar_type == Bool %}
+                @{{ivar.name}} = false
+              {% elsif ivar_type == Array(String) %}
+                @{{ivar.name}} = [] of String
+              {% else %}
+                {% raise "unsupported type in from_json default: #{ivar_type}" %}
+              {% end %}
+            {% end %}
+          {% end %}
+          __serde_pull.read_object do |key|
+            {% for ivar in @type.instance_vars %}
+              {% ann = ivar.annotation(Serde::Field) %}
+              {% unless ann && ann[:ignore] %}
+                {% match_key = (ann && ann[:key]) ? ann[:key] : ivar.name.stringify %}
+                {% ivar_type = ivar.type.resolve %}
+                if key == {{match_key}}
+                  {% if ivar_type == String %}
+                    @{{ivar.name}} = __serde_pull.read_string
+                  {% elsif ivar_type == Int32 %}
+                    @{{ivar.name}} = __serde_pull.read_int.to_i32
+                  {% elsif ivar_type == Int64 %}
+                    @{{ivar.name}} = __serde_pull.read_int
+                  {% elsif ivar_type == Float64 %}
+                    @{{ivar.name}} = __serde_pull.read_float
+                  {% elsif ivar_type == Bool %}
+                    @{{ivar.name}} = __serde_pull.read_bool
+                  {% elsif ivar_type == Array(String) %}
+                    @{{ivar.name}} = __serde_pull.read_array { __serde_pull.read_string }
+                  {% elsif ivar_type.nilable? && ivar_type.union_types.includes?(String) %}
+                    @{{ivar.name}} = __serde_pull.kind.null? ? (__serde_pull.read_next; nil) : __serde_pull.read_string
+                  {% else %}
+                    {% raise "unsupported type in from_json: #{ivar_type}" %}
+                  {% end %}
+                  next
+                end
+              {% end %}
+            {% end %}
+            on_unknown_json_attribute(key, __serde_pull)
+          end
+          after_initialize
+        {% end %}
+      end
+
+      def initialize(__serde_reader : ::XML::Reader)
+        {% verbatim do %}
+          {% for ivar in @type.instance_vars %}
+            {% ann = ivar.annotation(Serde::Field) %}
+            {% ivar_type = ivar.type.resolve %}
+            {% unless ann && ann[:ignore] %}
+              {% if ivar_type.nilable? %}
+                @{{ivar.name}} = nil
+              {% elsif ivar_type == String %}
+                @{{ivar.name}} = ""
+              {% elsif ivar_type == Int32 %}
+                @{{ivar.name}} = 0
+              {% elsif ivar_type == Int64 %}
+                @{{ivar.name}} = 0_i64
+              {% elsif ivar_type == Float64 %}
+                @{{ivar.name}} = 0.0
+              {% elsif ivar_type == Bool %}
+                @{{ivar.name}} = false
+              {% elsif ivar_type == Array(String) %}
+                @{{ivar.name}} = [] of String
+              {% else %}
+                {% raise "unsupported type in from_xml default: #{ivar_type}" %}
+              {% end %}
+            {% end %}
+          {% end %}
+          base_depth = __serde_reader.depth
+          while __serde_reader.read
+            case __serde_reader.node_type
+            when ::XML::Reader::Type::ELEMENT
+              if __serde_reader.depth == base_depth + 1
+                {% for ivar in @type.instance_vars %}
+                  {% ann = ivar.annotation(Serde::Field) %}
+                  {% unless ann && ann[:ignore] %}
+                    {% match_key = (ann && ann[:key]) ? ann[:key] : ivar.name.stringify %}
+                    {% ivar_type = ivar.type.resolve %}
+                    if __serde_reader.name == {{match_key}}
+                      {% if ivar_type == String %}
+                        @{{ivar.name}} = Serde.read_xml_text(__serde_reader)
+                      {% elsif ivar_type == Int32 %}
+                        @{{ivar.name}} = Serde.read_xml_text(__serde_reader).to_i32
+                      {% elsif ivar_type == Int64 %}
+                        @{{ivar.name}} = Serde.read_xml_text(__serde_reader).to_i64
+                      {% elsif ivar_type == Float64 %}
+                        @{{ivar.name}} = Serde.read_xml_text(__serde_reader).to_f64
+                      {% elsif ivar_type == Bool %}
+                        @{{ivar.name}} = Serde.read_xml_text(__serde_reader) == "true"
+                      {% elsif ivar_type.nilable? && ivar_type.union_types.includes?(String) %}
+                        @{{ivar.name}} = Serde.read_xml_text(__serde_reader)
+                      {% elsif ivar_type <= Serde::Serialize %}
+                        @{{ivar.name}} = {{ivar_type}}.new(__serde_reader)
+                      {% else %}
+                        {% raise "unsupported type in from_xml: #{ivar_type}" %}
+                      {% end %}
+                    end
+                  {% end %}
+                {% end %}
+              end
+            when ::XML::Reader::Type::END_ELEMENT
+              break if __serde_reader.depth <= base_depth
+            end
+          end
+          after_initialize
+        {% end %}
+      end
+
+      def initialize(__serde_yaml : ::YAML::PullParser)
+        {% verbatim do %}
+          {% for ivar in @type.instance_vars %}
+            {% ann = ivar.annotation(Serde::Field) %}
+            {% ivar_type = ivar.type.resolve %}
+            {% unless ann && ann[:ignore] %}
+              {% if ivar_type.nilable? %}
+                @{{ivar.name}} = nil
+              {% elsif ivar_type == String %}
+                @{{ivar.name}} = ""
+              {% elsif ivar_type == Int32 %}
+                @{{ivar.name}} = 0
+              {% elsif ivar_type == Int64 %}
+                @{{ivar.name}} = 0_i64
+              {% elsif ivar_type == Float64 %}
+                @{{ivar.name}} = 0.0
+              {% elsif ivar_type == Bool %}
+                @{{ivar.name}} = false
+              {% elsif ivar_type == Array(String) %}
+                @{{ivar.name}} = [] of String
+              {% else %}
+                {% raise "unsupported type in from_yaml default: #{ivar_type}" %}
+              {% end %}
+            {% end %}
+          {% end %}
+          __serde_yaml.read_mapping do
+            loop do
+              break if __serde_yaml.kind.mapping_end?
+              key = __serde_yaml.read_scalar
+              matched = false
+              {% for ivar in @type.instance_vars %}
+                {% ann = ivar.annotation(Serde::Field) %}
+                {% unless ann && ann[:ignore] %}
+                  {% match_key = (ann && ann[:key]) ? ann[:key] : ivar.name.stringify %}
+                  {% ivar_type = ivar.type.resolve %}
+                  if key == {{match_key}}
+                    {% if ivar_type == String %}
+                      if __serde_yaml.kind.scalar?
+                        @{{ivar.name}} = __serde_yaml.read_scalar
+                        matched = true
+                      end
+                    {% elsif ivar_type == Int32 %}
+                      if __serde_yaml.kind.scalar?
+                        @{{ivar.name}} = __serde_yaml.read_scalar.to_i32
+                        matched = true
+                      end
+                    {% elsif ivar_type == Int64 %}
+                      if __serde_yaml.kind.scalar?
+                        @{{ivar.name}} = __serde_yaml.read_scalar.to_i64
+                        matched = true
+                      end
+                    {% elsif ivar_type == Float64 %}
+                      if __serde_yaml.kind.scalar?
+                        @{{ivar.name}} = __serde_yaml.read_scalar.to_f64
+                        matched = true
+                      end
+                    {% elsif ivar_type == Bool %}
+                      if __serde_yaml.kind.scalar?
+                        @{{ivar.name}} = __serde_yaml.read_scalar == "true"
+                        matched = true
+                      end
+                    {% elsif ivar_type.nilable? && ivar_type.union_types.includes?(String) %}
+                      if __serde_yaml.kind.scalar?
+                        @{{ivar.name}} = __serde_yaml.read_scalar
+                        matched = true
+                      end
+                    {% elsif ivar_type <= Serde::Serialize %}
+                      if __serde_yaml.kind.mapping_start?
+                        @{{ivar.name}} = {{ivar_type}}.new(__serde_yaml)
+                        matched = true
+                      end
+                    {% elsif ivar_type == Array(String) %}
+                      if __serde_yaml.kind.sequence_start?
+                        @{{ivar.name}} = [] of String
+                        __serde_yaml.read_sequence do
+                          loop do
+                            break unless __serde_yaml.kind.scalar?
+                            @{{ivar.name}} << __serde_yaml.read_scalar
+                          end
+                        end
+                        matched = true
+                      end
+                    {% else %}
+                      {% raise "unsupported type in from_yaml: #{ivar_type}" %}
+                    {% end %}
+                  end
+                {% end %}
+              {% end %}
+              __serde_yaml.skip unless matched
+          after_initialize
+            end
+          end
+        {% end %}
+      end
+
+      def self.deserialize(d : Serde::Deserializer) : self
+        \{% begin %}
+          \{% args = [] of String %}
+          \{% for ivar in @type.instance_vars %}
+            \{% ann = ivar.annotation(Serde::Field) %}
+            \{% unless ann && ann[:ignore] %}
+              \{% key = (ann && ann[:key]) ? ann[:key] : ivar.name.stringify %}
+              \{% ivar_type = ivar.type.resolve %}
+              \{% if ivar_type == String %}
+                \{% args << "d.read_field(\"#{key.id}\").read_string" %}
+              \{% elsif ivar_type == Int32 %}
+                \{% args << "d.read_field(\"#{key.id}\").read_i32" %}
+              \{% elsif ivar_type == Int64 %}
+                \{% args << "d.read_field(\"#{key.id}\").read_i64" %}
+              \{% elsif ivar_type == Float64 %}
+                \{% args << "d.read_field(\"#{key.id}\").read_f64" %}
+              \{% elsif ivar_type == Bool %}
+                \{% args << "d.read_field(\"#{key.id}\").read_bool" %}
+              \{% elsif ivar_type == Array(String) %}
+                \{% args << "d.read_field(\"#{key.id}\").read_string_array" %}
+              \{% elsif ivar_type.nilable? && ivar_type.union_types.includes?(String) %}
+                \{% args << "(d.has_field(\"#{key.id}\") ? d.read_field(\"#{key.id}\").read_string : nil)" %}
+              \{% else %}
+                \{% raise "unsupported deserialize type: #{ivar_type}" %}
+              \{% end %}
+            \{% end %}
+          \{% end %}
+          new(\{{ args.join(", ").id }})
+        \{% end %}
+      end
+
+      def to_json(json : ::JSON::Builder) : Nil
+        {% verbatim do %}
+          json.object do
+            {% for ivar in @type.instance_vars %}
+              {% ann = ivar.annotation(Serde::Field) %}
+              {% unless ann && ann[:ignore] %}
+                {% key = (ann && ann[:key]) ? ann[:key] : ivar.name.stringify %}
+                json.field({{key}}, @{{ivar.name}})
+              {% end %}
+            {% end %}
+            on_to_json(json)
+          end
+        {% end %}
+      end
+
+      def to_yaml(yaml : ::YAML::Nodes::Builder) : Nil
+        {% verbatim do %}
+          yaml.mapping do
+            {% for ivar in @type.instance_vars %}
+              {% ann = ivar.annotation(Serde::Field) %}
+              {% unless ann && ann[:ignore] %}
+                {% key = (ann && ann[:key]) ? ann[:key] : ivar.name.stringify %}
+                {{key}}.to_yaml(yaml)
+                @{{ivar.name}}.to_yaml(yaml)
+              {% end %}
+            {% end %}
+          end
+        {% end %}
+      end
+    end
+  end
+
+  def self.read_xml_text(reader : ::XML::Reader) : String
+    while reader.read
+      return reader.value if reader.node_type == ::XML::Reader::Type::TEXT
+    end
+    ""
+  end
+end
+
+  macro use_discriminator(field, mapping)
+    def self.from_json(string_or_io) : self
+      pull = ::JSON::PullParser.new(string_or_io)
+      disc = nil
+      pull.read_object do |key|
+        if key == {{field}}
+          disc = pull.read_string
+        else
+          pull.skip
+        end
+      end
+      raise "Missing discriminator: {{field.id}}" unless disc
+      case disc
+      {% for key, value in mapping %}
+      when {{key.stringify}}
+        {{value}}.from_json(string_or_io).as(self)
+      {% end %}
+      else
+        raise "Unknown discriminator: #{disc}"
+      end
+    end
+  end

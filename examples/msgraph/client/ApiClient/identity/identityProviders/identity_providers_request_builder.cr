@@ -1,0 +1,65 @@
+require "openapi"
+require "openapi/request_aliases"
+require "serde"
+
+include OpenApi::RequestAliases
+require "./../../../base_request_builder"
+require "./../../users/item/transitiveMemberOf/microsoftGraphUser/Count/count_request_builder"
+require "./../../identityProviders/item/identity_provider_id_item_request_builder"
+
+
+class IdentityProvidersRequestBuilder < BaseRequestBuilder
+  def count
+    CountRequestBuilder.new(@path_parameters, @request_adapter)
+  end
+  def microsoft_graph_available_provider_types
+    MicrosoftGraphAvailableProviderTypesRequestBuilder.new(@path_parameters, @request_adapter)
+  end
+  getter url_template : String = "{+baseurl}/identity/identityProviders{?%24expand,%24orderby,%24select}"
+  def [](identityProviderBase_id : String) : IdentityProviderBaseIdItemRequestBuilder
+    IdentityProviderBaseIdItemRequestBuilder.new(
+      @path_parameters.merge({"identityProviderBase_id" => identityProviderBase_id}),
+      @request_adapter
+    )
+  end
+  def initialize(path_parameters : Hash(String, String), request_adapter : RequestAdapter)
+    super(path_parameters, request_adapter)
+  end
+  def get(request_configuration : RequestConfiguration? = nil) : Channel(IdentityProviderBaseCollectionResponse)
+    request_info = to_get_request_information(request_configuration)
+    @request_adapter.send(request_info, IdentityProviderBaseCollectionResponse)
+  end
+
+  private def to_get_request_information(request_configuration : RequestConfiguration?) : RequestInfo
+    request_info = RequestInfo.new(
+      http_method: "GET",
+      url_template: @url_template,
+      path_parameters: @path_parameters
+    )
+    request_info.add_header("Accept", "application/json")
+    request_info.query_parameters = request_configuration.try(&.query_parameters)
+    request_info
+  end
+  def post(body : IdentityProviderBase, request_configuration : RequestConfiguration? = nil) : Channel(IdentityProviderBase)
+    raise ArgumentError.new("body cannot be nil") if body.nil?
+    request_info = to_post_request_information(body, request_configuration)
+    @request_adapter.send(request_info, IdentityProviderBase)
+  end
+
+  private def to_post_request_information(body : IdentityProviderBase, request_configuration : RequestConfiguration?) : RequestInfo
+    request_info = RequestInfo.new(
+      http_method: "POST",
+      url_template: @url_template,
+      path_parameters: @path_parameters
+    )
+    request_info.add_header("Content-Type", "application/json")
+    request_info.body = body.to_json.to_slice
+    request_info.add_header("Accept", "application/json")
+    request_info.query_parameters = request_configuration.try(&.query_parameters)
+    request_info
+  end
+  def with_url(raw_url : String)
+    raise ArgumentError.new("raw_url cannot be nil") if raw_url.nil?
+    IdentityProvidersRequestBuilder.new(raw_url, @request_adapter)
+  end
+end

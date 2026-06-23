@@ -1,0 +1,42 @@
+require "openapi"
+require "openapi/request_aliases"
+require "serde"
+
+include OpenApi::RequestAliases
+require "./../../../../../base_request_builder"
+require "./../../../../drives/item/bundles/bundles_request_builder"
+require "./../../../../drives/item/following/following_request_builder"
+require "./../../../../sites/item/lists/item/items/items_request_builder"
+require "./../../../../shares/item/list/list_request_builder"
+require "./../../../../users/item/activities/microsoftGraphRecent/microsoft_graph_recent_request_builder"
+require "./../../../../drives/item/microsoftGraphSharedwithme/microsoft_graph_shared_with_me_request_builder"
+require "./../../../../drives/item/microsoftGraphWithq/microsoft_graph_with_q_request_builder"
+require "./../../../../shares/item/root/root_request_builder"
+require "./../../../../drives/item/special/special_request_builder"
+
+
+class DriveIdItemRequestBuilder < BaseRequestBuilder
+  getter url_template : String = "{+baseurl}/groups/{group%2Did}/drives/{drive%2Did}{?%24expand,%24select}"
+  def initialize(path_parameters : Hash(String, String), request_adapter : RequestAdapter)
+    super(path_parameters, request_adapter)
+  end
+  def get(request_configuration : RequestConfiguration? = nil) : Channel(Drive)
+    request_info = to_get_request_information(request_configuration)
+    @request_adapter.send(request_info, Drive)
+  end
+
+  private def to_get_request_information(request_configuration : RequestConfiguration?) : RequestInfo
+    request_info = RequestInfo.new(
+      http_method: "GET",
+      url_template: @url_template,
+      path_parameters: @path_parameters
+    )
+    request_info.add_header("Accept", "application/json")
+    request_info.query_parameters = request_configuration.try(&.query_parameters)
+    request_info
+  end
+  def with_url(raw_url : String)
+    raise ArgumentError.new("raw_url cannot be nil") if raw_url.nil?
+    DriveIdItemRequestBuilder.new(raw_url, @request_adapter)
+  end
+end

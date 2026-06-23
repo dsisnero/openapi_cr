@@ -4,17 +4,16 @@ module OpenApiGenerator
       def write(writer : LanguageWriter, prop : CodeDOM::CodeProperty, for_model : Bool = false, is_root : Bool = false) : Nil
         prop_name = crystal_property_name(prop.name)
 
-        if for_model && (sn = prop.serialization_name) && !sn.empty? && sn != prop.name
-          writer.line("@[Serde::Field(key: \"#{sn}\")]")
-        end
-
         if prop.documentation.description_available?
           writer.line("# #{prop.documentation.description_template}")
         end
 
         if prop.kind == CodeDOM::CodePropertyKind::QueryParameter
           api_name = prop.serialization_name.empty? ? prop.name : prop.serialization_name
+          writer.line("@[Serde::Field(key: \"#{api_name}\")]")
           writer.line("# query: #{api_name}")
+        elsif for_model && (sn = prop.serialization_name) && !sn.empty? && sn != prop.name
+          writer.line("@[Serde::Field(key: \"#{sn}\")]")
         end
 
         case prop.kind

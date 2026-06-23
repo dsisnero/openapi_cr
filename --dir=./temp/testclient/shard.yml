@@ -1,0 +1,13 @@
+name: testclient
+version: 0.1.0
+
+authors:
+  - Dominic Sisneros <dsisnero@gmail.com>
+
+targets:
+  testclient:
+    main: src/testclient.cr
+
+crystal: '>= 1.20.2'
+
+license: MIT

@@ -1,0 +1,251 @@
+require "http/client"
+require "xml"
+require "../../serde"
+require "./serde_extensions"
+
+module OpenApi
+  module Http
+    class StdlibRequestAdapter
+      include RequestAdapter
+
+      @client : HTTP::Client?
+      @base_url : String
+      @parse_node_factory : ParseNodeFactory?
+      @serialization_writer_factory : SerializationWriterFactory?
+      @backing_store_factory : BackingStoreFactoryProc?
+      @serde_registry : Serde::Registry?
+      getter backing_store_factory : BackingStoreFactoryProc?
+      getter serde_registry : Serde::Registry?
+
+      def serializer_for(content_type : String) : Serde::Serializer
+        reg = @serde_registry || raise "serde registry not configured"
+        reg.serializer_for(content_type)
+      end
+
+      def deserializer_for(content_type : String, body : Bytes) : Serde::Deserializer
+        reg = @serde_registry || raise "serde registry not configured"
+        reg.deserializer_for(content_type, body)
+      end
+
+      def initialize(base_url : String = "", *, @auth_provider : AuthenticationProvider? = nil,
+                     @parse_node_factory : ParseNodeFactory? = nil,
+                     @serialization_writer_factory : SerializationWriterFactory? = nil,
+                     @serde_registry : Serde::Registry? = nil)
+        @base_url = base_url
+      end
+
+      def send(request_info : RequestInfo, type : T.class, error_mappings : Hash(String, T.class) = {} of String => T.class) : Channel forall T
+        channel = Channel(T).new(1)
+        spawn do
+          begin
+            authenticate(request_info)
+            response = execute(request_info)
+            if response.success?
+              value = parse_response(response, type)
+              channel.send(value)
+            else
+              channel.close
+            end
+          rescue ex : ApiError
+            channel.close
+          rescue ex
+            channel.close
+          end
+        end
+        channel
+      end
+
+      def send_collection(request_info : RequestInfo, type : T.class, error_mappings : Hash(String, T.class) = {} of String => T.class) : Channel forall T
+        channel = Channel(Array(T)).new(1)
+        spawn do
+          begin
+            authenticate(request_info)
+            response = execute(request_info)
+            if response.success?
+              values = parse_collection_response(response, type)
+              channel.send(values)
+            else
+              channel.close
+            end
+          rescue ex
+            channel.close
+          end
+        end
+        channel
+      end
+
+      def send_no_content(request_info : RequestInfo, error_mappings : Hash(String, Object.class) = {} of String => Object.class) : Channel(Nil)
+        channel = Channel(Nil).new(1)
+        spawn do
+          begin
+            authenticate(request_info)
+            response = execute(request_info)
+            if response.success?
+              channel.send(nil)
+            else
+              channel.close
+            end
+          rescue ex
+            channel.close
+          end
+        end
+        channel
+      end
+
+      def send_primitive(request_info : RequestInfo, primitive_type : String, error_mappings : Hash(String, Object.class) = {} of String => Object.class) : Channel(Nil)
+        Channel(Nil).new(1)
+      end
+
+      def send_stream(request_info : RequestInfo, error_mappings : Hash(String, Object.class) = {} of String => Object.class) : Channel(IO)
+        channel = Channel(IO).new(1)
+        spawn do
+          begin
+            authenticate(request_info)
+            response = execute(request_info)
+            if response.success?
+              channel.send(IO::Memory.new(response.body))
+            else
+              channel.close
+            end
+          rescue ex
+            channel.close
+          end
+        end
+        channel
+      end
+
+      def serialization_writer_factory : SerializationWriterFactory
+        @serialization_writer_factory || raise "serialization writer factory not configured"
+      end
+
+      def parse_node_factory : ParseNodeFactory
+        @parse_node_factory || raise "parse node factory not configured"
+      end
+
+      def base_url : String
+        @base_url
+      end
+
+      def base_url=(value : String)
+        @base_url = value
+        @client = nil
+      end
+
+      def enable_backing_store(backing_store_factory : BackingStoreFactoryProc)
+        @backing_store_factory = backing_store_factory
+      end
+
+      private def http_client : HTTP::Client
+        @client ||= begin
+          uri = URI.parse(@base_url)
+          host = uri.host || "localhost"
+          tls = uri.scheme == "https"
+          HTTP::Client.new(host, uri.port || (tls ? 443 : 80), tls: tls)
+        end
+      end
+
+      private def execute(request_info : RequestInfo) : HTTP::Client::Response
+        url = resolve_url(request_info)
+        STDERR.puts "HTTP #{request_info.http_method} #{url}"
+        response = http_client.exec(request_info.http_method, url, headers: request_info.headers || HTTP::Headers.new, body: request_info.body)
+        STDERR.puts "  → #{response.status_code} (#{response.body.size} bytes)"
+        response
+      end
+
+      private def resolve_url(request_info : RequestInfo) : String
+        url = request_info.url_template
+        url = url.gsub(/\{\+(.+?)\}/) { |_match, regex_md| request_info.path_parameters[regex_md[1]]? || _match }
+        url = url.gsub(/\{\?([^}]*)\}/) { |_match, regex_md|
+          params = regex_md[1].split(',')
+          built = params.compact_map { |name|
+            val = request_info.query_parameters.try(&.[name]?)
+            next if val.nil? || val.empty?
+            "#{URI.encode_www_form(name)}=#{URI.encode_www_form(val)}"
+          }
+          built.empty? ? "" : "?#{built.join("&")}"
+        }
+        url = url.gsub(/\{\&[^}]*\}/, "")
+        request_info.path_parameters.each { |k, v| url = url.gsub("{#{k}}", URI.encode_path(v)) }
+        url
+      end
+
+      private def authenticate(request_info : RequestInfo)
+        @auth_provider.try(&.authenticate_request(request_info))
+      end
+
+      private def parse_response(response : HTTP::Client::Response, type : T.class) : T forall T
+        ct = response.content_type
+        if ct && ct.starts_with?("text/plain")
+          parse_text_response(response, type)
+        elsif reg = @serde_registry
+          ct = ct || "application/json"
+          d = reg.deserializer_for(ct, response.body.to_slice)
+          type.deserialize(d)
+        else
+          T.from_json(response.body)
+        end
+      end
+
+      private def parse_text_response(response : HTTP::Client::Response, type : String.class) : String
+        response.body
+      end
+
+      private def parse_text_response(response : HTTP::Client::Response, type : T.class) : T forall T
+        T.from_json(response.body)
+      end
+
+      def parse_form(body : String) : HTTP::Params
+        HTTP::Params.parse(body)
+      end
+
+      def parse_xml(body : String) : XML::Node
+        XML.parse(body)
+      end
+
+      private def parse_collection_response(response : HTTP::Client::Response, type : T.class) : Array(T) forall T
+        if text_plain?(response)
+          parse_text_collection(response, type)
+        else
+          Array(T).from_json(response.body)
+        end
+      end
+
+      private def parse_text_collection(response : HTTP::Client::Response, type : String.class) : Array(String)
+        [response.body]
+      end
+
+      private def parse_text_collection(response : HTTP::Client::Response, type : T.class) : Array(T) forall T
+        Array(T).from_json(response.body)
+      end
+
+      private def text_plain?(response : HTTP::Client::Response) : Bool
+        ct = response.content_type
+        ct.try(&.starts_with?("text/plain")) || false
+      end
+
+      private def resolve_error(status_code : Int32, error_mappings : Hash(String, Object.class))
+        code_str = status_code.to_s
+        error_mappings.each do |pattern, type|
+          return type if pattern == code_str
+          return type if pattern.ends_with?("XX") && code_str[0] == pattern[0]
+        end
+        nil
+      end
+
+      private def raise_error_from_response(response : HTTP::Client::Response, error_mappings : Hash(String, Object.class)) : Nil
+        error_class = resolve_error(response.status_code, error_mappings)
+        if error_class
+          begin
+            error_instance = error_class.from_json(response.body)
+            if error_instance.is_a?(ApiError)
+              error_instance.status_code = response.status_code
+              raise error_instance
+            end
+          rescue
+          end
+        end
+        raise ApiError.new("HTTP #{response.status_code}", status_code: response.status_code)
+      end
+    end
+  end
+end

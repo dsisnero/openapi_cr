@@ -1,0 +1,15 @@
+require "openapi"
+require "openapi/request_aliases"
+require "serde"
+
+include OpenApi::RequestAliases
+
+class MicrosoftGraphCallTranscriptionInfo
+  include Serde::Auto
+
+  @[JSON::Field(key: "lastModifiedDateTime")]
+  property last_modified_date_time : String?
+  @[JSON::Field(key: "@odata.type")]
+  property odata_type : String?
+  property state : CallTranscriptionState?
+end

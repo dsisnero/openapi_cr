@@ -1,0 +1,9 @@
+---
+version: 1.0
+shards:
+  ameba:
+    git: https://github.com/crystal-ameba/ameba.git
+    version: 1.6.4
+  clip:
+    git: https://github.com/erdnaxeli/clip.git
+    version: 0.2.4

@@ -1,0 +1,310 @@
+module OpenApiGenerator
+  module Refiners
+    CRYSTAL_RESERVED_NAMES = Set{
+      "abstract", "alias", "as", "asm", "begin", "break", "case", "class",
+      "def", "do", "else", "elsif", "end", "ensure", "enum", "extend",
+      "false", "for", "fun", "if", "in", "include", "instance_sizeof",
+      "lib", "macro", "module", "next", "nil", "of", "out", "pointerof",
+      "private", "protected", "require", "rescue", "return", "select",
+      "self", "sizeof", "struct", "super", "then", "true", "typeof",
+      "union", "unless", "until", "when", "while", "with", "yield",
+    }
+
+    CRYSTAL_STDLIB_NAMES = Set{
+      "thread", "process", "file", "time", "string", "int32", "int64",
+      "float32", "float64", "bool", "char", "array", "hash", "set",
+      "channel", "mutex", "range", "regex", "exception", "socket",
+    }
+
+    TYPE_REPLACEMENTS = {
+      "DateTimeOffset" => "Time",
+      "DateOnly"       => "Time",
+      "TimeOnly"       => "Time",
+      "TimeSpan"       => "Time::Span",
+      "ISODuration"    => "Time::Span",
+      "binary"         => "Bytes",
+      "base64"         => "Bytes",
+      "base64url"      => "Bytes",
+      "integer"        => "Int32",
+      "boolean"        => "Bool",
+      "float"          => "Float64",
+      "double"         => "Float64",
+      "number"         => "Float64",
+      "object"         => "JSON::Any",
+      "void"           => "Nil",
+    }
+
+    class CrystalRefiner
+      @client_ns_name : String = ""
+      class_property? uses_backing_store : Bool = false
+
+      def self.refine(root : CodeDOM::CodeNamespace) : Nil
+        refiner = new(root)
+        refiner.apply
+      end
+
+      def initialize(@root : CodeDOM::CodeNamespace)
+        @client_ns_name = find_client_namespace_name(@root)
+      end
+
+      private def find_client_namespace_name(root : CodeDOM::CodeNamespace) : String
+        root.namespaces.each do |child_ns|
+          child_ns.classes.each do |klass|
+            if klass.kind == CodeDOM::CodeClassKind::RequestBuilder && !klass.name.includes?("RequestBuilder")
+              return child_ns.name
+            end
+          end
+        end
+        ""
+      end
+
+      def apply : Nil
+        disambiguate_class_names(@root)
+        replace_reserved_names(@root)
+        replace_reserved_namespace_segments(@root)
+        convert_property_names(@root)
+        disambiguate_same_name_properties(@root)
+        correct_core_types(@root)
+        add_parent_class_to_error_classes(@root)
+        deduplicate_error_mappings(@root)
+        move_request_builder_properties_to_base_type(@root)
+        add_query_parameter_mapper_methods(@root)
+        add_backing_store_to_models(@root) if @@uses_backing_store
+      end
+
+      private def move_request_builder_properties_to_base_type(current : CodeDOM::CodeNamespace) : Nil
+        current.classes.each do |klass|
+          next unless klass.kind == CodeDOM::CodeClassKind::RequestBuilder
+          next if klass.name == "BaseRequestBuilder"
+
+          if @root.classes.none? { |base_klass| base_klass.name == "BaseRequestBuilder" }
+            create_base_request_builder(@root)
+          end
+
+          is_root_client = current.name == @client_ns_name
+          next if is_root_client
+
+          klass.parent_class_name = "BaseRequestBuilder"
+          klass.remove_properties_of_kind(
+            CodeDOM::CodePropertyKind::PathParameters,
+            CodeDOM::CodePropertyKind::RequestAdapter,
+          )
+        end
+
+        current.namespaces.each do |child_ns|
+          move_request_builder_properties_to_base_type(child_ns)
+        end
+      end
+
+      private def create_base_request_builder(ns : CodeDOM::CodeNamespace) : CodeDOM::CodeClass
+        base = CodeDOM::CodeClass.new(name: "BaseRequestBuilder")
+
+        pp = CodeDOM::CodeProperty.new(name: "path_parameters", kind: CodeDOM::CodePropertyKind::PathParameters)
+        base.add_property(pp)
+        rd = CodeDOM::CodeProperty.new(name: "request_adapter", kind: CodeDOM::CodePropertyKind::RequestAdapter)
+        base.add_property(rd)
+
+        ns.add_class(base)
+        base
+      end
+
+      private def deduplicate_error_mappings(current : CodeDOM::CodeNamespace) : Nil
+        current.classes.each do |klass|
+          klass.methods.each do |method|
+            method.deduplicate_error_mappings
+          end
+        end
+
+        current.namespaces.each do |child_ns|
+          deduplicate_error_mappings(child_ns)
+        end
+      end
+
+      private def add_parent_class_to_error_classes(current : CodeDOM::CodeNamespace) : Nil
+        current.classes.each do |klass|
+          if klass.kind == CodeDOM::CodeClassKind::ErrorModel
+            klass.parent_class_name = "ApiError"
+          end
+        end
+
+        current.namespaces.each do |child_ns|
+          add_parent_class_to_error_classes(child_ns)
+        end
+      end
+
+      private def correct_core_types(current : CodeDOM::CodeNamespace) : Nil
+        current.classes.each do |klass|
+          klass.properties.each do |prop|
+            correct_code_type(prop.type)
+          end
+
+          klass.methods.each do |method|
+            correct_code_type(method.return_type)
+            method.parameters.each do |param|
+              correct_code_type(param.type.as?(CodeDOM::CodeType))
+            end
+          end
+        end
+
+        current.enums.each do |_enum|
+          # enums don't have type references to correct
+        end
+
+        current.namespaces.each do |child_ns|
+          correct_core_types(child_ns)
+        end
+      end
+
+      private def correct_code_type(type : CodeDOM::CodeType?) : Nil
+        return unless type
+        return if type.name.empty?
+
+        if replacement = TYPE_REPLACEMENTS[type.name]?
+          type.name = replacement
+        end
+
+        type.generic_type_parameter_values.each do |gen_type|
+          correct_code_type(gen_type)
+        end
+      end
+
+      private def add_query_parameter_mapper_methods(current : CodeDOM::CodeNamespace) : Nil
+        current.classes.each do |klass|
+          next unless klass.kind == CodeDOM::CodeClassKind::QueryParameters
+
+          has_escaped = klass.properties.any? { |prop|
+            prop.kind == CodeDOM::CodePropertyKind::QueryParameter &&
+              !prop.serialization_name.empty? &&
+              prop.serialization_name != prop.name
+          }
+          next unless has_escaped
+
+          next if klass.methods.any? { |method| method.kind == CodeDOM::CodeMethodKind::QueryParametersMapper }
+
+          method = CodeDOM::CodeMethod.new(name: "query_parameters_mapper", kind: CodeDOM::CodeMethodKind::QueryParametersMapper)
+          param = CodeDOM::CodeParameter.new(name: "original_name", kind: CodeDOM::CodeParameterKind::QueryParametersMapperParameter)
+          param.type = CodeDOM::CodeType.new(name: "String")
+          method.add_parameter(param)
+          method.parent = klass
+          klass.add_method(method)
+        end
+
+        current.namespaces.each do |child_ns|
+          add_query_parameter_mapper_methods(child_ns)
+        end
+      end
+
+      private def convert_property_names(current : CodeDOM::CodeNamespace) : Nil
+        current.classes.each do |klass|
+          klass.properties.each do |prop|
+            next if prop.kind == CodeDOM::CodePropertyKind::PathParameters
+            next if prop.kind == CodeDOM::CodePropertyKind::RequestAdapter
+            next if prop.kind == CodeDOM::CodePropertyKind::UrlTemplate
+
+            snake = to_snake_case(prop.name)
+            if snake != prop.name
+              prop.serialization_name = prop.name
+              prop.name = snake
+            end
+          end
+        end
+
+        current.namespaces.each do |child_ns|
+          convert_property_names(child_ns)
+        end
+      end
+
+      private def to_snake_case(name : String) : String
+        return name if name.empty?
+
+        result = name.gsub(/([A-Z]+)([A-Z][a-z])/) { |_, regex_md| "#{regex_md[1].downcase}_#{regex_md[2]}" }
+        result = result.gsub(/([a-z\d])([A-Z])/) { |_, regex_md| "#{regex_md[1]}_#{regex_md[2].downcase}" }
+        result.downcase
+      end
+
+      private def replace_reserved_names(current : CodeDOM::CodeNamespace) : Nil
+        current.classes.each do |klass|
+          escape_reserved_name(klass)
+          klass.properties.each { |prop| escape_reserved_name(prop) }
+        end
+
+        current.enums.each do |enum_def|
+          escape_reserved_name(enum_def)
+        end
+
+        current.namespaces.each do |child_ns|
+          replace_reserved_names(child_ns)
+        end
+      end
+
+      private def escape_reserved_name(element : CodeDOM::CodeElement) : Nil
+        return unless element.responds_to?(:name) && element.responds_to?(:name=)
+
+        name = element.name
+        return if name.empty?
+
+        if CRYSTAL_RESERVED_NAMES.includes?(name.downcase)
+          if element.responds_to?(:serialization_name=)
+            element.serialization_name = name
+          end
+          element.name = "#{name}_escaped"
+        end
+      end
+
+private def replace_reserved_namespace_segments(current : CodeDOM::CodeNamespace) : Nil
+    current.namespaces.each do |ns|
+      if CRYSTAL_RESERVED_NAMES.includes?(ns.name.downcase)
+        ns.name = "#{ns.name}_namespace"
+      end
+      replace_reserved_namespace_segments(ns)
+    end
+  end
+
+  private def disambiguate_class_names(current : CodeDOM::CodeNamespace) : Nil
+    current.classes.each do |klass|
+      next unless klass.kind == CodeDOM::CodeClassKind::Model
+      if CRYSTAL_STDLIB_NAMES.includes?(klass.name.downcase)
+        klass.name = "#{klass.name}Object"
+      end
+    end
+    current.namespaces.each do |child_ns|
+      disambiguate_class_names(child_ns)
+    end
+  end
+
+  private def disambiguate_same_name_properties(current : CodeDOM::CodeNamespace) : Nil
+    current.classes.each do |klass|
+      klass_name = klass.name.downcase
+      klass.properties.each do |prop|
+        next if prop.kind == CodeDOM::CodePropertyKind::PathParameters || prop.kind == CodeDOM::CodePropertyKind::RequestAdapter
+        next if prop.kind == CodeDOM::CodePropertyKind::UrlTemplate || prop.kind == CodeDOM::CodePropertyKind::BackingStore
+        if prop.name.downcase == klass_name
+          prop.serialization_name = prop.name
+          prop.name = "#{prop.name}_prop"
+        end
+      end
+    end
+    current.namespaces.each do |child_ns|
+      disambiguate_same_name_properties(child_ns)
+    end
+  end
+      private def add_backing_store_to_models(current : CodeDOM::CodeNamespace) : Nil
+        current.classes.each do |klass|
+          next unless klass.kind == CodeDOM::CodeClassKind::Model
+          next if klass.get_property_of_kind(CodeDOM::CodePropertyKind::BackingStore)
+
+          backing_store_prop = CodeDOM::CodeProperty.new(name: "backing_store", kind: CodeDOM::CodePropertyKind::BackingStore)
+          klass.add_property(backing_store_prop)
+
+          impl_type = CodeDOM::CodeType.new(name: "BackedModel")
+          impl_type.external = true
+          klass.start_block.add_implements(impl_type)
+        end
+
+        current.namespaces.each do |child_ns|
+          add_backing_store_to_models(child_ns)
+        end
+      end
+    end
+  end
+end

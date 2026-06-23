@@ -1,0 +1,564 @@
+module OpenApiGenerator
+  class KiotaBuilder
+    getter root_namespace : CodeDOM::CodeNamespace?
+    getter models_namespace : CodeDOM::CodeNamespace?
+
+    REQUEST_BUILDER_SUFFIX      = "RequestBuilder"
+    ITEM_REQUEST_BUILDER_SUFFIX = "ItemRequestBuilder"
+
+    @client_namespace_name : String
+    @models_namespace_name : String
+    @doc : OpenAPI::OpenApiDocument?
+    @class_map : Hash(String, CodeDOM::CodeClass)
+
+    def initialize(@client_namespace_name : String = "ApiClient", @models_namespace_name : String = "Models")
+      @class_map = {} of String => CodeDOM::CodeClass
+    end
+
+    def create_uri_space(doc : OpenAPI::OpenApiDocument) : OpenAPI::OpenApiUrlTreeNode
+      @doc = doc
+      @api_root_url = doc.base_url
+      OpenAPI::OpenApiUrlTreeNode.create(doc)
+    end
+
+    @api_root_url : String? = nil
+
+    def filter_paths(doc : OpenAPI::OpenApiDocument, *, include_patterns : Array(String) = [] of String, exclude_patterns : Array(String) = [] of String) : Nil
+      return unless paths = doc.paths
+
+      keys_to_remove = [] of String
+
+      paths.each_key do |path|
+        included = include_patterns.empty? || include_patterns.any? { |pat| File.match?(pat, path) }
+        excluded = exclude_patterns.any? { |pat| File.match?(pat, path) }
+
+        if !included || excluded
+          keys_to_remove << path
+        end
+      end
+
+      keys_to_remove.each { |k| paths.delete(k) }
+    end
+
+    def create_source_model(root : OpenAPI::OpenApiUrlTreeNode) : CodeDOM::CodeNamespace
+      @root_namespace = CodeDOM::CodeNamespace.init_root_namespace
+      if rn = @root_namespace
+        code_namespace = rn.add_namespace(@client_namespace_name)
+        @models_namespace = rn.add_namespace(@models_namespace_name)
+        create_request_builder_class(code_namespace, root, root)
+        create_models_from_components
+        rn
+      else
+        raise "failed to initialize root namespace"
+      end
+    end
+
+    private def create_models_from_components
+      return unless (doc = @doc) && (mn = @models_namespace)
+
+      if components = doc.components
+        if schemas = components.schemas
+          schemas.each do |schema_name, schema|
+            class_name = to_pascal_case(schema_name)
+            create_model_class(mn, schema, class_name)
+          end
+        end
+      elsif definitions = doc.definitions
+        definitions.each do |schema_name, schema|
+          class_name = to_pascal_case(schema_name)
+          create_model_class(mn, schema, class_name)
+        end
+      end
+    end
+
+    private def create_request_builder_class(
+      current_namespace : CodeDOM::CodeNamespace,
+      current_node : OpenAPI::OpenApiUrlTreeNode,
+      root_node : OpenAPI::OpenApiUrlTreeNode,
+    )
+      is_root = current_node == root_node
+      ns = current_namespace
+
+      unless is_root
+        namespace_name = Extensions::OpenApiUrlTreeNodeExtensions.node_namespace_from_path(
+          current_node, @client_namespace_name
+        )
+        unless namespace_name.empty? || namespace_name.ends_with?('.')
+          ns = current_namespace.find_or_add_namespace(namespace_name)
+        end
+      end
+
+      class_name = if is_root
+                     @client_namespace_name
+                   elsif current_node.item_subnamespace?
+                     "#{to_pascal_case(node_navigation_name(current_node))}#{ITEM_REQUEST_BUILDER_SUFFIX}"
+                   else
+                     "#{to_pascal_case(node_navigation_name(current_node))}#{REQUEST_BUILDER_SUFFIX}"
+                   end
+
+      code_class = CodeDOM::CodeClass.new(name: class_name)
+      code_class.kind = CodeDOM::CodeClassKind::RequestBuilder
+      ns.add_class(code_class)
+
+      @class_map[current_node.path] = code_class
+
+      create_url_management(code_class, current_node, is_root)
+      create_raw_url_builder_method(code_class, is_root)
+
+      current_node.children.each_value do |child|
+        if child.single_simple_parameter?
+          create_indexer_for_child(code_class, child, current_node)
+        else
+          create_property_for_child(code_class, child)
+        end
+      end
+
+      create_operation_methods(code_class, current_node)
+
+      current_node.children.each_value do |child|
+        child_ns_name = Extensions::OpenApiUrlTreeNodeExtensions.node_namespace_from_path(
+          child, @client_namespace_name
+        )
+        child_ns = if child_ns_name.empty? || child_ns_name.ends_with?('.')
+                     current_namespace
+                   else
+                     current_namespace.find_or_add_namespace(child_ns_name)
+                   end
+        create_request_builder_class(child_ns, child, root_node)
+      end
+    end
+
+    private def create_indexer_for_child(
+      parent_class : CodeDOM::CodeClass,
+      child_node : OpenAPI::OpenApiUrlTreeNode,
+      parent_node : OpenAPI::OpenApiUrlTreeNode,
+    )
+      indexer = CodeDOM::CodeIndexer.new(name: "#{node_navigation_name(child_node)}-indexer")
+      param_name = node_navigation_name(child_node)
+      param = CodeDOM::CodeParameter.new(name: param_name)
+      param.kind = CodeDOM::CodeParameterKind::Path
+      indexer.index_parameter = param
+
+      param_type = resolve_indexer_parameter_type(child_node)
+      if param_type
+        param.type = param_type
+      end
+
+      child_nav_name = if child_node.item_subnamespace?
+                         "#{to_pascal_case(node_navigation_name(child_node))}#{ITEM_REQUEST_BUILDER_SUFFIX}"
+                       else
+                         "#{to_pascal_case(node_navigation_name(child_node))}#{REQUEST_BUILDER_SUFFIX}"
+                       end
+      return_type = CodeDOM::CodeType.new(name: child_nav_name)
+      indexer.return_type = return_type
+
+      parent_class.add_child_element(indexer)
+    end
+
+    private def create_property_for_child(
+      parent_class : CodeDOM::CodeClass,
+      child_node : OpenAPI::OpenApiUrlTreeNode,
+    )
+      prop_name = node_navigation_name(child_node)
+      prop_type_name = if child_node.item_subnamespace?
+                         "#{to_pascal_case(prop_name)}#{ITEM_REQUEST_BUILDER_SUFFIX}"
+                       else
+                         "#{to_pascal_case(prop_name)}#{REQUEST_BUILDER_SUFFIX}"
+                       end
+
+      prop = CodeDOM::CodeProperty.new(name: prop_name)
+      prop.kind = CodeDOM::CodePropertyKind::RequestBuilder
+      ct = CodeDOM::CodeType.new(name: prop_type_name)
+      prop.type = ct
+      parent_class.add_property(prop)
+    end
+
+    private def create_operation_methods(
+      parent_class : CodeDOM::CodeClass,
+      current_node : OpenAPI::OpenApiUrlTreeNode,
+    )
+      label = OpenAPI::OpenApiUrlTreeNode::DEFAULT_LABEL
+      return unless current_node.has_operations?(label)
+
+      path_item = current_node.path_items[label]?
+      return unless path_item
+
+      path_item.operations.each do |http_method, operation|
+        create_operation_parameter_class(parent_class, http_method, operation, path_item)
+        code_method = create_single_operation_method(http_method, operation, current_node)
+        parent_class.add_method(code_method)
+      end
+    end
+
+    private def create_operation_parameter_class(
+      parent_class : CodeDOM::CodeClass,
+      http_method : String,
+      operation : OpenAPI::OpenApiOperation,
+      path_item : OpenAPI::OpenApiPathItem,
+    ) : CodeDOM::CodeClass?
+      query_params = (path_item.parameters || [] of OpenAPI::OpenApiParameter).select { |param| param.in == "query" }
+      query_params += (operation.parameters || [] of OpenAPI::OpenApiParameter).select { |param| param.in == "query" }
+      return nil if query_params.empty?
+
+      op_name = http_method.downcase.capitalize
+      class_name = "#{parent_class.name}#{op_name}QueryParameters"
+      parameter_class = CodeDOM::CodeClass.new(name: class_name)
+      parameter_class.kind = CodeDOM::CodeClassKind::QueryParameters
+      parent_class.add_child_element(parameter_class)
+
+      query_params.each do |query_param|
+        code_name = Extensions::OpenApiUrlTreeNodeExtensions.sanitize_parameter_name_for_code_symbols(query_param.name)
+        prop = CodeDOM::CodeProperty.new(name: code_name)
+        prop.kind = CodeDOM::CodePropertyKind::QueryParameter
+
+        schema = query_param.schema
+        if schema
+          prop.type = resolve_type_for_schema(schema) || CodeDOM::CodeType.new(name: "string")
+        else
+          prop.type = CodeDOM::CodeType.new(name: "string")
+        end
+
+        if query_param.name != code_name
+          prop.serialization_name = query_param.name
+        end
+
+        parameter_class.add_property(prop)
+      end
+
+      parameter_class
+    end
+
+    private def create_single_operation_method(
+      http_method : String,
+      operation : OpenAPI::OpenApiOperation,
+      current_node : OpenAPI::OpenApiUrlTreeNode,
+    ) : CodeDOM::CodeMethod
+      code_method = CodeDOM::CodeMethod.new(name: http_method.downcase.capitalize)
+      code_method.kind = method_kind_for_http_method(http_method)
+      code_method.http_method = http_method_enum(http_method)
+
+      url_path = current_node.path.gsub('\\', '/')
+      code_method.path_segment = url_path
+
+      if summary = operation.summary
+        code_method.documentation.description_template = summary
+      end
+
+      response_schema = Extensions::OpenApiOperationExtensions.response_schema(operation, components: @doc.try(&.components))
+      if response_schema
+        code_method.return_type = resolve_type_for_schema(response_schema)
+      end
+
+      code_method.response_content_type = response_content_type_from_operation(operation)
+
+      if body = operation.request_body_obj
+        content_type = content_type_from_body(body)
+        if content_type && (media = body.content[content_type]?)
+          if body_schema = media.schema
+            add_body_parameter(code_method, body_schema)
+            code_method.content_type = content_type
+          end
+        end
+      end
+
+      if params = operation.parameters
+        params.each do |param|
+          if param.in == "body" && (schema = param.schema)
+            add_body_parameter(code_method, schema)
+          end
+        end
+      end
+
+      add_error_mappings(operation, current_node, code_method)
+
+      code_method
+    end
+
+    private def method_kind_for_http_method(http_method : String) : CodeDOM::CodeMethodKind
+      case http_method
+      when "GET", "DELETE", "HEAD"
+        CodeDOM::CodeMethodKind::RequestExecutor
+      else
+        CodeDOM::CodeMethodKind::RequestGenerator
+      end
+    end
+
+    private def http_method_enum(http_method : String) : CodeDOM::HttpMethod
+      case http_method
+      when "GET"     then CodeDOM::HttpMethod::Get
+      when "POST"    then CodeDOM::HttpMethod::Post
+      when "PUT"     then CodeDOM::HttpMethod::Put
+      when "PATCH"   then CodeDOM::HttpMethod::Patch
+      when "DELETE"  then CodeDOM::HttpMethod::Delete
+      when "OPTIONS" then CodeDOM::HttpMethod::Options
+      when "HEAD"    then CodeDOM::HttpMethod::Head
+      when "TRACE"   then CodeDOM::HttpMethod::Trace
+      else                CodeDOM::HttpMethod::Get
+      end
+    end
+
+    private def node_navigation_name(node : OpenAPI::OpenApiUrlTreeNode) : String
+      segment = node.deduplicated_segment
+      if segment.starts_with?('{') && segment.ends_with?('}')
+        inner = segment[1..-2]
+        Extensions::OpenApiUrlTreeNodeExtensions.cleanup_parameters_from_path(inner)
+      else
+        segment[0].upcase + segment[1..]
+      end
+    end
+
+    def create_model_class(
+      ns : CodeDOM::CodeNamespace,
+      schema : OpenAPI::OpenApiSchema,
+      class_name : String,
+    ) : CodeDOM::CodeClass
+      klass = CodeDOM::CodeClass.new(name: class_name)
+      klass.kind = CodeDOM::CodeClassKind::Model
+
+      if all_of = schema.all_of
+        ref_members = all_of.select { |m| (r = m.ref) && !r.empty? }
+        inline_members = all_of.select { |m| (r = m.ref).nil? || r.empty? }
+
+        if ref_members.size == 1 && (inline_members.size == 1 || (props = schema.properties))
+          parent_ref = ref_members.first.ref.not_nil!
+          parent_name = parent_ref.to_s.split('/').last.split('.').last
+          klass.parent_class_name = to_pascal_case(parent_name)
+        end
+      end
+
+      if (disc = schema.discriminator) && (pn = disc.property_name)
+        klass.discriminator_property_name = pn
+        if mapping = disc.mapping
+          mapping.each do |key, ref|
+            class_ref = ref.split('/').last
+            klass.discriminator_mapping[key] = class_ref
+          end
+        end
+      end
+
+      required_names = if (req = schema.required) && req.is_a?(Array)
+                         req.map(&.to_s).to_set
+                       else
+                         Set(String).new
+                       end
+      if props = schema.properties
+        props.each do |prop_name, prop_schema|
+          create_property_for_schema(klass, prop_name, prop_schema, required: required_names.includes?(prop_name))
+        end
+      end
+
+      if all_of = schema.all_of
+        all_of.each do |member|
+          if member_props = member.properties
+            member_props.each do |prop_name, prop_schema|
+              next if klass.properties.any? { |p| p.name == prop_name }
+              create_property_for_schema(klass, prop_name, prop_schema, required: required_names.includes?(prop_name))
+            end
+          end
+        end
+      end
+      ns.add_class(klass)
+      klass
+    end
+
+    private def create_property_for_schema(
+      parent_class : CodeDOM::CodeClass,
+      property_name : String,
+      schema : OpenAPI::OpenApiSchema,
+      *,
+      required : Bool = false,
+    )
+      prop = CodeDOM::CodeProperty.new(name: property_name)
+      prop.kind = CodeDOM::CodePropertyKind::Custom
+      prop.type = resolve_type_for_schema(schema)
+      prop.required = required
+      if desc = schema.description
+        prop.documentation.description_template = desc
+      end
+      parent_class.add_property(prop)
+      prop
+    end
+
+    private def unwrap_collection_wrapper(schema : OpenAPI::OpenApiSchema) : OpenAPI::OpenApiSchema?
+      return nil unless schema.type == "object"
+      props = schema.properties
+      return nil unless props && props.size == 1
+      value_prop = props["value"]?
+      return nil unless value_prop
+      items = value_prop.items
+      return nil unless items && value_prop.type == "array"
+      items
+    end
+
+    private def resolve_type_for_schema(schema : OpenAPI::OpenApiSchema) : CodeDOM::CodeType?
+      if Extensions::OpenApiSchemaExtensions.array?(schema)
+        ct = CodeDOM::CodeType.new(name: "array")
+        ct.collection_kind = CodeDOM::CodeTypeCollectionKind::Array
+        if items = schema.items
+          if item_type = resolve_type_for_schema(items)
+            ct.add_generic_type_parameter_value(item_type)
+          end
+        end
+        ct
+      elsif name = Extensions::OpenApiSchemaExtensions.class_name(schema)
+        ct = CodeDOM::CodeType.new(name: to_pascal_case(name))
+        ct
+      elsif Extensions::OpenApiSchemaExtensions.enum?(schema)
+        CodeDOM::CodeType.new(name: "string")
+      elsif Extensions::OpenApiSchemaExtensions.array?(schema)
+        ct = CodeDOM::CodeType.new(name: "array")
+        ct.collection_kind = CodeDOM::CodeTypeCollectionKind::Array
+        if items = schema.items
+          if item_type = resolve_type_for_schema(items)
+            ct.add_generic_type_parameter_value(item_type)
+          end
+        end
+        ct
+      elsif (value_array = unwrap_collection_wrapper(schema))
+        ct = CodeDOM::CodeType.new(name: "array")
+        ct.collection_kind = CodeDOM::CodeTypeCollectionKind::Array
+        if item_type = resolve_type_for_schema(value_array)
+          ct.add_generic_type_parameter_value(item_type)
+        end
+        ct
+      elsif Extensions::OpenApiSchemaExtensions.object?(schema)
+        CodeDOM::CodeType.new(name: "object")
+      else
+        type_name = Extensions::OpenApiSchemaExtensions.type_for_schema(schema)
+        CodeDOM::CodeType.new(name: type_name)
+      end
+    end
+
+    private def create_url_management(
+      current_class : CodeDOM::CodeClass,
+      current_node : OpenAPI::OpenApiUrlTreeNode,
+      is_api_client : Bool,
+    )
+      url_template_value = Extensions::OpenApiUrlTreeNodeExtensions.get_url_template(current_node)
+
+      url_template_prop = CodeDOM::CodeProperty.new(name: "url_template")
+      url_template_prop.kind = CodeDOM::CodePropertyKind::UrlTemplate
+      url_template_prop.default_value = url_template_value
+      current_class.add_property(url_template_prop)
+
+      request_adapter_prop = CodeDOM::CodeProperty.new(name: "request_adapter")
+      request_adapter_prop.kind = CodeDOM::CodePropertyKind::RequestAdapter
+      current_class.add_property(request_adapter_prop)
+
+      path_params_prop = CodeDOM::CodeProperty.new(name: "path_parameters")
+      path_params_prop.kind = CodeDOM::CodePropertyKind::PathParameters
+      current_class.add_property(path_params_prop)
+
+      if is_api_client && (url = @api_root_url)
+        current_class.api_root_url = url
+      end
+
+      url_template_prop
+    end
+
+    private def create_raw_url_builder_method(
+      parent_class : CodeDOM::CodeClass,
+      is_root : Bool,
+    ) : Nil
+      return if is_root
+
+      method = CodeDOM::CodeMethod.new(name: "with_url", kind: CodeDOM::CodeMethodKind::RawUrlBuilder)
+      param = CodeDOM::CodeParameter.new(name: "raw_url", kind: CodeDOM::CodeParameterKind::RawUrl)
+      param.type = CodeDOM::CodeType.new(name: "String")
+      method.add_parameter(param)
+      method.parent = parent_class
+      parent_class.add_method(method)
+    end
+
+    private def resolve_indexer_parameter_type(node : OpenAPI::OpenApiUrlTreeNode) : CodeDOM::CodeType?
+      label = OpenAPI::OpenApiUrlTreeNode::DEFAULT_LABEL
+      return unless node.has_operations?(label)
+
+      path_item = node.path_items[label]?
+      return unless path_item
+
+      param_name = node_navigation_name(node)
+
+      param = (path_item.parameters || [] of OpenAPI::OpenApiParameter).find { |par| par.name == param_name }
+      unless param
+        path_item.operations.each_value do |op|
+          param = (op.parameters || [] of OpenAPI::OpenApiParameter).find { |par| par.name == param_name }
+          break if param
+        end
+      end
+
+      return unless param
+      return unless schema = param.schema
+
+      resolve_type_for_schema(schema)
+    end
+
+    private def add_body_parameter(code_method : CodeDOM::CodeMethod, schema : OpenAPI::OpenApiSchema) : Nil
+      body_param = CodeDOM::CodeParameter.new(name: "body")
+      body_param.kind = CodeDOM::CodeParameterKind::RequestBody
+      body_param.type = resolve_type_for_schema(schema)
+      code_method.add_parameter(body_param)
+    end
+
+    private def add_error_mappings(
+      operation : OpenAPI::OpenApiOperation,
+      current_node : OpenAPI::OpenApiUrlTreeNode,
+      code_method : CodeDOM::CodeMethod,
+    ) : Nil
+      return unless responses = operation.responses
+      return if responses.empty?
+
+      responses.each do |code, response|
+        next if code.starts_with?('2') || code == "default"
+        next unless schema = error_schema_from_response(response)
+
+        error_type = resolve_type_for_schema(schema)
+        next if error_type.name == "object" || error_type.name == "Nil"
+
+        code_method.error_mappings[code.upcase] = error_type
+      end
+    end
+
+    private def error_schema_from_response(response : OpenAPI::OpenApiResponse) : OpenAPI::OpenApiSchema?
+      if content = response.content
+        if media = content["application/json"]?
+          return media.schema
+        end
+      end
+      response.schema
+    end
+
+    private def content_type_from_body(body : OpenAPI::OpenApiRequestBody) : String?
+      return nil if (content = body.content).nil? || content.empty?
+      # Prefer JSON, then text, then form, then multipart
+      return "application/json" if content.has_key?("application/json")
+      return "text/plain" if content.has_key?("text/plain")
+      return "application/x-www-form-urlencoded" if content.has_key?("application/x-www-form-urlencoded")
+      return "multipart/form-data" if content.has_key?("multipart/form-data")
+      content.keys.first?
+    end
+
+    private def response_content_type_from_operation(operation : OpenAPI::OpenApiOperation) : String
+      return "application/json" if (responses = operation.responses).nil?
+
+      success_code = responses.keys.find(&.starts_with?('2'))
+      return "application/json" unless success_code
+
+      response = responses[success_code]
+      return "application/json" unless response
+
+      if content = response.content
+        return "application/json" if content.has_key?("application/json")
+        return "text/plain" if content.has_key?("text/plain")
+        return "application/xml" if content.has_key?("application/xml") || content.has_key?("text/xml")
+        return content.keys.first unless content.empty?
+      end
+
+      "application/json"
+    end
+
+    private def to_pascal_case(name : String) : String
+      name.split(/[_\-.]+/).map { |part| part[0].upcase + part[1..] }.join
+    end
+  end
+end
