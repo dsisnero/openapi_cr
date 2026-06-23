@@ -12,6 +12,11 @@ module OpenApiGenerator
           writer.line("# #{prop.documentation.description_template}")
         end
 
+        if prop.kind == CodeDOM::CodePropertyKind::QueryParameter
+          api_name = prop.serialization_name.empty? ? prop.name : prop.serialization_name
+          writer.line("# query: #{api_name}")
+        end
+
         case prop.kind
         when CodeDOM::CodePropertyKind::UrlTemplate
           write_url_template(writer, prop, prop_name)

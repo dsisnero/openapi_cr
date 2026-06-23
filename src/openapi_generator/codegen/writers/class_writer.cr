@@ -37,6 +37,8 @@ module OpenApiGenerator
           writer.line("include Serde::Auto")
           writer.blank_line
           write_properties(writer, klass)
+          writer.blank_line
+          write_query_parameters_to_hash(writer, klass)
         else
           write_includes(writer, klass)
           write_properties(writer, klass)
@@ -187,6 +189,26 @@ module OpenApiGenerator
         writer.line("builder = JSON::Builder.new(io)")
         writer.line("to_json(builder)")
         writer.line("io.to_s")
+        writer.close_block
+      end
+
+      private def write_query_parameters_to_hash(writer : LanguageWriter, klass : CodeDOM::CodeClass) : Nil
+        qp_props = klass.properties.select { |p| p.kind == CodeDOM::CodePropertyKind::QueryParameter }
+        return if qp_props.empty?
+
+        writer.start_block("def to_query_parameters : Hash(String, String)")
+        writer.line("h = {} of String => String")
+        qp_props.each do |prop|
+          api_name = prop.serialization_name.empty? ? prop.name : prop.serialization_name
+          writer.line("if v = @#{prop.name}")
+          if prop.type.try(&.array?)
+            writer.line("  h[\"#{api_name}\"] = v.join(\",\")")
+          else
+            writer.line("  h[\"#{api_name}\"] = v.to_s")
+          end
+          writer.line("end")
+        end
+        writer.line("h")
         writer.close_block
       end
     end
