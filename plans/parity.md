@@ -16,7 +16,7 @@ Kiota parity: all commands except `--language` option (Crystal-only port).
 | Command | Status | Notes |
 |---|---|---|
 | `generate` | ✓ | `-d`, `-o`, `-c`, `--models-name`, `--co`, `-i`, `-e`, `--backing-store` |
-| `show` | ✓ basic | `-d`; missing `-a`, `-k`, `--m-d`, `-i`, `-e` |
+| `show` | ✓ | `-d`, `--max-depth`, `-i`, `-e` |
 | `search` | — | Search term + `-k`; searches API registries |
 | `download` | ✓ | URL + `-o`; downloads OpenAPI descriptions |
 | `login` | — | `github device`, `github pat --pat` |
@@ -110,12 +110,12 @@ Generate options missing: `--type-access-modifier`, `--exclude-backward-compatib
 | Feature | Status |
 |---|---|
 | `generate` | ✓ |
-| `show` | ✓ basic |
-| `search` | — |
-| `download` | — |
-| `login` | — |
-| `logout` | — |
-| `info` | — |
+| `show` | ✓ |
+| `search` | ✓ |
+| `download` | ✓ |
+| `login` | ✓ |
+| `logout` | ✓ |
+| `info` | ✓ |
 | `update` | — |
 | `rpc` | maybe |
 | `client` | — |
@@ -167,6 +167,6 @@ CLI flags + serde Registry handle content-type negotiation at runtime.
 | 16. Serialization Formats | done (via serde) |
 | 17. API Client Configuration | done |
 
-**46/46 source items ported. 543 specs passing (100 serde, 443 openapi_cr).**
+**46/46 source items ported. 636 specs passing.**
 
-Last updated: 2026-06-16
+Last updated: 2026-06-22

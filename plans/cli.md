@@ -10,7 +10,7 @@ Target: openapi CLI (Crystal)
 | Command | kiota behavior | openapi_cr | Notes |
 |---|---|---|---|
 | `generate` | Generate API client from OpenAPI | [x] | `-d`, `-o`, `-c`, `--models-name`, `--co`, `-i`, `-e`, `--backing-store` |
-| `show` | Display API tree structure | [x] basic | `-d`; missing `--max-depth`, `-i`, `-e` |
+| `show` | Display API tree structure | [x] | `-d`, `--max-depth`, `-i`, `-e` |
 | `search` | Search registries for OpenAPI descriptions | [x] | Searches ApisGuru API, 24h cache |
 | `download` | Download OpenAPI description | [x] | URL or ApisGuru key, preferred version, CDN URL |
 | `info` | Language support + dependency info | [x] | `--json` flag |
@@ -44,7 +44,7 @@ Target: openapi CLI (Crystal)
 | Feature | Status |
 |---|---|
 | `generate` | [x] |
-| `show` | [x] basic |
+| `show` | [x] |
 | `search` | [x] |
 | `download` | [x] |
 | `info` | [x] |
