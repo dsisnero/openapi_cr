@@ -420,7 +420,7 @@ module OpenApiGenerator
     )
       # Handle oneOf/anyOf by creating a union wrapper class
       if (schema.one_of && !schema.one_of.not_nil!.empty?) || (schema.any_of && !schema.any_of.not_nil!.empty?)
-        union_class_name = "#{parent_class.name}_#{property_name}"
+        union_class_name = "#{parent_class.name}#{to_pascal_case(property_name)}Union"
         union_class = create_union_class(@models_namespace.not_nil!, schema, union_class_name, parent_class.name)
         prop_type = CodeDOM::CodeType.new(name: union_class_name)
         prop_type.type_definition = union_class

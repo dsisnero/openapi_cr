@@ -175,10 +175,18 @@ module Serde
                         @{{ivar.name}} = __serde_pull.read_string.to_slice
                       {% elsif non_nil <= Serde::Serialize %}
                         @{{ivar.name}} = {{non_nil}}.new(__serde_pull)
+                      {% elsif non_nil == JSON::Any %}
+                        @{{ivar.name}} = ::JSON.parse(__serde_pull.read_string)
+                      {% elsif non_nil == Array(JSON::Any) %}
+                        __serde_from_json_any_array(__serde_pull) { |v| @{{ivar.name}} = v }
                       {% else %}
                         @{{ivar.name}} = {{non_nil}}.parse(__serde_pull.read_string)
                       {% end %}
                     end
+                  {% elsif ivar_type == JSON::Any %}
+                    @{{ivar.name}} = ::JSON.parse(__serde_pull.read_string)
+                  {% elsif ivar_type == Array(JSON::Any) %}
+                    __serde_from_json_any_array(__serde_pull) { |v| @{{ivar.name}} = v }
                   {% else %}
                     @{{ivar.name}} = {{ivar_type}}.parse(__serde_pull.read_string)
                   {% end %}
