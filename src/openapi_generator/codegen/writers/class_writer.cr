@@ -63,6 +63,8 @@ module OpenApiGenerator
           write_discriminator(writer, klass)
           writer.blank_line
           write_properties(writer, klass, for_model: true)
+          writer.blank_line
+          write_keyword_initialize(writer, klass)
         end
       end
 
@@ -210,6 +212,58 @@ module OpenApiGenerator
         end
         writer.line("h")
         writer.close_block
+      end
+
+      private def write_keyword_initialize(writer : LanguageWriter, klass : CodeDOM::CodeClass) : Nil
+        props = klass.properties.reject { |p| p.kind == CodeDOM::CodePropertyKind::BackingStore }
+        return if props.empty?
+
+        writer.start_block("def initialize(")
+        writer.line("*,")
+        props.each do |prop|
+          type_str = crystal_type_for_property(prop)
+          type_name = prop.type.try(&.name)
+          default = if type_name == "String"
+                      "\"\""
+                    elsif prop.type.try(&.array?)
+                      elem = prop.type.not_nil!.generic_type_parameter_values.first?
+                      elem_name = elem.try(&.name) || "JSON::Any"
+                      "[] of #{elem_name}"
+                    else
+                      "nil"
+                    end
+          writer.line("@#{prop.name} : #{type_str} = #{default},")
+        end
+        writer.close_block
+      end
+
+      private def crystal_type_for_property(prop : CodeDOM::CodeProperty) : String
+        return "Nil" unless t = prop.type
+        base = case t.name
+               when "string"  then "String"
+               when "integer", "int32" then "Int32"
+               when "int64"   then "Int64"
+               when "number", "float64", "double" then "Float64"
+               when "boolean", "bool" then "Bool"
+               when "array"
+                 elem = t.generic_type_parameter_values.first?
+                 elem_name = elem ? crystal_type_name(elem.name) : "JSON::Any"
+                 "Array(#{elem_name})"
+               when "Nil"     then "Nil"
+               else                t.name
+               end
+        "#{base} | Nil"
+      end
+
+      private def crystal_type_name(name : String) : String
+        case name
+        when "string"  then "String"
+        when "integer", "int32" then "Int32"
+        when "int64"   then "Int64"
+        when "number", "float64", "double" then "Float64"
+        when "boolean", "bool" then "Bool"
+        else                name
+        end
       end
     end
   end
