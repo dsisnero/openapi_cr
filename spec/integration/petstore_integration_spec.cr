@@ -20,7 +20,7 @@ describe "PetStore integration" do
         Refiners::CrystalRefiner.refine(rn)
       end
 
-      renderer = Codegen::CodeRenderer.new(output_dir)
+      renderer = Codegen::CodeRenderer.new(output_dir, "PetStore")
       if rn = builder.root_namespace
         paths = renderer.render_namespace(rn)
         paths.size.should be > 0
@@ -34,14 +34,14 @@ describe "PetStore integration" do
       content.should contain("@[Serde::Field(key: \"photoUrls\")]")
 
       # Verify request builder has with_url method
-      pet_builder = File.join(output_dir, "PetStore", "pet", "pet_request_builder.cr")
+      pet_builder = File.join(output_dir, "pet", "pet_request_builder.cr")
       File.exists?(pet_builder).should be_true
       content2 = File.read(pet_builder)
       content2.should contain("def with_url(")
       content2.should contain("super(path_parameters, request_adapter)")
 
       # Verify root client has no parent class
-      client_file = File.join(output_dir, "PetStore", "pet_store.cr")
+      client_file = File.join(output_dir, "pet_store.cr")
       File.exists?(client_file).should be_true
     ensure
       FileUtils.rm_rf(output_dir)
@@ -99,14 +99,14 @@ describe "PetStore integration" do
         Refiners::CrystalRefiner.refine(rn)
       end
 
-      renderer = Codegen::CodeRenderer.new(output_dir)
+      renderer = Codegen::CodeRenderer.new(output_dir, "PetStore")
       if rn = builder.root_namespace
         paths = renderer.render_namespace(rn)
         paths.size.should be > 0
       end
 
       # PUT /pet/{petId} has 400,404,405 error codes (no schemas — builder should handle gracefully)
-      pet_id_builder = File.join(output_dir, "PetStore", "pet", "item", "pet_id_item_request_builder.cr")
+      pet_id_builder = File.join(output_dir, "pet", "item", "pet_item_request_builder.cr")
       File.exists?(pet_id_builder).should be_true
       builder_content = File.read(pet_id_builder)
 

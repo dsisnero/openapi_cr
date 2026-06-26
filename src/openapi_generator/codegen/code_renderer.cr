@@ -3,14 +3,19 @@ module OpenApiGenerator
     class CodeRenderer
       @class_writer : ClassWriter
       @class_path_map : Hash(String, String)
+      @file_to_class_name : Hash(String, String)
+      @segmenter : PathSegmenters::CrystalPathSegmenter
 
-      def initialize(@root_path : String)
+      def initialize(@root_path : String, client_namespace_name : String = "ApiClient")
         @class_writer = ClassWriter.new
         @class_path_map = {} of String => String
+        @file_to_class_name = {} of String => String
+        @segmenter = PathSegmenters::CrystalPathSegmenter.new(@root_path, client_namespace_name)
       end
 
       def render_namespace(ns : CodeDOM::CodeNamespace) : Array(String)
         @class_path_map.clear
+        @file_to_class_name.clear
         paths = render_all(ns)
         resolve_requires(paths, ns)
         paths
@@ -23,18 +28,20 @@ module OpenApiGenerator
           if child.is_a?(CodeDOM::CodeClass)
             file_path = render_to_file(child, ns)
             @class_path_map[child.name] = file_path
+            @file_to_class_name[file_path] = child.name
             paths << file_path
-            # Also render nested classes (e.g. query parameter classes)
             child.get_child_elements(inner_only: true).each do |nested|
               if nested.is_a?(CodeDOM::CodeClass)
                 nested_path = render_to_file(nested, ns)
                 @class_path_map[nested.name] = nested_path
+                @file_to_class_name[nested_path] = nested.name
                 paths << nested_path
               end
             end
           elsif child.is_a?(CodeDOM::CodeEnum)
             file_path = render_to_file(child, ns)
             @class_path_map[child.name] = file_path
+            @file_to_class_name[file_path] = child.name
             paths << file_path
           elsif child.is_a?(CodeDOM::CodeNamespace)
             paths.concat(render_all(child))
@@ -52,7 +59,8 @@ module OpenApiGenerator
       end
 
       private def insert_requires(file_path : String, ns : CodeDOM::CodeNamespace) : Nil
-        class_name = File.basename(file_path, ".cr").split('_').map(&.capitalize).join
+        class_name = @file_to_class_name[file_path]?
+        return unless class_name
         return unless klass = find_class(class_name, ns)
 
         references = referenced_types(klass)
@@ -201,24 +209,7 @@ module OpenApiGenerator
       end
 
       private def compute_path(ns : CodeDOM::CodeNamespace, element : CodeDOM::CodeElement) : String
-        ns_segments = ns.name
-          .split('.')
-          .reject(&.empty?)
-
-        file_name = "#{to_snake_case(element.name)}.cr"
-        File.join(@root_path, ns_segments.join("/"), file_name)
-      end
-
-      private def to_snake_case(name : String) : String
-        result = String.build do |str|
-          name.each_char_with_index do |char, idx|
-            if char.ascii_uppercase? && idx > 0
-              str << '_'
-            end
-            str << char.downcase
-          end
-        end
-        result
+        @segmenter.get_path(ns, element)
       end
     end
   end

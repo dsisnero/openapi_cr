@@ -453,4 +453,91 @@ describe CrystalRefiner do
       backed_store_prop.should be_nil
     end
   end
+
+  describe "updates references to escaped classes" do
+    it "updates parent class name when base class is renamed" do
+      root = CodeNamespace.init_root_namespace
+      ns = root.add_namespace("test")
+
+      base = CodeClass.new(name: "case")
+      base.kind = CodeClassKind::Model
+      ns.add_class(base)
+
+      child = CodeClass.new(name: "EdiscoveryCase")
+      child.kind = CodeClassKind::Model
+      child.parent_class_name = "case"
+      ns.add_class(child)
+
+      CrystalRefiner.refine(root)
+
+      base.name.should eq("case_escaped")
+      child.parent_class_name.should eq("case_escaped")
+    end
+
+    it "updates property type when referenced class is renamed" do
+      root = CodeNamespace.init_root_namespace
+      ns = root.add_namespace("test")
+
+      target = CodeClass.new(name: "module")
+      target.kind = CodeClassKind::Model
+      ns.add_class(target)
+
+      holder = CodeClass.new(name: "Container")
+      holder.kind = CodeClassKind::Model
+      ns.add_class(holder)
+
+      prop = CodeProperty.new(name: "mod")
+      prop.type = CodeType.new(name: "module")
+      holder.add_property(prop)
+
+      CrystalRefiner.refine(root)
+
+      target.name.should eq("module_escaped")
+      prop.type.try(&.name).should eq("module_escaped")
+    end
+
+    it "updates method return type when referenced class is renamed" do
+      root = CodeNamespace.init_root_namespace
+      ns = root.add_namespace("test")
+
+      target = CodeClass.new(name: "while")
+      target.kind = CodeClassKind::Model
+      ns.add_class(target)
+
+      holder = CodeClass.new(name: "Service")
+      holder.kind = CodeClassKind::RequestBuilder
+      ns.add_class(holder)
+
+      meth = CodeMethod.new(name: "get", kind: CodeMethodKind::RequestExecutor)
+      meth.return_type = CodeType.new(name: "while")
+      holder.add_method(meth)
+
+      CrystalRefiner.refine(root)
+
+      target.name.should eq("while_escaped")
+      meth.return_type.try(&.name).should eq("while_escaped")
+    end
+
+    it "updates indexer return type when referenced class is renamed" do
+      root = CodeNamespace.init_root_namespace
+      ns = root.add_namespace("test")
+
+      target = CodeClass.new(name: "begin")
+      target.kind = CodeClassKind::Model
+      ns.add_class(target)
+
+      holder = CodeClass.new(name: "Collection")
+      holder.kind = CodeClassKind::RequestBuilder
+      ns.add_class(holder)
+
+      indexer = CodeIndexer.new(name: "test-indexer")
+      indexer.return_type = CodeType.new(name: "begin")
+      holder.add_child_element(indexer)
+
+      CrystalRefiner.refine(root)
+
+      target.name.should eq("begin_escaped")
+      indexer.return_type.try(&.name).should eq("begin_escaped")
+    end
+  end
 end

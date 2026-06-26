@@ -1,4 +1,4 @@
-.PHONY: install update format lint test build clean clean-temp generate compare
+.PHONY: install update format lint test build clean clean-temp generate compare examples
 
 install:
 	shards install
@@ -62,3 +62,50 @@ compare: generate
 		echo "=== Ruby: $$(find $(GEN_DIR)/ruby -name '*.rb' | wc -l | tr -d ' ') files ==="; \
 		echo "=== CSharp: $$(find $(GEN_DIR)/csharp -name '*.cs' | wc -l | tr -d ' ') files ==="; \
 	fi
+
+# --- openapi_examples dev harness regeneration ------------------------------
+# `make examples` builds the generator from the CURRENT worktree, points the
+# openapi_examples shard (shard.yml + lib/openapi) at that worktree, and
+# regenerates each server's client into openapi_examples/src/<server>/.
+# Run it from whichever worktree you are iterating in — shard.yml will point
+# there so the examples run against your in-progress generator changes.
+#
+#   make examples                  # regenerate all servers
+#   make examples SERVER=petstore  # just one server (fast iteration loop)
+#   make examples EX=/path/to/openapi_examples   # override target dir
+#
+# The current worktree and the main worktree (whose sibling is openapi_examples)
+# are discovered with the wktrees CLI. Per-server entries are "name|spec|Client"
+# with spec paths relative to this worktree.
+EXAMPLE_SERVERS := \
+	msgraph:examples/msgraph/msgraph.yaml:ApiClient \
+	github:examples/github.json:GitHubClient \
+	petstore:examples/SwaggerPetStore.json:PetStore
+SERVER ?=
+EX ?=
+
+examples:
+	@set -e; \
+	cur=$$(wktrees list --json 2>/dev/null | jq -r '.[]|select(.current==true)|.path' 2>/dev/null || true); \
+	[ -n "$$cur" ] || cur="$(CURDIR)"; \
+	main=$$(wktrees list --json 2>/dev/null | jq -r '.[]|select(.is_main==true)|.path' 2>/dev/null || true); \
+	[ -n "$$main" ] || main="$(CURDIR)"; \
+	ex="$(EX)"; [ -n "$$ex" ] || ex="$$(cd "$$main/.." && pwd)/openapi_examples"; \
+	test -f "$$ex/shard.yml" || { echo "ERROR: no shard.yml at $$ex (override with EX=/path/to/openapi_examples)"; exit 1; }; \
+	echo "==> current worktree : $$cur"; \
+	echo "==> openapi_examples : $$ex"; \
+	echo "==> build generator from current worktree"; \
+	crystal build src/cli.cr -o bin/openapi; \
+	echo "==> point shard.yml + lib/openapi at $$cur"; \
+	sed 's|^\([[:space:]]*path:\).*|\1 '"$$cur"'|' "$$ex/shard.yml" > "$$ex/shard.yml.tmp" && mv "$$ex/shard.yml.tmp" "$$ex/shard.yml"; \
+	mkdir -p "$$ex/lib"; rm -rf "$$ex/lib/openapi"; ln -sfn "$$cur" "$$ex/lib/openapi"; \
+	for entry in $(EXAMPLE_SERVERS); do \
+	  name=$${entry%%:*}; rest=$${entry#*:}; spec=$${rest%%:*}; client=$${rest##*:}; \
+	  if [ -n "$(SERVER)" ] && [ "$(SERVER)" != "$$name" ]; then continue; fi; \
+	  out="$$ex/src/$$name"; \
+	  if [ ! -f "$$spec" ]; then echo "==> skip $$name (spec not found: $$spec)"; continue; fi; \
+	  echo "==> regenerate $$name : $$spec -> src/$$name (client=$$client)"; \
+	  rm -rf "$$out"; \
+	  ./bin/openapi generate -d "$$spec" -o "$$out" --client-name "$$client" --models-name Models; \
+	done; \
+	echo "==> done. examples wired to $$cur"

@@ -233,7 +233,7 @@ describe KiotaBuilder do
         klass.kind.should eq(CodeDOM::CodeClassKind::RequestBuilder)
         klass.properties.size.should eq(5)
 
-        users_prop = klass.properties.find { |prop| prop.name == "Users" }
+        users_prop = klass.properties.find { |prop| prop.name == "users" }
         users_prop.should_not be_nil
         if up = users_prop
           up.kind.should eq(CodeDOM::CodePropertyKind::RequestBuilder)
@@ -342,7 +342,7 @@ describe KiotaBuilder do
     users_ns.should_not be_nil
 
     if un = users_ns
-      users_class = un.find_child_by_name("UsersRequestBuilder", find_in_child_elements: false)
+      users_class = un.find_child_by_name("UserRequestBuilder", find_in_child_elements: false)
       users_class.should_not be_nil
 
       if uc = users_class

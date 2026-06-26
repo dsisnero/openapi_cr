@@ -126,9 +126,9 @@ module OpenApiGenerator
       class_name = if is_root
                      @client_namespace_name
                    elsif current_node.item_subnamespace?
-                     "#{to_pascal_case(node_navigation_name(current_node))}#{ITEM_REQUEST_BUILDER_SUFFIX}"
+                     "#{to_pascal_case(node_schema_name(current_node))}#{ITEM_REQUEST_BUILDER_SUFFIX}"
                    else
-                     "#{to_pascal_case(node_navigation_name(current_node))}#{REQUEST_BUILDER_SUFFIX}"
+                     "#{to_pascal_case(node_schema_name(current_node))}#{REQUEST_BUILDER_SUFFIX}"
                    end
 
       code_class = CodeDOM::CodeClass.new(name: class_name)
@@ -180,9 +180,9 @@ module OpenApiGenerator
       end
 
       child_nav_name = if child_node.item_subnamespace?
-                         "#{to_pascal_case(node_navigation_name(child_node))}#{ITEM_REQUEST_BUILDER_SUFFIX}"
+                         "#{to_pascal_case(node_schema_name(child_node))}#{ITEM_REQUEST_BUILDER_SUFFIX}"
                        else
-                         "#{to_pascal_case(node_navigation_name(child_node))}#{REQUEST_BUILDER_SUFFIX}"
+                         "#{to_pascal_case(node_schema_name(child_node))}#{REQUEST_BUILDER_SUFFIX}"
                        end
       return_type = CodeDOM::CodeType.new(name: child_nav_name)
       indexer.return_type = return_type
@@ -194,7 +194,7 @@ module OpenApiGenerator
       parent_class : CodeDOM::CodeClass,
       child_node : OpenAPI::OpenApiUrlTreeNode,
     )
-      prop_name = node_navigation_name(child_node)
+      prop_name = node_schema_name(child_node)
       prop_type_name = if child_node.item_subnamespace?
                          "#{to_pascal_case(prop_name)}#{ITEM_REQUEST_BUILDER_SUFFIX}"
                        else
@@ -347,14 +347,60 @@ module OpenApiGenerator
     end
 
     private def node_navigation_name(node : OpenAPI::OpenApiUrlTreeNode) : String
-      segment = node.deduplicated_segment.gsub("()", "").gsub("$", "").strip
-      if segment.starts_with?('{') && segment.ends_with?('}')
-        inner = segment[1..-2]
-        Extensions::OpenApiUrlTreeNodeExtensions.cleanup_parameters_from_path(inner)
-      else
-        cleaned = Extensions::OpenApiUrlTreeNodeExtensions.cleanup_parameters_from_path(segment)
-        cleaned[0].upcase + cleaned[1..]
+      Extensions::OpenApiUrlTreeNodeExtensions.get_navigation_property_name(node)
+    end
+
+    private def node_schema_name(node : OpenAPI::OpenApiUrlTreeNode) : String
+      schema = response_schema_for_node(node)
+      Extensions::OpenApiUrlTreeNodeExtensions.get_navigation_property_name(node, schema: schema)
+    end
+
+    private def node_operation(node : OpenAPI::OpenApiUrlTreeNode) : OpenAPI::OpenApiOperation?
+      label = OpenAPI::OpenApiUrlTreeNode::DEFAULT_LABEL
+      if item = node.path_items[label]?
+        item.operations.values.first?
       end
+    end
+
+    private def response_schema_for_node(node : OpenAPI::OpenApiUrlTreeNode) : OpenAPI::OpenApiSchema?
+      if op = node_operation(node)
+        return nil unless responses = op.responses
+        %w[200 201 2XX].each do |code|
+          if resp = responses[code]?
+            return resolve_response_schema(resp)
+          end
+        end
+        responses.each do |code, resp|
+          if code.starts_with?('2')
+            return resolve_response_schema(resp)
+          end
+        end
+      end
+      nil
+    end
+
+    private def resolve_response_schema(response : OpenAPI::OpenApiResponse) : OpenAPI::OpenApiSchema?
+      if (schema = response.schema)
+        return schema
+      end
+      if (content = response.content) && (media = content["application/json"]?)
+        return media.schema
+      end
+      if (ref = response.ref) && !ref.empty?
+        parts = ref.split('/')
+        key = parts.last?
+        if key && (components = @doc.try(&.components)) && (comp_responses = components.responses)
+          if comp_resp = comp_responses[key]?
+            if (schema = comp_resp.schema)
+              return schema
+            end
+            if (content = comp_resp.content) && (media = content["application/json"]?)
+              return media.schema
+            end
+          end
+        end
+      end
+      nil
     end
 
     def create_model_class(

@@ -148,6 +148,22 @@ describe ConstructorWriter do
     output.should contain("request_adapter : RequestAdapter")
   end
 
+  it "writes keyword initialize with closing paren" do
+    klass = CodeDOM::CodeClass.new(name: "User")
+    klass.kind = CodeDOM::CodeClassKind::Model
+    name_prop = CodeDOM::CodeProperty.new(name: "name")
+    name_prop.type = CodeDOM::CodeType.new(name: "string")
+    klass.add_property(name_prop)
+    email_prop = CodeDOM::CodeProperty.new(name: "email")
+    email_prop.type = CodeDOM::CodeType.new(name: "string")
+    klass.add_property(email_prop)
+
+    output = write_to_string(klass)
+    output.should contain("def initialize(")
+    output.should_not match(/def initialize\([^)]*end/)
+    output.should match(/\)\s*\n\s*end/)
+  end
+
   it "writes query parameters mapper method" do
     klass = CodeDOM::CodeClass.new(name: "QueryParams")
     klass.kind = CodeDOM::CodeClassKind::QueryParameters

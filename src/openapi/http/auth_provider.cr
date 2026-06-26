@@ -105,6 +105,7 @@ module OpenApi
         nil
       end
     end
+
     class EnvAccessTokenProvider
       include AccessTokenProvider
 

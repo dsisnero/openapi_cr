@@ -227,42 +227,48 @@ module OpenApiGenerator
                       "\"\""
                     elsif prop.type.try(&.array?)
                       elem = prop.type.not_nil!.generic_type_parameter_values.first?
-                      elem_name = elem.try(&.name) || "JSON::Any"
+                      elem_name = elem ? crystal_type_name(elem.name) : "JSON::Any"
                       "[] of #{elem_name}"
                     else
                       "nil"
                     end
-          writer.line("@#{prop.name} : #{type_str} = #{default},")
+          ivar_name = prop.name
+            .gsub('+', "plus_")
+            .gsub('-', "minus_")
+            .gsub('.', '_')
+          ivar_name = ivar_name[0].downcase + ivar_name[1..] unless ivar_name.empty?
+          writer.line("@#{ivar_name} : #{type_str} = #{default},")
         end
+        writer.line(")")
         writer.close_block
       end
 
       private def crystal_type_for_property(prop : CodeDOM::CodeProperty) : String
         return "Nil" unless t = prop.type
         base = case t.name
-               when "string"  then "String"
-               when "integer", "int32" then "Int32"
-               when "int64"   then "Int64"
+               when "string"                      then "String"
+               when "integer", "int32"            then "Int32"
+               when "int64"                       then "Int64"
                when "number", "float64", "double" then "Float64"
-               when "boolean", "bool" then "Bool"
+               when "boolean", "bool"             then "Bool"
                when "array"
                  elem = t.generic_type_parameter_values.first?
                  elem_name = elem ? crystal_type_name(elem.name) : "JSON::Any"
                  "Array(#{elem_name})"
-               when "Nil"     then "Nil"
-               else                t.name
+               when "Nil" then "Nil"
+               else            t.name
                end
         "#{base} | Nil"
       end
 
       private def crystal_type_name(name : String) : String
         case name
-        when "string"  then "String"
-        when "integer", "int32" then "Int32"
-        when "int64"   then "Int64"
+        when "string"                      then "String"
+        when "integer", "int32"            then "Int32"
+        when "int64"                       then "Int64"
         when "number", "float64", "double" then "Float64"
-        when "boolean", "bool" then "Bool"
-        else                name
+        when "boolean", "bool"             then "Bool"
+        else                                    name
         end
       end
     end

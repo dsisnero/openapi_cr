@@ -48,6 +48,7 @@ require "./openapi_generator/openapi_document_download_service"
 
 require "./openapi_generator/path_segmenters/i_path_segmenter"
 require "./openapi_generator/path_segmenters/common_path_segmenter"
+require "./openapi_generator/path_segmenters/crystal_path_segmenter"
 
 require "./openapi_generator/codegen/language_writer"
 require "./openapi_generator/codegen/conventions"

@@ -138,6 +138,57 @@ module OpenApiGenerator
       def namespaces : Array(CodeNamespace)
         get_child_elements(inner_only: true).select(CodeNamespace)
       end
+
+      def update_references_to_renamed_classes(renames : Hash(String, String)) : Nil
+        update_type_references(self, renames)
+      end
+
+      private def update_type_references(ns : CodeNamespace, renames : Hash(String, String)) : Nil
+        ns.classes.each do |klass|
+          if renames.has_key?(klass.parent_class_name)
+            klass.parent_class_name = renames[klass.parent_class_name]
+          end
+
+          klass.discriminator_mapping.each do |key, value|
+            if renames.has_key?(value)
+              klass.discriminator_mapping[key] = renames[value]
+            end
+          end
+
+          klass.properties.each do |prop|
+            update_code_type(prop.type, renames)
+          end
+
+          klass.methods.each do |method|
+            update_code_type(method.return_type, renames)
+            method.parameters.each do |param|
+              if ct = param.type.as?(CodeType)
+                update_code_type(ct, renames)
+              end
+            end
+          end
+
+          klass.get_child_elements(inner_only: true).each do |el|
+            if el.is_a?(CodeIndexer)
+              update_code_type(el.return_type.as?(CodeType), renames)
+            end
+          end
+        end
+
+        ns.namespaces.each do |child_ns|
+          update_type_references(child_ns, renames)
+        end
+      end
+
+      private def update_code_type(type : CodeType?, renames : Hash(String, String)) : Nil
+        return unless type
+        if renames.has_key?(type.name)
+          type.name = renames[type.name]
+        end
+        type.generic_type_parameter_values.each do |gen_type|
+          update_code_type(gen_type, renames)
+        end
+      end
     end
   end
 end

@@ -5,8 +5,8 @@ module OpenApiGenerator
       "def", "do", "else", "elsif", "end", "ensure", "enum", "extend",
       "false", "for", "fun", "if", "in", "include", "instance_sizeof",
       "lib", "macro", "module", "next", "nil", "of", "out", "pointerof",
-      "private", "protected", "require", "rescue", "return", "select",
-      "self", "sizeof", "struct", "super", "then", "true", "typeof",
+      "private", "protected", "require", "rescue", "return", "sealed",
+      "select", "self", "sizeof", "struct", "super", "then", "true", "typeof",
       "union", "unless", "until", "when", "while", "with", "yield",
     }
 
@@ -223,17 +223,45 @@ module OpenApiGenerator
       end
 
       private def replace_reserved_names(current : CodeDOM::CodeNamespace) : Nil
+        renames = {} of String => String
+        collect_reserved_renames(current, renames)
+        unless renames.empty?
+          @root.update_references_to_renamed_classes(renames)
+        end
+      end
+
+      private def collect_reserved_renames(current : CodeDOM::CodeNamespace, renames : Hash(String, String)) : Nil
         current.classes.each do |klass|
-          escape_reserved_name(klass)
-          klass.properties.each { |prop| escape_reserved_name(prop) }
+          if escaped = escaped_name_for(klass.name)
+            renames[klass.name] = escaped
+            klass.name = escaped
+          end
+          klass.properties.each do |prop|
+            if escaped = escaped_name_for(prop.name)
+              if prop.responds_to?(:serialization_name=)
+                prop.serialization_name = prop.name
+              end
+              prop.name = escaped
+            end
+          end
         end
 
         current.enums.each do |enum_def|
-          escape_reserved_name(enum_def)
+          if escaped = escaped_name_for(enum_def.name)
+            renames[enum_def.name] = escaped
+            enum_def.name = escaped
+          end
         end
 
         current.namespaces.each do |child_ns|
-          replace_reserved_names(child_ns)
+          collect_reserved_renames(child_ns, renames)
+        end
+      end
+
+      private def escaped_name_for(name : String) : String?
+        return nil if name.empty?
+        if CRYSTAL_RESERVED_NAMES.includes?(name.downcase)
+          "#{name}_escaped"
         end
       end
 

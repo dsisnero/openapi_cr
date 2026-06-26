@@ -107,7 +107,7 @@ module OpenApiGenerator
         Refiners::CrystalRefiner.refine(rn)
       end
 
-      renderer = Codegen::CodeRenderer.new(dir_path)
+      renderer = Codegen::CodeRenderer.new(dir_path, @client_name)
       if rn = builder.root_namespace
         paths = renderer.render_namespace(rn)
         puts "Generated #{paths.size} files in #{dir_path}"
@@ -390,7 +390,7 @@ module OpenApiGenerator
       end
 
       Dir.mkdir_p(dir_path)
-      renderer = Codegen::CodeRenderer.new(dir_path)
+      renderer = Codegen::CodeRenderer.new(dir_path, client_name)
       if rn = builder.root_namespace
         paths = renderer.render_namespace(rn)
         puts "Regenerated #{paths.size} files in #{dir_path}"

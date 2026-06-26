@@ -264,6 +264,183 @@ describe OpenApiUrlTreeNodeExtensions do
     end
   end
 
+  describe ".get_class_name" do
+    it "returns schema ref name when schema has $ref" do
+      doc = OpenApiDocument.from_json(%({
+        "openapi": "3.0.0",
+        "info": {"title": "Test", "version": "1.0"},
+        "paths": {
+          "/contacts": {
+            "get": {
+              "operationId": "getContacts",
+              "responses": {
+                "200": {
+                  "description": "OK",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/microsoft.graph.orgContactCollectionResponse"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "components": {
+          "schemas": {
+            "microsoft.graph.orgContactCollectionResponse": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/microsoft.graph.orgContact"
+                  }
+                }
+              }
+            },
+            "microsoft.graph.orgContact": {
+              "type": "object",
+              "properties": {
+                "id": {"type": "string"},
+                "displayName": {"type": "string"}
+              }
+            }
+          }
+        }
+      }))
+
+      node = OpenApiUrlTreeNode.create(doc)
+      contacts_node = node.children["contacts"]
+
+      schema = OpenApiSchema.from_json(%({"$ref": "microsoft.graph.orgContactCollectionResponse"}))
+
+      result = OpenApiUrlTreeNodeExtensions.get_class_name(contacts_node, schema: schema)
+      result.should eq("orgContactCollectionResponse")
+    end
+
+    it "falls back to path segment when no schema provided" do
+      doc = OpenApiDocument.from_json(%({
+        "openapi": "3.0.0",
+        "info": {"title": "Test", "version": "1.0"},
+        "paths": {
+          "/users": {
+            "get": {
+              "operationId": "getUsers",
+              "responses": {"200": {"description": "OK"}}
+            }
+          }
+        }
+      }))
+
+      node = OpenApiUrlTreeNode.create(doc)
+      users_node = node.children["users"]
+
+      result = OpenApiUrlTreeNodeExtensions.get_class_name(users_node, schema: nil)
+      result.should eq("users")
+    end
+
+    it "falls back to path segment when schema has no ref" do
+      doc = OpenApiDocument.from_json(%({
+        "openapi": "3.0.0",
+        "info": {"title": "Test", "version": "1.0"},
+        "paths": {
+          "/contacts": {
+            "get": {
+              "operationId": "getContacts",
+              "responses": {"200": {"description": "OK"}}
+            }
+          }
+        }
+      }))
+
+      node = OpenApiUrlTreeNode.create(doc)
+      contacts_node = node.children["contacts"]
+
+      schema = OpenApiSchema.from_json(%({"type": "object"}))
+
+      result = OpenApiUrlTreeNodeExtensions.get_class_name(contacts_node, schema: schema)
+      result.should eq("contacts")
+    end
+
+    it "returns empty string for root node without schema" do
+      doc = OpenApiDocument.from_json(%({
+        "openapi": "3.0.0",
+        "info": {"title": "Test", "version": "1.0"},
+        "paths": {}
+      }))
+      node = OpenApiUrlTreeNode.create(doc)
+      result = OpenApiUrlTreeNodeExtensions.get_class_name(node, schema: nil)
+      result.should eq("")
+    end
+  end
+
+  describe ".get_navigation_property_name" do
+    it "returns schema ref name when schema has $ref" do
+      doc = OpenApiDocument.from_json(%({
+        "openapi": "3.0.0",
+        "info": {"title": "Test", "version": "1.0"},
+        "paths": {
+          "/contacts": {
+            "get": {
+              "operationId": "getContacts",
+              "responses": {
+                "200": {
+                  "description": "OK",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/microsoft.graph.orgContactCollectionResponse"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "components": {
+          "schemas": {
+            "microsoft.graph.orgContactCollectionResponse": {
+              "type": "object"
+            }
+          }
+        }
+      }))
+
+      node = OpenApiUrlTreeNode.create(doc)
+      contacts_node = node.children["contacts"]
+
+      schema = OpenApiSchema.from_json(%({"$ref": "microsoft.graph.orgContactCollectionResponse"}))
+
+      result = OpenApiUrlTreeNodeExtensions.get_navigation_property_name(contacts_node, schema: schema)
+      result.should eq("orgContactCollectionResponse")
+    end
+
+    it "returns PascalCase path segment when no schema" do
+      doc = OpenApiDocument.from_json(%({
+        "openapi": "3.0.0",
+        "info": {"title": "Test", "version": "1.0"},
+        "paths": {
+          "/users": {
+            "get": {
+              "operationId": "getUsers",
+              "responses": {"200": {"description": "OK"}}
+            }
+          }
+        }
+      }))
+
+      node = OpenApiUrlTreeNode.create(doc)
+      users_node = node.children["users"]
+
+      result = OpenApiUrlTreeNodeExtensions.get_navigation_property_name(users_node, schema: nil)
+      result.should eq("users")
+    end
+  end
+
   describe ".sanitize_parameter_name_for_code_symbols" do
     it "removes dollar sign prefix" do
       result = OpenApiUrlTreeNodeExtensions.sanitize_parameter_name_for_code_symbols("$select")

@@ -63,7 +63,7 @@ describe "Paging generation" do
       renderer = Codegen::CodeRenderer.new(tmpdir)
       if rn = builder.root_namespace
         paths = renderer.render_namespace(rn)
-        users_file = paths.find { |p| p.includes?("users_request_builder") }
+        users_file = paths.find { |p| p.includes?("user_collection_response_request_builder") }
         users_file.should_not be_nil
         content = File.read(users_file.not_nil!)
         content.should contain("while response && response.odata_next_link")

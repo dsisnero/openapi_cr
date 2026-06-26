@@ -52,15 +52,15 @@ describe "Auto-require resolution" do
     Dir.mkdir_p(tmpdir)
 
     begin
-      renderer = Codegen::CodeRenderer.new(tmpdir)
+      renderer = Codegen::CodeRenderer.new(tmpdir, "Client")
       if rn = builder.root_namespace
         paths = renderer.render_namespace(rn)
-        contacts_file = paths.find { |p| p.includes?("contacts_request_builder") }
+        contacts_file = paths.find { |p| p.includes?("contact_collection_response_request_builder") }
         contacts_file.should_not be_nil
         content = File.read(contacts_file.not_nil!)
 
         # Must require ContactCollectionResponse, not OrgContactCollectionResponse
-        content.should contain("require \"./../../../../Models/contact_collection_response\"")
+        content.should contain("require \"./../../../models/contact_collection_response\"")
         content.should_not contain("org_contact_collection_response")
       end
     end
