@@ -1,1 +1,11 @@
-/lib//bin//.shards/*.dwarf.crystal-cache/.lattice-cache/temp/todo/._*examples/msgraph/
+/lib/
+/bin/
+/.shards/
+*.dwarf
+.crystal-cache/
+/.lattice-cache/
+/temp/
+/todo/
+
+# AppleDouble files (macOS resource forks)
+._*
