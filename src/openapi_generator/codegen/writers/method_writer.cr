@@ -1,7 +1,7 @@
 module OpenApiGenerator
   module Codegen
     class MethodWriter
-      def write(writer : LanguageWriter, meth : CodeDOM::CodeMethod) : Nil
+      def write(writer : LanguageWriter, meth : CodeDOM::CodeMethod, *, current_ns_name : String = "") : Nil
         if meth.documentation.description_available?
           writer.line("# #{meth.documentation.description_template}")
         end
@@ -10,24 +10,29 @@ module OpenApiGenerator
         when CodeDOM::CodeMethodKind::QueryParametersMapper
           write_query_parameters_mapper(writer, meth)
         when CodeDOM::CodeMethodKind::RawUrlBuilder
-          write_raw_url_builder(writer, meth)
+          write_raw_url_builder(writer, meth, current_ns_name)
         else
-          write_executor_method(writer, meth)
+          write_executor_method(writer, meth, current_ns_name)
           writer.blank_line
-          write_request_info_method(writer, meth)
+          write_request_info_method(writer, meth, current_ns_name)
         end
       end
 
-      private def write_raw_url_builder(writer : LanguageWriter, meth : CodeDOM::CodeMethod) : Nil
+      private def write_raw_url_builder(writer : LanguageWriter, meth : CodeDOM::CodeMethod, current_ns_name : String = "") : Nil
         parent_class = meth.parent
         return unless parent_class.is_a?(CodeDOM::CodeClass)
 
         param_name = meth.parameters.first?.try(&.name) || "raw_url"
         method_name = crystal_method_name(meth.name)
+        class_name = if current_ns_name.empty?
+                       parent_class.name
+                     else
+                       parent_class.name
+                     end
 
         writer.start_block("def #{method_name}(#{param_name} : String)")
         writer.line("raise ArgumentError.new(\"#{param_name} cannot be nil\") if #{param_name}.nil?")
-        writer.line("#{parent_class.name}.new(#{param_name}, @request_adapter)")
+        writer.line("#{class_name}.new(#{param_name}, @request_adapter)")
         writer.close_block("end")
       end
 
@@ -63,9 +68,9 @@ module OpenApiGenerator
         write_executor_method(writer, meth)
       end
 
-      private def write_executor_method(writer : LanguageWriter, meth : CodeDOM::CodeMethod) : Nil
-        params = build_params(meth)
-        return_type = build_return_type(meth)
+      private def write_executor_method(writer : LanguageWriter, meth : CodeDOM::CodeMethod, current_ns_name : String = "") : Nil
+        params = build_params(meth, current_ns_name)
+        return_type = build_return_type(meth, current_ns_name)
         method_name = crystal_method_name(meth.name)
         body_param = body_parameter_name(meth)
 
@@ -89,43 +94,56 @@ module OpenApiGenerator
         writer.line(info_call)
 
         if rt = meth.return_type
-          type_name = resolve_method_type(rt)
+          type_name = resolve_method_type(rt, current_ns_name)
         else
-          type_name = "Nil"
+          type_name = "Success"
         end
 
         if meth.response_content_type == "application/octet-stream"
-          error_args = build_error_mappings_arg(meth)
+          error_args = build_error_mappings_arg(meth, current_ns_name)
           writer.line("@request_adapter.send_stream(request_info#{error_args})")
         elsif (paging_prop = paging_next_link_property(meth.return_type))
-          error_args = build_error_mappings_arg(meth)
+          error_args = build_error_mappings_arg(meth, current_ns_name)
           writer.line("channel = @request_adapter.send(request_info, #{type_name}#{error_args})")
-          writer.line("response = channel.receive?")
-          writer.start_block("while response && response.#{paging_prop}")
-          writer.line("next_ri = RequestInfo.new(http_method: \"GET\", url_template: response.#{paging_prop}.not_nil!, path_parameters: @path_parameters)")
-          writer.line("next_ri.add_header(\"Accept\", \"application/json\")")
-          writer.line("next_channel = @request_adapter.send(next_ri, #{type_name}#{error_args})")
-          writer.line("next_page = next_channel.receive?")
-          writer.line("break unless next_page")
-          writer.line("response.value.concat(next_page.value) if response.responds_to?(:value) && next_page.responds_to?(:value)")
-          writer.line("response.#{paging_prop} = next_page.#{paging_prop}")
+          writer.line("result = Channel(#{type_name}).new(1)")
+          writer.line("spawn do")
+          writer.line("  begin")
+          writer.line("    if first_page = channel.receive?")
+          writer.start_block("      while (nlink = first_page.#{paging_prop}) && !nlink.empty?")
+          writer.line("        next_ri = RequestInfo.new(http_method: \"GET\", url_template: nlink, path_parameters: @path_parameters)")
+          writer.line("        next_ri.add_header(\"Accept\", \"application/json\")")
+          writer.line("        next_channel = @request_adapter.send(next_ri, #{type_name}#{error_args})")
+          writer.line("        next_page = next_channel.receive?")
+          writer.line("        break unless next_page")
+          writer.line("        first_page.value.try { |rv| next_page.value.try { |nv| rv.concat(nv) } }")
+          writer.line("        first_page.#{paging_prop} = next_page.#{paging_prop}")
           writer.close_block
-        elsif type_name == "Nil"
-          error_args = build_error_mappings_arg(meth)
+          writer.line("      first_page.#{paging_prop} = nil")
+          writer.line("      result.send(first_page)")
+          writer.line("    else")
+          writer.line("      result.close")
+          writer.line("    end")
+          writer.line("  rescue ex")
+          writer.line("    result.close")
+          writer.line("  end")
+          writer.line("end")
+          writer.line("result")
+        elsif type_name == "Nil" || type_name == "Success"
+          error_args = build_error_mappings_arg(meth, current_ns_name)
           writer.line("@request_adapter.send_no_content(request_info#{error_args})")
         else
-          error_args = build_error_mappings_arg(meth)
+          error_args = build_error_mappings_arg(meth, current_ns_name)
           writer.line("@request_adapter.send(request_info, #{type_name}#{error_args})")
         end
         writer.close_block
       end
 
-      private def write_request_info_method(writer : LanguageWriter, meth : CodeDOM::CodeMethod) : Nil
+      private def write_request_info_method(writer : LanguageWriter, meth : CodeDOM::CodeMethod, current_ns_name : String = "") : Nil
         method_name = crystal_method_name(meth.name)
         body_param = body_parameter(meth)
 
         sig_params = if body_param
-                       type_name = resolve_parameter_type(body_param.type.as?(CodeDOM::CodeType))
+                       type_name = resolve_parameter_type(body_param.type.as?(CodeDOM::CodeType), current_ns_name)
                        "#{body_param.name} : #{type_name}, request_configuration : RequestConfiguration?"
                      else
                        "request_configuration : RequestConfiguration?"
@@ -212,58 +230,84 @@ module OpenApiGenerator
         meth.path_segment.empty? ? meth.name : meth.path_segment
       end
 
-      private def build_params(meth : CodeDOM::CodeMethod) : String
+      private def build_params(meth : CodeDOM::CodeMethod, current_ns_name : String = "") : String
         meth.parameters.map do |param|
-          type_name = resolve_parameter_type(param.type.as?(CodeDOM::CodeType))
+          type_name = resolve_parameter_type(param.type.as?(CodeDOM::CodeType), current_ns_name)
           "#{param.name} : #{type_name}"
         end.join(", ")
       end
 
-      private def resolve_parameter_type(type : CodeDOM::CodeType?) : String
+      private def resolve_parameter_type(type : CodeDOM::CodeType?, current_ns_name : String = "") : String
         return "Nil" unless type
 
-        if type.array?
+        if type.collection?
           if !type.generic_type_parameter_values.empty?
             element_type = type.generic_type_parameter_values.first
-            element_name = CrystalConventions.crystal_type(element_type.name)
+            element_name = if !element_type.namespace_name.empty? && !current_ns_name.empty?
+                             ns_name = relative_ns(element_type.namespace_name, current_ns_name)
+                             "#{ns_name}::#{CrystalConventions.crystal_type(element_type.name)}"
+                           else
+                             CrystalConventions.crystal_type(element_type.name)
+                           end
             "Array(#{element_name})"
           else
             "Array(JSON::Any)"
           end
         else
-          CrystalConventions.crystal_type(type.name)
+          if !type.namespace_name.empty? && !current_ns_name.empty?
+            ns_name = relative_ns(type.namespace_name, current_ns_name)
+            "#{ns_name}::#{CrystalConventions.crystal_type(type.name)}"
+          else
+            CrystalConventions.crystal_type(type.name)
+          end
         end
       end
 
-      private def build_return_type(meth : CodeDOM::CodeMethod) : String
+      private def build_return_type(meth : CodeDOM::CodeMethod, current_ns_name : String = "") : String
         if (rt = meth.return_type) && !rt.name.empty?
-          resolved = resolve_method_type(rt)
+          resolved = resolve_method_type(rt, current_ns_name)
           "Channel(#{resolved})"
         else
-          "Channel(Nil)"
+          "Channel(Success)"
         end
       end
 
-      private def resolve_method_type(type : CodeDOM::CodeType) : String
-        if type.array?
+      private def resolve_method_type(type : CodeDOM::CodeType, current_ns_name : String = "") : String
+        if type.collection?
           if !type.generic_type_parameter_values.empty?
             element_type = type.generic_type_parameter_values.first
-            element_name = CrystalConventions.crystal_type(element_type.name)
+            element_name = if !element_type.namespace_name.empty? && !current_ns_name.empty?
+                             ns_name = relative_ns(element_type.namespace_name, current_ns_name)
+                             "#{ns_name}::#{CrystalConventions.crystal_type(element_type.name)}"
+                           else
+                             CrystalConventions.crystal_type(element_type.name)
+                           end
             "Array(#{element_name})"
           else
             "Array(JSON::Any)"
           end
         else
-          CrystalConventions.crystal_type(type.name)
+          if !type.namespace_name.empty? && !current_ns_name.empty?
+            ns_name = relative_ns(type.namespace_name, current_ns_name)
+            "#{ns_name}::#{CrystalConventions.crystal_type(type.name)}"
+          else
+            CrystalConventions.crystal_type(type.name)
+          end
         end
       end
 
-      private def build_error_mappings_arg(meth : CodeDOM::CodeMethod) : String
+      private def build_error_mappings_arg(meth : CodeDOM::CodeMethod, current_ns_name : String = "") : String
         return "" if meth.error_mappings.empty?
 
         pairs = meth.error_mappings.compact_map do |code, type|
           next unless type
-          %("#{code}" => #{type.name})
+          type_name = if !type.namespace_name.empty? && !current_ns_name.empty?
+                        ns_name = relative_ns(type.namespace_name, current_ns_name)
+                        "#{ns_name}::#{type.name}"
+                      else
+                        type.name
+                      end
+          %("#{code}" => #{type_name})
         end
 
         return "" if pairs.empty?
@@ -271,13 +315,41 @@ module OpenApiGenerator
         ", error_mappings: {#{pairs.join(", ")}}"
       end
 
+      private def relative_ns(target_ns : String, current_ns : String) : String
+        target_parts = target_ns.split('.', remove_empty: true)
+        current_parts = current_ns.split('.', remove_empty: true)
+        common = 0
+        target_parts.each_with_index do |part, i|
+          break unless i < current_parts.size && current_parts[i] == part
+          common = i + 1
+        end
+        remaining = target_parts[common..]
+        return target_ns if remaining.empty?
+        remaining.map { |s| pascal_case(s) }.join("::")
+      end
+
+      private def pascal_case(str : String) : String
+        str.split('_').map { |part| part.empty? ? part : part[0].upcase + part[1..] }.join
+      end
+
       private def paging_next_link_property(return_type : CodeDOM::CodeType?) : String?
         return nil unless return_type
-        return nil if return_type.name == "Nil" || return_type.array?
+        return nil if return_type.name == "Nil" || return_type.name == "Success" || return_type.array?
         type_def = return_type.type_definition
         return nil unless type_def.is_a?(CodeDOM::CodeClass)
-        type_def.properties.each do |prop|
+        find_next_link_property(type_def)
+      end
+
+      private def find_next_link_property(klass : CodeDOM::CodeClass) : String?
+        klass.properties.each do |prop|
           return prop.name if prop.name == "odata_next_link"
+        end
+        if !klass.parent_class_name.empty? && (ns = klass.parent).is_a?(CodeDOM::CodeNamespace)
+          if parent_klass = ns.find_child_by_name(klass.parent_class_name, find_in_child_elements: false)
+            if parent_klass.is_a?(CodeDOM::CodeClass)
+              return find_next_link_property(parent_klass)
+            end
+          end
         end
         nil
       end

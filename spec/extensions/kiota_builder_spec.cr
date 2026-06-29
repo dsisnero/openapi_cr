@@ -342,7 +342,7 @@ describe KiotaBuilder do
     users_ns.should_not be_nil
 
     if un = users_ns
-      users_class = un.find_child_by_name("UserRequestBuilder", find_in_child_elements: false)
+      users_class = un.find_child_by_name("UsersRequestBuilder", find_in_child_elements: false)
       users_class.should_not be_nil
 
       if uc = users_class

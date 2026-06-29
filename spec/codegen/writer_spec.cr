@@ -164,6 +164,22 @@ describe ConstructorWriter do
     output.should match(/\)\s*\n\s*end/)
   end
 
+  it "writes keyword initialize with Complex collection property" do
+    klass = CodeDOM::CodeClass.new(name: "PetCollectionResponse")
+    klass.kind = CodeDOM::CodeClassKind::Model
+    value_prop = CodeDOM::CodeProperty.new(name: "value")
+    ct = CodeDOM::CodeType.new(name: "array")
+    ct.collection_kind = CodeDOM::CodeTypeCollectionKind::Complex
+    ct.add_generic_type_parameter_value(CodeDOM::CodeType.new(name: "Pet"))
+    value_prop.type = ct
+    klass.add_property(value_prop)
+
+    output = write_to_string(klass)
+    output.should contain("property value : Array(Pet)")
+    output.should_not contain("Array(JSON::Any)")
+    output.should contain("@value : Array(Pet) | Nil")
+  end
+
   it "writes query parameters mapper method" do
     klass = CodeDOM::CodeClass.new(name: "QueryParams")
     klass.kind = CodeDOM::CodeClassKind::QueryParameters
@@ -269,7 +285,20 @@ describe ConstructorWriter do
     output.should_not contain("Content-Type")
   end
 
-  it "generates Array return type for collection response" do
+  it "generates Array return type for Complex collection response" do
+    meth = CodeDOM::CodeMethod.new(name: "get", kind: CodeDOM::CodeMethodKind::RequestExecutor)
+    meth.http_method = CodeDOM::HttpMethod::Get
+    rt = CodeDOM::CodeType.new(name: "array")
+    rt.collection_kind = CodeDOM::CodeTypeCollectionKind::Complex
+    rt.add_generic_type_parameter_value(CodeDOM::CodeType.new(name: "Contact"))
+    meth.return_type = rt
+
+    output = write_to_string(meth)
+    output.should contain("Channel(Array(Contact))")
+    output.should_not contain("Array(JSON::Any)")
+  end
+
+  it "generates Array return type for Array collection response" do
     meth = CodeDOM::CodeMethod.new(name: "get", kind: CodeDOM::CodeMethodKind::RequestExecutor)
     meth.http_method = CodeDOM::HttpMethod::Get
     rt = CodeDOM::CodeType.new(name: "array")
@@ -280,6 +309,63 @@ describe ConstructorWriter do
     output = write_to_string(meth)
     output.should contain("Channel(Array(Pet))")
     output.should contain("@request_adapter.send(request_info, Array(Pet))")
+  end
+
+  it "writes model property with Complex collection type as Array(Element)" do
+    prop = CodeDOM::CodeProperty.new(name: "contacts")
+    ct = CodeDOM::CodeType.new(name: "array")
+    ct.collection_kind = CodeDOM::CodeTypeCollectionKind::Complex
+    ct.add_generic_type_parameter_value(CodeDOM::CodeType.new(name: "Contact"))
+    prop.type = ct
+
+    output = write_to_string(prop)
+    output.should contain("property contacts : Array(Contact)")
+    output.should_not contain("Array(JSON::Any)")
+  end
+
+  it "writes model property with Array collection type as Array(Element)" do
+    prop = CodeDOM::CodeProperty.new(name: "names")
+    ct = CodeDOM::CodeType.new(name: "array")
+    ct.collection_kind = CodeDOM::CodeTypeCollectionKind::Array
+    ct.add_generic_type_parameter_value(CodeDOM::CodeType.new(name: "string"))
+    prop.type = ct
+
+    output = write_to_string(prop)
+    output.should contain("property names : Array(String)")
+  end
+
+  it "generates paging loop for inherited odata_next_link" do
+    root = CodeDOM::CodeNamespace.init_root_namespace
+    ns = root.add_namespace("Models")
+
+    base = CodeDOM::CodeClass.new(name: "BaseCollectionPaginationCountResponse")
+    base.kind = CodeDOM::CodeClassKind::Model
+    next_link_prop = CodeDOM::CodeProperty.new(name: "odata_next_link")
+    next_link_prop.type = CodeDOM::CodeType.new(name: "string")
+    base.add_property(next_link_prop)
+    ns.add_class(base)
+
+    coll = CodeDOM::CodeClass.new(name: "ContactCollectionResponse")
+    coll.kind = CodeDOM::CodeClassKind::Model
+    coll.parent_class_name = "BaseCollectionPaginationCountResponse"
+    value_prop = CodeDOM::CodeProperty.new(name: "value")
+    ct = CodeDOM::CodeType.new(name: "array")
+    ct.collection_kind = CodeDOM::CodeTypeCollectionKind::Complex
+    ct.add_generic_type_parameter_value(CodeDOM::CodeType.new(name: "Contact"))
+    value_prop.type = ct
+    coll.add_property(value_prop)
+    ns.add_class(coll)
+
+    meth = CodeDOM::CodeMethod.new(name: "get", kind: CodeDOM::CodeMethodKind::RequestExecutor)
+    meth.http_method = CodeDOM::HttpMethod::Get
+    rt = CodeDOM::CodeType.new(name: "ContactCollectionResponse")
+    rt.type_definition = coll
+    meth.return_type = rt
+
+    output = write_to_string(meth)
+    output.should contain("first_page = channel.receive?")
+    output.should contain("while (nlink = first_page.odata_next_link) && !nlink.empty?")
+    output.should contain("first_page.value.try { |rv| next_page.value.try { |nv| rv.concat(nv) } }")
   end
 
   it "uses send_no_content for void return methods" do

@@ -126,9 +126,9 @@ module OpenApiGenerator
       class_name = if is_root
                      @client_namespace_name
                    elsif current_node.item_subnamespace?
-                     "#{to_pascal_case(node_schema_name(current_node))}#{ITEM_REQUEST_BUILDER_SUFFIX}"
+                     "#{to_pascal_case(node_navigation_name(current_node))}#{ITEM_REQUEST_BUILDER_SUFFIX}"
                    else
-                     "#{to_pascal_case(node_schema_name(current_node))}#{REQUEST_BUILDER_SUFFIX}"
+                     "#{to_pascal_case(node_navigation_name(current_node))}#{REQUEST_BUILDER_SUFFIX}"
                    end
 
       code_class = CodeDOM::CodeClass.new(name: class_name)
@@ -172,6 +172,10 @@ module OpenApiGenerator
       param_name = node_navigation_name(child_node)
       param = CodeDOM::CodeParameter.new(name: param_name)
       param.kind = CodeDOM::CodeParameterKind::Path
+
+      if (seg = child_node.segment) && (m = seg.match(/\{([^}]+)\}/)) && (raw = m[1]?)
+        param.serialization_name = sanitize_parameter_name_for_url(raw)
+      end
       indexer.index_parameter = param
 
       param_type = resolve_indexer_parameter_type(child_node)
@@ -180,11 +184,16 @@ module OpenApiGenerator
       end
 
       child_nav_name = if child_node.item_subnamespace?
-                         "#{to_pascal_case(node_schema_name(child_node))}#{ITEM_REQUEST_BUILDER_SUFFIX}"
+                         "#{to_pascal_case(node_navigation_name(child_node))}#{ITEM_REQUEST_BUILDER_SUFFIX}"
                        else
-                         "#{to_pascal_case(node_schema_name(child_node))}#{REQUEST_BUILDER_SUFFIX}"
+                         "#{to_pascal_case(node_navigation_name(child_node))}#{REQUEST_BUILDER_SUFFIX}"
                        end
-      return_type = CodeDOM::CodeType.new(name: child_nav_name)
+
+      child_ns = Extensions::OpenApiUrlTreeNodeExtensions.node_namespace_from_path(
+        child_node, @client_namespace_name
+      )
+
+      return_type = CodeDOM::CodeType.new(name: child_nav_name, namespace_name: child_ns)
       indexer.return_type = return_type
 
       parent_class.add_child_element(indexer)
@@ -194,16 +203,20 @@ module OpenApiGenerator
       parent_class : CodeDOM::CodeClass,
       child_node : OpenAPI::OpenApiUrlTreeNode,
     )
-      prop_name = node_schema_name(child_node)
+      prop_name = node_navigation_name(child_node)
       prop_type_name = if child_node.item_subnamespace?
                          "#{to_pascal_case(prop_name)}#{ITEM_REQUEST_BUILDER_SUFFIX}"
                        else
                          "#{to_pascal_case(prop_name)}#{REQUEST_BUILDER_SUFFIX}"
                        end
 
+      child_ns = Extensions::OpenApiUrlTreeNodeExtensions.node_namespace_from_path(
+        child_node, @client_namespace_name
+      )
+
       prop = CodeDOM::CodeProperty.new(name: prop_name)
       prop.kind = CodeDOM::CodePropertyKind::RequestBuilder
-      ct = CodeDOM::CodeType.new(name: prop_type_name)
+      ct = CodeDOM::CodeType.new(name: prop_type_name, namespace_name: child_ns)
       prop.type = ct
       parent_class.add_property(prop)
     end
@@ -479,7 +492,7 @@ module OpenApiGenerator
       if (schema.one_of && !schema.one_of.not_nil!.empty?) || (schema.any_of && !schema.any_of.not_nil!.empty?)
         union_class_name = "#{parent_class.name}#{to_pascal_case(property_name)}Union"
         union_class = create_union_class(@models_namespace.not_nil!, schema, union_class_name, parent_class.name)
-        prop_type = CodeDOM::CodeType.new(name: union_class_name)
+        prop_type = CodeDOM::CodeType.new(name: union_class_name, namespace_name: @models_namespace_name)
         prop_type.type_definition = union_class
       else
         prop_type = resolve_type_for_schema(schema)
@@ -521,7 +534,10 @@ module OpenApiGenerator
         variant_prop = CodeDOM::CodeProperty.new(name: variant_name)
         variant_prop.kind = CodeDOM::CodePropertyKind::Custom
         if member.ref
-          variant_prop.type = CodeDOM::CodeType.new(name: to_pascal_case(member.ref.not_nil!.split('/').last.split('.').last))
+          variant_prop.type = CodeDOM::CodeType.new(
+            name: to_pascal_case(member.ref.not_nil!.split('/').last.split('.').last),
+            namespace_name: @models_namespace_name
+          )
           variant_prop.type.as(CodeDOM::CodeType).type_definition = ns.find_child_by_name(variant_prop.type.not_nil!.name, find_in_child_elements: false)
         elsif member.type
           variant_prop.type = resolve_type_for_schema(member)
@@ -547,6 +563,16 @@ module OpenApiGenerator
       name.gsub("@", "").gsub(".", "_")
     end
 
+    private def sanitize_parameter_name_for_url(name : String) : String
+      return name if name.empty?
+
+      encoded = URI.encode_www_form(name)
+      encoded = encoded.gsub("-", "%2D")
+      encoded = encoded.gsub(".", "%2E")
+      encoded = encoded.gsub("~", "%7E")
+      encoded
+    end
+
     private def unwrap_collection_wrapper(schema : OpenAPI::OpenApiSchema) : OpenAPI::OpenApiSchema?
       return nil unless schema.type == "object"
       props = schema.properties
@@ -556,6 +582,33 @@ module OpenApiGenerator
       items = value_prop.items
       return nil unless items && value_prop.type == "array"
       items
+    end
+
+    # Port of Kiota's CreateComposedModelDeclaration "lonely nullable" unwrapping.
+    # When an anyOf has exactly 2 entries and one is a bare nullable object
+    # (no properties / refs / compositions), unwrap to the other meaningful entry.
+    private def unwrap_lonely_nullable_any_of(schema : OpenAPI::OpenApiSchema) : OpenAPI::OpenApiSchema?
+      any_of = schema.any_of
+      return nil unless any_of && any_of.size == 2
+
+      nullable_entry = any_of.find { |x| bare_nullable?(x) }
+      return nil unless nullable_entry
+
+      meaningful = any_of.find { |x| !Extensions::OpenApiSchemaExtensions.schema_name(x).empty? }
+      meaningful
+    end
+
+    private def bare_nullable?(schema : OpenAPI::OpenApiSchema) : Bool
+      return false unless schema.type == "object"
+      # In OpenAPI 3.1, nullable is a schema-level property; in 3.0 it's in the type array.
+      # The MS Graph spec uses "nullable": true on the schema.
+      return false unless schema.nullable
+      return false if Extensions::OpenApiSchemaExtensions.has_any_property?(schema)
+      return false if Extensions::OpenApiSchemaExtensions.referenced_schema?(schema)
+      return false if Extensions::OpenApiSchemaExtensions.enum?(schema)
+      return false if Extensions::OpenApiSchemaExtensions.array?(schema)
+      return false if schema.any_of || schema.one_of || schema.all_of
+      true
     end
 
     private def resolve_type_for_schema(schema : OpenAPI::OpenApiSchema) : CodeDOM::CodeType?
@@ -571,13 +624,15 @@ module OpenApiGenerator
         end
         ct
       elsif name = Extensions::OpenApiSchemaExtensions.class_name(schema)
-        ct = CodeDOM::CodeType.new(name: to_pascal_case(name))
+        ct = CodeDOM::CodeType.new(name: to_pascal_case(name), namespace_name: @models_namespace_name)
         if mn = @models_namespace
           ct.type_definition = mn.find_child_by_name(ct.name, find_in_child_elements: false)
         end
         ct
       elsif Extensions::OpenApiSchemaExtensions.enum?(schema)
         CodeDOM::CodeType.new(name: "string")
+      elsif (target = unwrap_lonely_nullable_any_of(schema))
+        resolve_type_for_schema(target)
       elsif (value_array = unwrap_collection_wrapper(schema))
         ct = CodeDOM::CodeType.new(name: "array")
         if item_type = resolve_type_for_schema(value_array)

@@ -1,7 +1,7 @@
 module OpenApiGenerator
   module Codegen
     class PropertyWriter
-      def write(writer : LanguageWriter, prop : CodeDOM::CodeProperty, for_model : Bool = false, is_root : Bool = false) : Nil
+      def write(writer : LanguageWriter, prop : CodeDOM::CodeProperty, for_model : Bool = false, is_root : Bool = false, current_ns_name : String = "") : Nil
         prop_name = crystal_property_name(prop.name)
 
         if prop.documentation.description_available?
@@ -24,7 +24,7 @@ module OpenApiGenerator
         when CodeDOM::CodePropertyKind::RequestAdapter
           writer.line("getter #{prop_name} : RequestAdapter")
         when CodeDOM::CodePropertyKind::RequestBuilder
-          write_request_builder_prop(writer, prop, prop_name, for_model, is_root)
+          write_request_builder_prop(writer, prop, prop_name, for_model, is_root, current_ns_name)
         when CodeDOM::CodePropertyKind::BackingStore
           writer.line("@backing_store : BackingStore = BackingStoreFactory.instance.call")
         else
@@ -37,8 +37,12 @@ module OpenApiGenerator
         writer.line("getter #{prop_name} : String = #{default_val}")
       end
 
-      private def write_request_builder_prop(writer : LanguageWriter, prop : CodeDOM::CodeProperty, prop_name : String, for_model : Bool, is_root : Bool)
+      private def write_request_builder_prop(writer : LanguageWriter, prop : CodeDOM::CodeProperty, prop_name : String, for_model : Bool, is_root : Bool, current_ns_name : String = "")
         type_name = resolve_type_name(prop.type, for_model)
+        # Use namespace-qualified name when the property type has a target namespace
+        if (pt = prop.type) && !pt.namespace_name.empty? && !current_ns_name.empty?
+          type_name = qualified_type_name(pt, current_ns_name)
+        end
         writer.start_block("def #{prop_name}")
         writer.line("#{type_name}.new(@path_parameters, @request_adapter)")
         writer.close_block("end")
@@ -115,7 +119,7 @@ module OpenApiGenerator
 
         base = CrystalConventions.crystal_type(type.name)
 
-        if type.array?
+        if type.collection?
           if !type.generic_type_parameter_values.empty?
             element_type = type.generic_type_parameter_values.first
             element_name = CrystalConventions.crystal_type(element_type.name)
@@ -149,6 +153,29 @@ module OpenApiGenerator
                    else              ""
                    end
         "instance.#{prop_name} = v#{coercion}"
+      end
+
+      private def pascal_case(str : String) : String
+        str.split('_').map { |part| part.empty? ? part : part[0].upcase + part[1..] }.join
+      end
+
+      def qualified_type_name(type : CodeDOM::CodeType, current_ns : String) : String
+        return CrystalConventions.crystal_type(type.name) if type.namespace_name.empty? || current_ns.empty?
+
+        target_parts = type.namespace_name.split('.', remove_empty: true)
+        current_parts = current_ns.split('.', remove_empty: true)
+
+        common = 0
+        target_parts.each_with_index do |part, i|
+          break unless i < current_parts.size && current_parts[i] == part
+          common = i + 1
+        end
+
+        remaining = target_parts[common..]
+        return CrystalConventions.crystal_type(type.name) if remaining.empty?
+
+        ns_prefix = remaining.map { |s| pascal_case(s) }.join("::")
+        "#{ns_prefix}::#{CrystalConventions.crystal_type(type.name)}"
       end
     end
   end

@@ -11,7 +11,7 @@ module OpenApiGenerator
         @constructor_writer = ConstructorWriter.new
       end
 
-      def write(writer : LanguageWriter, klass : CodeDOM::CodeClass) : Nil
+      def write(writer : LanguageWriter, klass : CodeDOM::CodeClass, *, current_ns_name : String = "") : Nil
         if klass.documentation.description_available?
           writer.line("# #{klass.documentation.description_template}")
         end
@@ -23,16 +23,16 @@ module OpenApiGenerator
                         "class #{klass.name} < #{superclass}"
                       end
         writer.start_block(declaration)
-        write_body(writer, klass)
-        writer.close_block
+        write_body(writer, klass, current_ns_name)
+        writer.close_block("end # class #{klass.name}")
       end
 
-      private def write_body(writer : LanguageWriter, klass : CodeDOM::CodeClass) : Nil
+      private def write_body(writer : LanguageWriter, klass : CodeDOM::CodeClass, current_ns_name : String = "") : Nil
         case klass.kind
         when CodeDOM::CodeClassKind::Model
           write_model_body(writer, klass)
         when CodeDOM::CodeClassKind::RequestBuilder
-          write_request_builder_body(writer, klass)
+          write_request_builder_body(writer, klass, current_ns_name)
         when CodeDOM::CodeClassKind::QueryParameters
           writer.line("include Serde::Auto")
           writer.blank_line
@@ -68,13 +68,13 @@ module OpenApiGenerator
         end
       end
 
-      private def write_request_builder_body(writer : LanguageWriter, klass : CodeDOM::CodeClass) : Nil
+      private def write_request_builder_body(writer : LanguageWriter, klass : CodeDOM::CodeClass, current_ns_name : String = "") : Nil
         is_root = klass.parent_class_name.empty?
         write_includes(writer, klass)
-        write_properties(writer, klass, is_root: is_root)
-        write_indexer(writer, klass)
+        write_properties(writer, klass, is_root: is_root, current_ns_name: current_ns_name)
+        write_indexer(writer, klass, current_ns_name)
         @constructor_writer.write(writer, klass, is_root_client: is_root)
-        write_methods(writer, klass)
+        write_methods(writer, klass, current_ns_name)
       end
 
       private def resolve_superclass(klass : CodeDOM::CodeClass) : String
@@ -100,20 +100,25 @@ module OpenApiGenerator
         end
       end
 
-      private def write_properties(writer : LanguageWriter, klass : CodeDOM::CodeClass, for_model : Bool = false, is_root : Bool = false) : Nil
+      private def write_properties(writer : LanguageWriter, klass : CodeDOM::CodeClass, for_model : Bool = false, is_root : Bool = false, current_ns_name : String = "") : Nil
         klass.properties.each do |prop|
-          @property_writer.write(writer, prop, for_model: for_model, is_root: is_root)
+          @property_writer.write(writer, prop, for_model: for_model, is_root: is_root, current_ns_name: current_ns_name)
         end
       end
 
-      private def write_indexer(writer : LanguageWriter, klass : CodeDOM::CodeClass) : Nil
+      private def write_indexer(writer : LanguageWriter, klass : CodeDOM::CodeClass, current_ns_name : String = "") : Nil
         indexers = klass.get_child_elements(inner_only: true).select(CodeDOM::CodeIndexer)
         return if indexers.empty?
         indexers.each do |indexer|
           param = indexer.index_parameter
           return_type = indexer.return_type
           if param && return_type
-            type_name = CrystalConventions.crystal_type(return_type.name)
+            type_name = if (rt = return_type.as?(CodeDOM::CodeType)) && !rt.namespace_name.empty? && !current_ns_name.empty?
+                          ns_name = relative_ns_name(rt.namespace_name, current_ns_name)
+                          "#{ns_name}::#{CrystalConventions.crystal_type(rt.name)}"
+                        else
+                          CrystalConventions.crystal_type(return_type.name)
+                        end
             param_type_name = param.type.try(&.name)
             param_type = param_type_name ? CrystalConventions.crystal_type(param_type_name) : "String"
             writer.start_block("def [](#{param.name} : #{param_type}) : #{type_name}")
@@ -126,9 +131,9 @@ module OpenApiGenerator
         end
       end
 
-      private def write_methods(writer : LanguageWriter, klass : CodeDOM::CodeClass) : Nil
+      private def write_methods(writer : LanguageWriter, klass : CodeDOM::CodeClass, current_ns_name : String = "") : Nil
         klass.methods.each do |meth|
-          @method_writer.write(writer, meth)
+          @method_writer.write(writer, meth, current_ns_name: current_ns_name)
         end
       end
 
@@ -203,7 +208,7 @@ module OpenApiGenerator
         qp_props.each do |prop|
           api_name = prop.serialization_name.empty? ? prop.name : prop.serialization_name
           writer.line("if v = @#{prop.name}")
-          if prop.type.try(&.array?)
+          if prop.type.try(&.collection?)
             writer.line("  h[\"#{api_name}\"] = v.join(\",\")")
           else
             writer.line("  h[\"#{api_name}\"] = v.to_s")
@@ -225,7 +230,7 @@ module OpenApiGenerator
           type_name = prop.type.try(&.name)
           default = if type_name == "String"
                       "\"\""
-                    elsif prop.type.try(&.array?)
+                    elsif prop.type.try(&.collection?)
                       elem = prop.type.not_nil!.generic_type_parameter_values.first?
                       elem_name = elem ? crystal_type_name(elem.name) : "JSON::Any"
                       "[] of #{elem_name}"
@@ -270,6 +275,28 @@ module OpenApiGenerator
         when "boolean", "bool"             then "Bool"
         else                                    name
         end
+      end
+
+      def relative_ns_name(target_ns : String, current_ns : String) : String
+        return target_ns if current_ns.empty? || target_ns.empty?
+
+        target_parts = target_ns.split('.', remove_empty: true)
+        current_parts = current_ns.split('.', remove_empty: true)
+
+        common = 0
+        target_parts.each_with_index do |part, i|
+          break unless i < current_parts.size && current_parts[i] == part
+          common = i + 1
+        end
+
+        remaining = target_parts[common..]
+        return target_ns if remaining.empty?
+
+        remaining.map { |s| pascal_case(s) }.join("::")
+      end
+
+      private def pascal_case(str : String) : String
+        str.split('_').map { |part| part.empty? ? part : part[0].upcase + part[1..] }.join
       end
     end
   end

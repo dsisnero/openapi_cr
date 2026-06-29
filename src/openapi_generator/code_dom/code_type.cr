@@ -2,10 +2,11 @@ module OpenApiGenerator
   module CodeDOM
     class CodeType < CodeTypeBase
       property type_definition : CodeElement?
+      property namespace_name : String = ""
       @external : Bool = false
       @generic_type_parameter_values : Array(CodeType)
 
-      def initialize(name : String = "")
+      def initialize(name : String = "", @namespace_name : String = "")
         super(name)
         @generic_type_parameter_values = [] of CodeType
       end

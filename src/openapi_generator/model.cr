@@ -25,6 +25,7 @@ module OpenApiGenerator
       property any_of : Array(OpenApiSchema)?
       property required : Array(String)?
       property deprecated : Bool?
+      property nullable : Bool?
       @[JSON::Field(key: "readOnly")]
       property read_only : Bool?
 

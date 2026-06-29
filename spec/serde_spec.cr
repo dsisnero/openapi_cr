@@ -482,13 +482,13 @@ describe "Serde discriminator" do
       json.should contain(%("age":42))
     end
 
-    it "serializes nilable Int32 to JSON (nil emitted as null)" do
+    it "serializes nilable types to JSON skipping nil values" do
       obj = NilableTypes.from_json(%({"name":"x","age":null,"active":null,"score":null}))
       json = obj.to_json
       json.should contain(%("name":"x"))
-      json.should contain(%("age":null))
-      json.should contain(%("active":null))
-      json.should contain(%("score":null))
+      json.should_not contain("age")
+      json.should_not contain("active")
+      json.should_not contain("score")
     end
   end
 

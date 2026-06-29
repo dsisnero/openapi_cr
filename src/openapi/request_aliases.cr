@@ -23,6 +23,7 @@ module OpenApi
     alias BaseBearerTokenAuthenticationProvider = Http::BaseBearerTokenAuthenticationProvider
     alias OAuth2AccessTokenProvider = Http::OAuth2AccessTokenProvider
     alias TokenStore = Http::TokenStore
+    alias Success = Http::Success
     alias XdgTokenStore = Http::XdgTokenStore
   end
 end

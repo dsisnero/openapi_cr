@@ -72,6 +72,7 @@ module OpenApiGenerator
       def self.semantically_meaningful?(schema : OpenAPI::OpenApiSchema?) : Bool
         return false if schema.nil?
         return true if !schema.type.nil? || !schema.ref.nil? || has_any_property?(schema) || enum?(schema)
+        return true if schema.any_of || schema.one_of || schema.all_of
         false
       end
 

@@ -36,12 +36,15 @@ module OpenApi
         @base_url = base_url
       end
 
-      def send(request_info : RequestInfo, type : T.class, error_mappings : Hash(String, Object.class) = {} of String => Object.class) : Channel forall T
+      def send(request_info : RequestInfo, type : T.class) : Channel forall T
         channel = Channel(T).new(1)
         spawn do
           begin
             authenticate(request_info)
             response = execute(request_info)
+            unless response.success?
+              raise_error(response)
+            end
             value = parse_response(response, type)
             channel.send(value)
           rescue ex
@@ -51,18 +54,35 @@ module OpenApi
         channel
       end
 
-      def send_collection(request_info : RequestInfo, type : T.class, error_mappings : Hash(String, Object.class) = {} of String => Object.class) : Channel forall T
+      def send(request_info : RequestInfo, type : T.class, error_mappings : Hash(String, E.class)) : Channel forall T, E
+        channel = Channel(T).new(1)
+        spawn do
+          begin
+            authenticate(request_info)
+            response = execute(request_info)
+            unless response.success?
+              raise_error_from_response(response, error_mappings)
+            end
+            value = parse_response(response, type)
+            channel.send(value)
+          rescue ex
+            channel.close
+          end
+        end
+        channel
+      end
+
+      def send_collection(request_info : RequestInfo, type : T.class) : Channel forall T
         channel = Channel(Array(T)).new(1)
         spawn do
           begin
             authenticate(request_info)
             response = execute(request_info)
-            if response.success?
-              values = parse_collection_response(response, type)
-              channel.send(values)
-            else
-              channel.close
+            unless response.success?
+              raise_error(response)
             end
+            values = parse_collection_response(response, type)
+            channel.send(values)
           rescue ex
             channel.close
           end
@@ -70,14 +90,74 @@ module OpenApi
         channel
       end
 
-      def send_no_content(request_info : RequestInfo, error_mappings : Hash(String, Object.class) = {} of String => Object.class) : Channel(Nil)
-        channel = Channel(Nil).new(1)
+      def send_collection(request_info : RequestInfo, type : T.class, error_mappings : Hash(String, E.class)) : Channel forall T, E
+        channel = Channel(Array(T)).new(1)
+        spawn do
+          begin
+            authenticate(request_info)
+            response = execute(request_info)
+            unless response.success?
+              raise_error_from_response(response, error_mappings)
+            end
+            values = parse_collection_response(response, type)
+            channel.send(values)
+          rescue ex
+            channel.close
+          end
+        end
+        channel
+      end
+
+      def send_no_content(request_info : RequestInfo) : Channel(Success)
+        channel = Channel(Success).new(1)
+        spawn do
+          begin
+            authenticate(request_info)
+            response = execute(request_info)
+            unless response.success?
+              raise_error(response)
+            end
+            channel.send(Success::NoContent)
+          rescue ex
+            channel.close
+          end
+        end
+        channel
+      end
+
+      def send_no_content(request_info : RequestInfo, error_mappings : Hash(String, E.class)) : Channel(Success) forall E
+        channel = Channel(Success).new(1)
+        spawn do
+          begin
+            authenticate(request_info)
+            response = execute(request_info)
+            unless response.success?
+              raise_error_from_response(response, error_mappings)
+            end
+            channel.send(Success::NoContent)
+          rescue ex
+            channel.close
+          end
+        end
+        channel
+      end
+
+      def send_primitive(request_info : RequestInfo, primitive_type : String) : Channel(Success)
+        Channel(Success).new(1)
+      end
+
+      def send_primitive(request_info : RequestInfo, primitive_type : String, error_mappings : Hash(String, E.class)) : Channel(Success) forall E
+        Channel(Success).new(1)
+      end
+
+      def send_stream(request_info : RequestInfo) : Channel(IO)
+        channel = Channel(IO).new(1)
         spawn do
           begin
             authenticate(request_info)
             response = execute(request_info)
             if response.success?
-              channel.send(nil)
+              channel.send(IO::Memory.new(response.body))
             else
               channel.close
             end
@@ -88,11 +168,7 @@ module OpenApi
         channel
       end
 
-      def send_primitive(request_info : RequestInfo, primitive_type : String, error_mappings : Hash(String, Object.class) = {} of String => Object.class) : Channel(Nil)
-        Channel(Nil).new(1)
-      end
-
-      def send_stream(request_info : RequestInfo, error_mappings : Hash(String, Object.class) = {} of String => Object.class) : Channel(IO)
+      def send_stream(request_info : RequestInfo, error_mappings : Hash(String, E.class)) : Channel(IO) forall E
         channel = Channel(IO).new(1)
         spawn do
           begin
@@ -246,7 +322,7 @@ module OpenApi
         ct.try(&.starts_with?("text/plain")) || false
       end
 
-      private def resolve_error(status_code : Int32, error_mappings : Hash(String, Object.class))
+      private def resolve_error(status_code : Int32, error_mappings : Hash(String, E.class)) forall E
         code_str = status_code.to_s
         error_mappings.each do |pattern, type|
           return type if pattern == code_str
@@ -255,11 +331,15 @@ module OpenApi
         nil
       end
 
-      private def raise_error_from_response(response : HTTP::Client::Response, error_mappings : Hash(String, Object.class)) : Nil
+      private def raise_error(response : HTTP::Client::Response) : Nil
+        raise ApiError.new("HTTP #{response.status_code}", status_code: response.status_code)
+      end
+
+      private def raise_error_from_response(response : HTTP::Client::Response, error_mappings : Hash(String, E.class)) : Nil forall E
         error_class = resolve_error(response.status_code, error_mappings)
         if error_class
           begin
-            error_instance = error_class.from_json(response.body)
+            error_instance = E.from_json(response.body)
             if error_instance.is_a?(ApiError)
               error_instance.status_code = response.status_code
               raise error_instance

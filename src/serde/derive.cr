@@ -71,6 +71,8 @@ module Serde
                 s.write_bool({{key}}, @{{ivar.name}})
               {% elsif ivar_type == Array(String) %}
                 s.write_string_array({{key}}, @{{ivar.name}})
+              {% elsif ivar_type.resolve < Array && (inner = ivar_type.resolve.type_vars.first) && inner.resolve <= Serde::Serialize %}
+                s.write_object_array({{key}}, @{{ivar.name}})
               {% elsif ivar_type <= Serde::Serialize %}
                 s.write_object({{key}}, @{{ivar.name}})
               {% else %}
@@ -122,6 +124,8 @@ module Serde
                 @{{ivar.name}} = [] of JSON::Any
               {% elsif ivar_type == Bytes %}
                 @{{ivar.name}} = Bytes.empty
+              {% elsif ivar_type.resolve < Array && (inner = ivar_type.resolve.type_vars.first) && inner.resolve <= Serde::Serialize %}
+                @{{ivar.name}} = [] of {{inner}}
               {% elsif ivar_type <= Serde::Serialize %}
                 @{{ivar.name}} = {{ivar_type}}.new(::JSON::PullParser.new("{}"))
               {% else %}
@@ -152,6 +156,10 @@ module Serde
                     __serde_from_json_any_array(__serde_pull) { |v| @{{ivar.name}} = v }
                   {% elsif ivar_type == Bytes %}
                     @{{ivar.name}} = __serde_pull.read_string.to_slice
+                  {% elsif ivar_type.resolve < Array && (inner = ivar_type.resolve.type_vars.first) && inner.resolve <= Serde::Serialize %}
+                    __serde_pull.read_array do
+                      @{{ivar.name}} << {{inner}}.new(__serde_pull)
+                    end
                   {% elsif ivar_type <= Serde::Serialize %}
                     @{{ivar.name}} = {{ivar_type}}.new(__serde_pull)
                   {% elsif ivar_type.nilable? %}
@@ -175,6 +183,11 @@ module Serde
                         __serde_from_json_any_array(__serde_pull) { |v| @{{ivar.name}} = v }
                       {% elsif non_nil == Bytes %}
                         @{{ivar.name}} = __serde_pull.read_string.to_slice
+                      {% elsif non_nil.resolve < Array && (inner = non_nil.resolve.type_vars.first) && inner.resolve <= Serde::Serialize %}
+                        @{{ivar.name}} = [] of {{inner}}
+                        __serde_pull.read_array do
+                          @{{ivar.name}}.not_nil! << {{inner}}.new(__serde_pull)
+                        end
                       {% elsif non_nil <= Serde::Serialize %}
                         @{{ivar.name}} = {{non_nil}}.new(__serde_pull)
                       {% elsif non_nil == JSON::Any %}
@@ -460,12 +473,16 @@ module Serde
                   obj.{{ivar.name}} = d.has_field({{key}}) ? d.read_field({{key}}).read_string_array : nil
                 {% elsif non_nil == Array(JSON::Any) || non_nil == JSON::Any || non_nil == Bytes || non_nil <= Serde::Serialize %}
                   # skip: unsupported in deserialize path
+                {% elsif non_nil.resolve < Array && (inner = non_nil.resolve.type_vars.first) && inner.resolve <= Serde::Serialize %}
+                  # skip: array-of-object unsupported in deserialize path
                 {% else %}
                   obj.{{ivar.name}} = d.has_field({{key}}) ? {{non_nil}}.parse(d.read_field({{key}}).read_string) : nil
                 {% end %}
               {% else %}
                 {% if ivar_type == Array(JSON::Any) || ivar_type == JSON::Any || ivar_type == Bytes || ivar_type <= Serde::Serialize %}
                   # skip: unsupported in deserialize path
+                {% elsif ivar_type.resolve < Array && (inner = ivar_type.resolve.type_vars.first) && inner.resolve <= Serde::Serialize %}
+                  # skip: array-of-object unsupported in deserialize path
                 {% else %}
                   if d.has_field({{key}})
                     obj.{{ivar.name}} = {{ivar_type}}.parse(d.read_field({{key}}).read_string)
@@ -485,7 +502,14 @@ module Serde
               {% ann = ivar.annotation(Serde::Field) %}
               {% unless ann && ann[:ignore] %}
                 {% key = (ann && ann[:key]) ? ann[:key] : ivar.name.stringify %}
-                json.field({{key}}, @{{ivar.name}})
+                %v = @{{ivar.name}}
+                unless %v.nil?
+                  if %v.responds_to?(:empty?)
+                    json.field({{key}}, %v) unless %v.empty?
+                  else
+                    json.field({{key}}, %v)
+                  end
+                end
               {% end %}
             {% end %}
             on_to_json(json)

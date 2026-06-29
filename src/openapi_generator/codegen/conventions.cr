@@ -21,11 +21,7 @@ module OpenApiGenerator
 
       def self.crystal_type(code_type_name : String?) : String
         return "Nil" unless code_type_name
-        TYPE_MAP[code_type_name.downcase]? || if code_type_name == "array"
-          "Array(JSON::Any)"
-        else
-          code_type_name
-        end
+        TYPE_MAP[code_type_name.downcase]? || code_type_name
       end
     end
   end

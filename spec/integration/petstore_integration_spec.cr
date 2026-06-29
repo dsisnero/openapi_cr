@@ -106,7 +106,7 @@ describe "PetStore integration" do
       end
 
       # PUT /pet/{petId} has 400,404,405 error codes (no schemas — builder should handle gracefully)
-      pet_id_builder = File.join(output_dir, "pet", "item", "pet_item_request_builder.cr")
+      pet_id_builder = File.join(output_dir, "pet", "item", "pet_id_item_request_builder.cr")
       File.exists?(pet_id_builder).should be_true
       builder_content = File.read(pet_id_builder)
 

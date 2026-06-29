@@ -38,7 +38,7 @@ generate:
 	@echo "=== Generating from: $(SPEC) ==="
 	@echo "=== Output dir: $(GEN_DIR) ==="
 	@mkdir -p "$(GEN_DIR)/crystal"
-	crystal build src/cli.cr -o bin/openapi 2>/dev/null
+	crystal build src/cli.cr -o bin/openapi --release 2>/dev/null
 	./bin/openapi generate -d "$(SPEC)" -o "$(GEN_DIR)/crystal" --client-name "$(CLIENT)" --models-name "$(MODELS)"
 	@echo "Crystal code generated in $(GEN_DIR)/crystal"
 	@if command -v kiota >/dev/null 2>&1; then \
@@ -94,8 +94,8 @@ examples:
 	test -f "$$ex/shard.yml" || { echo "ERROR: no shard.yml at $$ex (override with EX=/path/to/openapi_examples)"; exit 1; }; \
 	echo "==> current worktree : $$cur"; \
 	echo "==> openapi_examples : $$ex"; \
-	echo "==> build generator from current worktree"; \
-	crystal build src/cli.cr -o bin/openapi; \
+	echo "==> build generator from current worktree (release)"; \
+	crystal build src/cli.cr -o bin/openapi --release; \
 	echo "==> point shard.yml + lib/openapi at $$cur"; \
 	sed 's|^\([[:space:]]*path:\).*|\1 '"$$cur"'|' "$$ex/shard.yml" > "$$ex/shard.yml.tmp" && mv "$$ex/shard.yml.tmp" "$$ex/shard.yml"; \
 	mkdir -p "$$ex/lib"; rm -rf "$$ex/lib/openapi"; ln -sfn "$$cur" "$$ex/lib/openapi"; \
