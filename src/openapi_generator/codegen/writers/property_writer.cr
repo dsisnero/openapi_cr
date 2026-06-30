@@ -5,7 +5,7 @@ module OpenApiGenerator
         prop_name = crystal_property_name(prop.name)
 
         if prop.documentation.description_available?
-          writer.line("# #{prop.documentation.description_template}")
+          prop.documentation.description_template.each_line { |line| writer.line("# #{line.strip}") }
         end
 
         if prop.kind == CodeDOM::CodePropertyKind::QueryParameter

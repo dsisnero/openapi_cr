@@ -49,4 +49,13 @@
 - `make examples` builds generator in `--release` mode for faster regeneration.
 - Add `spec/http/url_template_path_spec.cr` for percent-encoded path parameter resolution.
 - Expand `spec/codegen/require_spec.cr` and `spec/codegen/writer_spec.cr` with TDD coverage for collection types, union types, paging, and cycle detection.
-- 698 specs total (0 failures).
+- 699 specs total (0 failures).
+- Add `examples/github_example.cr` — lists repos and pull requests via GitHub API.
+
+### Fixes (post-0.2.0)
+- Fix multi-line documentation: prefix each line with `#` to avoid uncommented text in generated code.
+- Fix `to_pascal_case` to handle spaces and apostrophes in enum option names.
+- Restore `"array"` → `"Array(JSON::Any)"` fallback in `CrystalConventions.crystal_type` for non-collection array types.
+- Fix mixed error types in `error_mappings` by checking type homogeneity.
+- Add `.gitignore` with AppleDouble (`._*`) pattern to prevent macOS resource fork corruption.
+- Update all documentation: README, architecture, development, testing, coding guidelines, PR workflow.

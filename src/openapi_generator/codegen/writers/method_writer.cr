@@ -3,7 +3,7 @@ module OpenApiGenerator
     class MethodWriter
       def write(writer : LanguageWriter, meth : CodeDOM::CodeMethod, *, current_ns_name : String = "") : Nil
         if meth.documentation.description_available?
-          writer.line("# #{meth.documentation.description_template}")
+          meth.documentation.description_template.each_line { |line| writer.line("# #{line.strip}") }
         end
 
         case meth.kind

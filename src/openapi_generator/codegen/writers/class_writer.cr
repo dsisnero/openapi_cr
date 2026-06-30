@@ -13,7 +13,7 @@ module OpenApiGenerator
 
       def write(writer : LanguageWriter, klass : CodeDOM::CodeClass, *, current_ns_name : String = "") : Nil
         if klass.documentation.description_available?
-          writer.line("# #{klass.documentation.description_template}")
+          klass.documentation.description_template.each_line { |line| writer.line("# #{line.strip}") }
         end
 
         superclass = resolve_superclass(klass)

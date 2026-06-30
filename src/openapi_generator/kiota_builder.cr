@@ -815,7 +815,7 @@ module OpenApiGenerator
     end
 
     private def to_pascal_case(name : String) : String
-      name.split(/[_\-.]+/).reject(&.empty?).map { |part| part[0].upcase + part[1..] }.join
+      name.gsub(/[^a-zA-Z0-9_\-. ]/, "").split(/[_\-. ]+/).reject(&.empty?).map { |part| part[0].upcase + part[1..] }.join
     end
   end
 end

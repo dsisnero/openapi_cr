@@ -18,6 +18,19 @@ def write_property(name : String, type_name : String, kind : CodeDOM::CodeProper
 end
 
 describe PropertyWriter do
+  it "writes multi-line description as separate comment lines" do
+    prop = CodeDOM::CodeProperty.new(name: "merge_commit_message")
+    prop.type = CodeDOM::CodeType.new(name: "string")
+    prop.documentation.description_template = "The default value.\n- PR_TITLE - default to the pull request's title.\n- BLANK - default to a blank commit message."
+
+    output = write_to_string(prop)
+    output.should contain("# The default value.")
+    output.should contain("# - PR_TITLE - default to the pull request's title.")
+    output.should contain("# - BLANK - default to a blank commit message.")
+    output.should contain("property merge_commit_message : String")
+    output.should_not contain("pull request's title.\nproperty") # no raw text before property
+  end
+
   it "writes a property with type annotation" do
     output = write_property("name", "String")
     output.should eq("property name : String\n")

@@ -1,53 +1,84 @@
 # openapi_cr
 
-Crystal port of https://github.com/microsoft/kiota — OpenAPI parser, resource
-grouping, and pre-codegen AST for Crystal code generation from OpenAPI
-descriptions.
+Crystal port of [microsoft/kiota](https://github.com/microsoft/kiota) — OpenAPI parser/resource grouper, pre-codegen CodeDOM AST, and Crystal code generator from OpenAPI descriptions.
 
-**Upstream source of truth:** [microsoft/kiota](https://github.com/microsoft/kiota) pinned at `v1.32.2` (vendor/kiota)
+**Upstream source of truth:** `vendor/kiota` pinned at `v1.32.2` (git submodule).
 
-## Upstream README Highlights
+**Version:** 0.2.0 | **Specs:** 699 (0 failures) | **Crystal:** >= 1.20.2
 
-This project ports the core Kiota builder engine:
-- **OpenAPI model** — Crystal-native OpenAPI types (no external NuGet dependency)
-- **URL tree / resource grouping** — `OpenApiUrlTreeNode` port for path-to-namespace mapping
-- **CodeDOM AST** — Pre-codegen abstract syntax tree (CodeNamespace, CodeClass, CodeMethod, etc.)
+## What It Does
 
-The upstream README is available in `vendor/kiota/README.md` (submodule).
+1. **Parses** OpenAPI 3.x / Swagger 2.0 specs (JSON/YAML) into a native Crystal model
+2. **Builds** a URL tree (`OpenApiUrlTreeNode`) mapping API paths to resource namespaces
+3. **Generates** a pre-codegen AST (CodeNamespace, CodeClass, CodeMethod, CodeProperty, CodeType, etc.)
+4. **Renders** Crystal API clients matching kiota's fluent builder pattern
 
 ## Installation
 
 ```yaml
 dependencies:
-  openapi_cr:
+  openapi:
     github: dsisnero/openapi_cr
 ```
 
-## Usage
+## CLI Usage
 
-TODO
+```bash
+# Build the generator
+make build
+
+# Generate a Crystal client
+./bin/openapi generate -d spec.yaml -o ./out --client-name ApiClient --models-name Models
+```
+
+## Library Usage
+
+```crystal
+require "openapi"
+require "openapi/http/stdlib_adapter"
+require "openapi/http/auth_provider"
+
+token = ENV["TOKEN"]
+auth = BaseBearerTokenAuthenticationProvider.new(BearerTokenAccessTokenProvider.new(token))
+adapter = StdlibRequestAdapter.new("https://api.example.com", auth_provider: auth)
+
+# Raw HTTP
+ri = RequestInfo.new(http_method: "GET", url_template: "{+baseurl}/users",
+  path_parameters: {"baseurl" => "https://api.example.com"})
+ri.add_header("Accept", "application/json")
+
+channel = adapter.send(ri, String)
+body = channel.receive?
+puts body if body
+```
+
+## Examples
+
+See `openapi_examples/examples/` for working clients:
+- **create_contacts.cr** — MS Graph batch contact creation
+- **list_contacts.cr** — MS Graph paginated contact listing
+- **cleanup_contacts.cr** — MS Graph filtered contact deletion
+- **github_example.cr** — GitHub API repos + pull requests
 
 ## Development
 
 ```bash
-make install   # install dependencies
-make format    # crystal tool format
-make lint      # ameba + format check
-make test      # crystal spec
+make install   # shards install
+make format    # crystal tool format src spec
+make lint      # ameba src spec + format check
+make test      # crystal spec (699 specs, 0 failures)
 make build     # shards build
+make examples  # regenerate openapi_examples clients
 ```
 
-## Contributing
+## Architecture
 
-1. Fork it (<https://github.com/dsisnero/openapi_cr/fork>)
-2. Create your feature branch (`git checkout -b my-new-feature`)
-3. Commit your changes (`git commit -am 'Add some feature'`)
-4. Push to the branch (`git push origin my-new-feature`)
-5. Create a new Pull Request
-
-## Contributors
-
-- [Dominic Sisneros](https://github.com/dsisnero) - creator and maintainer
+- **`src/openapi/`** — HTTP layer: request adapter, auth providers, serialization
+- **`src/openapi/http/`** — StdlibRequestAdapter, RequestInfo, authentication, middleware
+- **`src/openapi_generator/`** — Kiota builder port: model creation, URL tree, refiners
+- **`src/openapi_generator/code_dom/`** — Pre-codegen AST types
+- **`src/openapi_generator/codegen/`** — Crystal code writers and renderers
+- **`src/serde/`** — Serialization/deserialization framework (Serde::Auto)
 
 ## License
 
