@@ -1,0 +1,35 @@
+require "../spec_helper"
+include OpenApiGenerator
+
+# A child in a sub-namespace inheriting from a root-namespace parent must emit
+# the correct relative require path (going up to the parent directory).
+describe "Cross-namespace parent class require" do
+  it "emits correct relative require for a sub-namespace child extending a root-namespace parent" do
+    json = %({
+      "openapi": "3.0.1", "info": {"title": "T", "version": "1.0"},
+      "paths": {"/x": {"get": {"operationId": "getX", "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/microsoft.graph.parent"}}}}}}}},
+      "components": {"schemas": {
+        "microsoft.graph.parent": {"type": "object", "properties": {"id": {"type": "string"}}},
+        "microsoft.graph.security.child": {"allOf": [{"$ref": "#/components/schemas/microsoft.graph.parent"}, {"type": "object", "properties": {"name": {"type": "string"}}}]}
+      }}
+    })
+    doc = OpenAPI::OpenApiDocument.from_json(json)
+    builder = KiotaBuilder.new("Client", "Models")
+    builder.create_source_model(builder.create_uri_space(doc))
+    Refiners::CrystalRefiner.refine(builder.root_namespace.not_nil!)
+    tmpdir = File.join(Dir.tempdir, "xns_req_#{Random.rand(99999)}")
+    Dir.mkdir_p(tmpdir)
+    begin
+      renderer = Codegen::CodeRenderer.new(tmpdir, "Client")
+      renderer.render_namespace(builder.root_namespace.not_nil!)
+      child_file = File.join(tmpdir, "models", "security", "child.cr")
+      content = File.read(child_file)
+      # Both `../parent` and `./../parent` are valid (Crystal normalizes them
+      # identically). The key is it points to the parent directory.
+      content.should contain("../parent")
+      content.should_not contain("require \"./parent\"")
+    ensure
+      FileUtils.rm_rf(tmpdir)
+    end
+  end
+end

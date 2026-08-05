@@ -1,0 +1,40 @@
+require "../spec_helper"
+
+include OpenApiGenerator
+
+# Enums must be wrapped in their namespace modules like classes; otherwise two
+# same-named enums from different dotted namespaces collide as top-level
+# constants ("can't reopen enum").
+describe "Enum namespace wrapping" do
+  it "wraps a sub-namespaced enum in its module" do
+    json = %({
+      "openapi": "3.0.1",
+      "info": {"title": "Test", "version": "1.0.0"},
+      "paths": {"/x": {"get": {"operationId": "getX", "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/microsoft.graph.thing"}}}}}}}},
+      "components": {"schemas": {
+        "microsoft.graph.thing": {"type": "object", "properties": {"m": {"$ref": "#/components/schemas/microsoft.graph.callRecords.modality"}}},
+        "microsoft.graph.modality": {"type": "string", "enum": ["Audio", "Video"]},
+        "microsoft.graph.callRecords.modality": {"type": "string", "enum": ["Data", "ScreenSharing"]}
+      }}
+    })
+    doc = OpenAPI::OpenApiDocument.from_json(json)
+    builder = KiotaBuilder.new("Client", "Models")
+    tree = builder.create_uri_space(doc)
+    builder.create_source_model(tree)
+    Refiners::CrystalRefiner.refine(builder.root_namespace.not_nil!)
+
+    tmpdir = File.join(Dir.tempdir, "enum_ns_#{Random.rand(99999)}")
+    Dir.mkdir_p(tmpdir)
+    begin
+      renderer = Codegen::CodeRenderer.new(tmpdir, "Client")
+      renderer.render_namespace(builder.root_namespace.not_nil!)
+      cr_enum = File.join(tmpdir, "models", "call_records", "modality.cr")
+      File.exists?(cr_enum).should be_true
+      content = File.read(cr_enum)
+      content.should contain("module CallRecords")
+      content.should contain("enum Modality")
+    ensure
+      FileUtils.rm_rf(tmpdir)
+    end
+  end
+end

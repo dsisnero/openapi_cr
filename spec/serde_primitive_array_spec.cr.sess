@@ -1,0 +1,32 @@
+require "./spec_helper"
+require "../src/serde"
+require "json"
+
+struct HasPrimArrays
+  include Serde::Auto
+  property ints : Array(Int32)?
+  property longs : Array(Int64)?
+  property floats : Array(Float64)?
+  property flags : Array(Bool)?
+end
+
+describe "Serde::Auto arrays of primitives" do
+  it "from_json (pull parser)" do
+    body = %({"ints":[1,2],"longs":[10,20],"floats":[1.5,2.5],"flags":[true,false]})
+    o = HasPrimArrays.from_json(body)
+    o.ints.should eq([1, 2])
+    o.longs.should eq([10_i64, 20_i64])
+    o.floats.should eq([1.5, 2.5])
+    o.flags.should eq([true, false])
+  end
+
+  it "deserialize (registry)" do
+    body = %({"ints":[3,4],"longs":[30,40],"floats":[3.5],"flags":[false,true]})
+    d = Serde::JsonDeserializer.new(body.to_slice)
+    o = HasPrimArrays.deserialize(d)
+    o.ints.should eq([3, 4])
+    o.longs.should eq([30_i64, 40_i64])
+    o.floats.should eq([3.5])
+    o.flags.should eq([false, true])
+  end
+end

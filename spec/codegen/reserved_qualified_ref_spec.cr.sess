@@ -1,0 +1,25 @@
+require "../spec_helper"
+include OpenApiGenerator
+
+describe "Reserved-name rename updates qualified references" do
+  it "rewrites qualified discriminator/parent refs to the escaped name" do
+    json = %({
+      "openapi": "3.0.1", "info": {"title": "T", "version": "1.0"},
+      "paths": {"/x": {"get": {"operationId": "getX", "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/microsoft.graph.entity"}}}}}}}},
+      "components": {"schemas": {
+        "microsoft.graph.entity": {"type": "object", "discriminator": {"propertyName": "k", "mapping": {"case": "#/components/schemas/microsoft.graph.security.case"}}, "properties": {"id": {"type": "string"}}},
+        "microsoft.graph.security.case": {"allOf": [{"$ref": "#/components/schemas/microsoft.graph.entity"}, {"type": "object", "properties": {"name": {"type": "string"}}}]}
+      }}
+    })
+    doc = OpenAPI::OpenApiDocument.from_json(json)
+    builder = KiotaBuilder.new("Client", "Models")
+    builder.create_source_model(builder.create_uri_space(doc))
+    Refiners::CrystalRefiner.refine(builder.root_namespace.not_nil!)
+    mn = builder.models_namespace.not_nil!
+    entity = mn.classes.find { |c| c.name == "Entity" }.not_nil!
+    # Case is a Crystal reserved word -> escaped; the qualified discriminator
+    # value must be updated to the escaped name.
+    entity.discriminator_mapping.values.should contain("Security::Case_escaped")
+    entity.discriminator_mapping.values.should_not contain("Security::Case")
+  end
+end

@@ -1,0 +1,54 @@
+require "../spec_helper"
+
+include OpenApiGenerator
+
+# Regression: renaming a class that collides with a Crystal stdlib name
+# (e.g. Channel -> ChannelObject) did not update discriminator_mapping values
+# or parent_class_name references, leaving stale references that resolved to
+# the stdlib type (e.g. ::Channel).
+describe "Disambiguation updates discriminator + parent references" do
+  it "rewrites discriminator_mapping values and parent_class_name for renamed stdlib-named classes" do
+    json = %({
+      "openapi": "3.0.1",
+      "info": {"title": "Test", "version": "1.0.0"},
+      "paths": {
+        "/x": {"get": {"operationId": "getX", "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Entity"}}}}}}}
+      },
+      "components": {
+        "schemas": {
+          "Entity": {
+            "type": "object",
+            "discriminator": {"propertyName": "@odata.type", "mapping": {"channel": "#/components/schemas/Channel"}},
+            "properties": {"id": {"type": "string"}}
+          },
+          "Channel": {
+            "allOf": [
+              {"$ref": "#/components/schemas/Entity"},
+              {"type": "object", "properties": {"name": {"type": "string"}}}
+            ]
+          }
+        }
+      }
+    })
+
+    doc = OpenAPI::OpenApiDocument.from_json(json)
+    builder = KiotaBuilder.new("Client", "Models")
+    tree = builder.create_uri_space(doc)
+    builder.create_source_model(tree)
+    Refiners::CrystalRefiner.refine(builder.root_namespace.not_nil!)
+
+    mn = builder.models_namespace.not_nil!
+    class_names = mn.classes.map(&.name)
+
+    # Channel collides with ::Channel and must be renamed.
+    class_names.should contain("ChannelObject")
+    class_names.should_not contain("Channel")
+
+    entity = mn.classes.find { |c| c.name == "Entity" }.not_nil!
+    entity.discriminator_mapping.values.should contain("ChannelObject")
+    entity.discriminator_mapping.values.should_not contain("Channel")
+
+    child = mn.classes.find { |c| c.name == "ChannelObject" }.not_nil!
+    child.parent_class_name.should eq("Entity")
+  end
+end

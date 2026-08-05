@@ -1,0 +1,33 @@
+require "../spec_helper"
+include OpenApiGenerator
+
+describe "Qualified discriminator/parent ref resolution" do
+  it "resolves qualified subtype names like Security::CaseOperation to their file path" do
+    json = %({
+      "openapi": "3.0.1", "info": {"title": "T", "version": "1.0"},
+      "paths": {"/x": {"get": {"operationId": "getX", "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/microsoft.graph.parent"}}}}}}}},
+      "components": {"schemas": {
+        "microsoft.graph.parent": {"type": "object", "discriminator": {"propertyName": "k", "mapping": {"child": "#/components/schemas/microsoft.graph.security.child"}}, "properties": {"id": {"type": "string"}}},
+        "microsoft.graph.security.child": {"allOf": [{"$ref": "#/components/schemas/microsoft.graph.parent"}, {"type": "object", "properties": {"name": {"type": "string"}}}]}
+      }}
+    })
+    doc = OpenAPI::OpenApiDocument.from_json(json)
+    builder = KiotaBuilder.new("Client", "Models")
+    tree = builder.create_uri_space(doc)
+    builder.create_source_model(tree)
+    Refiners::CrystalRefiner.refine(builder.root_namespace.not_nil!)
+    tmpdir = File.join(Dir.tempdir, "qual_ref_#{Random.rand(99999)}")
+    Dir.mkdir_p(tmpdir)
+    begin
+      renderer = Codegen::CodeRenderer.new(tmpdir, "Client")
+      paths = renderer.render_namespace(builder.root_namespace.not_nil!)
+      parent_file = paths.find { |p| p.ends_with?("parent.cr") && !p.includes?("security") }.not_nil!
+      content = File.read(parent_file)
+      # The parent must NOT emit a file-level require for the qualified-mapped
+      # child (kiota places it in the factory method body).
+      content.should_not contain("require \"./security/child\"")
+    ensure
+      FileUtils.rm_rf(tmpdir)
+    end
+  end
+end

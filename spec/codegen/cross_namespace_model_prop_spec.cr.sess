@@ -1,0 +1,33 @@
+require "../spec_helper"
+include OpenApiGenerator
+
+# A model property whose type is in another (sub-)namespace must render the
+# namespace-qualified constant (e.g. ExternalConnectors::IdentityType), not the
+# bare name, or it resolves to a non-existent constant in the model's module.
+describe "Cross-namespace model property qualification" do
+  it "qualifies a model property type that lives in a sub-namespace" do
+    json = %({
+      "openapi": "3.0.1", "info": {"title": "T", "version": "1.0"},
+      "paths": {"/x": {"get": {"operationId": "getX", "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/microsoft.graph.thing"}}}}}}}},
+      "components": {"schemas": {
+        "microsoft.graph.thing": {"type": "object", "properties": {"idType": {"$ref": "#/components/schemas/microsoft.graph.externalConnectors.identityType"}}},
+        "microsoft.graph.externalConnectors.identityType": {"type": "string", "enum": ["User", "Group"]}
+      }}
+    })
+    doc = OpenAPI::OpenApiDocument.from_json(json)
+    builder = KiotaBuilder.new("Client", "Models")
+    builder.create_source_model(builder.create_uri_space(doc))
+    Refiners::CrystalRefiner.refine(builder.root_namespace.not_nil!)
+    tmpdir = File.join(Dir.tempdir, "xns_#{Random.rand(99999)}")
+    Dir.mkdir_p(tmpdir)
+    begin
+      renderer = Codegen::CodeRenderer.new(tmpdir, "Client")
+      renderer.render_namespace(builder.root_namespace.not_nil!)
+      thing = File.read(File.join(tmpdir, "models", "thing.cr"))
+      thing.should contain("ExternalConnectors::IdentityType")
+      thing.should_not match(/property id_type : IdentityType\?/)
+    ensure
+      FileUtils.rm_rf(tmpdir)
+    end
+  end
+end

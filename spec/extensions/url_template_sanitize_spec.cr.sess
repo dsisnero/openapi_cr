@@ -1,0 +1,16 @@
+require "../spec_helper"
+include OpenApiGenerator::Extensions
+
+describe "URL template parameter sanitization" do
+  it "strips = and , from code symbol names" do
+    ext = OpenApiUrlTreeNodeExtensions
+    ext.sanitize_parameter_name_for_code_symbols("startDateTime=@startDateTime").should eq("startDateTime_startDateTime")
+    ext.sanitize_parameter_name_for_code_symbols("startDateTime=@startDateTime,endDateTime=@endDateTime").should eq("startDateTime_startDateTime_endDateTime_endDateTime")
+  end
+
+  it "preserves valid code symbols as-is" do
+    ext = OpenApiUrlTreeNodeExtensions
+    ext.sanitize_parameter_name_for_code_symbols("userId").should eq("userId")
+    ext.sanitize_parameter_name_for_code_symbols("$select").should eq("select")
+  end
+end

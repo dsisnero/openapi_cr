@@ -1,0 +1,57 @@
+require "./spec_helper"
+require "../src/serde"
+require "json"
+
+struct DeserInner
+  include Serde::Auto
+  property x : Int32
+end
+
+struct DeserOuter
+  include Serde::Auto
+  property name : String
+  property inner : DeserInner?
+  property items : Array(DeserInner)?
+  property extra : JSON::Any?
+end
+
+struct DeserWithString
+  include Serde::Auto
+  property name : String
+  property note : String?
+end
+
+describe "Serde::Auto deserialize path (registry / Serde::Deserializer)" do
+  # Regression: the deserialize(Serde::Deserializer) path skipped JSON::Any,
+  # nested models and arrays-of-models, silently leaving them nil.
+  it "populates nested model, array-of-model and JSON::Any fields" do
+    body = %({"name":"n","inner":{"x":1},"items":[{"x":2},{"x":3}],"extra":{"a":true}})
+    d = Serde::JsonDeserializer.new(body.to_slice)
+    o = DeserOuter.deserialize(d)
+
+    o.name.should eq("n")
+    o.inner.not_nil!.x.should eq(1)
+    o.items.not_nil!.map(&.x).should eq([2, 3])
+    o.extra.not_nil!["a"].as_bool.should be_true
+  end
+
+  it "treats explicit JSON null as nil for nilable fields" do
+    body = %({"name":"n","inner":null,"items":null,"extra":null})
+    d = Serde::JsonDeserializer.new(body.to_slice)
+    o = DeserOuter.deserialize(d)
+
+    o.name.should eq("n")
+    o.inner.should be_nil
+    o.items.should be_nil
+    o.extra.should be_nil
+  end
+
+  it "treats a null-valued nilable String as nil" do
+    body = %({"name":"n","note":null})
+    d = Serde::JsonDeserializer.new(body.to_slice)
+    o = DeserWithString.deserialize(d)
+
+    o.name.should eq("n")
+    o.note.should be_nil
+  end
+end

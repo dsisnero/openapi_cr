@@ -1,0 +1,47 @@
+require "../spec_helper"
+
+include OpenApiGenerator
+
+# Require resolution must resolve cycles from the in-memory CodeDOM, not by
+# re-reading generated files. Re-reading target files per cross-reference is
+# O(edges) disk I/O and makes large specs (Microsoft Graph) impractically slow.
+describe "Require resolution disk I/O" do
+  it "reads each generated file at most once" do
+    json = %({
+      "openapi": "3.0.1",
+      "info": {"title": "Test", "version": "1.0.0"},
+      "paths": {
+        "/x": {"get": {"operationId": "getX", "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Node"}}}}}}}
+      },
+      "components": {
+        "schemas": {
+          "Node": {
+            "type": "object",
+            "discriminator": {"propertyName": "kind", "mapping": {"leaf": "#/components/schemas/Leaf", "branch": "#/components/schemas/Branch"}},
+            "properties": {"id": {"type": "string"}, "children": {"type": "array", "items": {"$ref": "#/components/schemas/Node"}}}
+          },
+          "Leaf": {"allOf": [{"$ref": "#/components/schemas/Node"}, {"type": "object", "properties": {"value": {"type": "string"}, "peer": {"$ref": "#/components/schemas/Branch"}}}]},
+          "Branch": {"allOf": [{"$ref": "#/components/schemas/Node"}, {"type": "object", "properties": {"nodes": {"type": "array", "items": {"$ref": "#/components/schemas/Node"}}, "peer": {"$ref": "#/components/schemas/Leaf"}}}]}
+        }
+      }
+    })
+
+    doc = OpenAPI::OpenApiDocument.from_json(json)
+    builder = KiotaBuilder.new("Client", "Models")
+    tree = builder.create_uri_space(doc)
+    builder.create_source_model(tree)
+    Refiners::CrystalRefiner.refine(builder.root_namespace.not_nil!)
+
+    tmpdir = File.join(Dir.tempdir, "req_perf_#{Random.rand(99999)}")
+    Dir.mkdir_p(tmpdir)
+    begin
+      renderer = Codegen::CodeRenderer.new(tmpdir, "Client")
+      paths = renderer.render_namespace(builder.root_namespace.not_nil!)
+      # Requires are computed from the in-memory CodeDOM and written in the
+      # single initial file write — generated files are never re-read.
+      renderer.disk_reads.should eq(0)
+    ensure
+      FileUtils.rm_rf(tmpdir)
+    end
+  end
+end

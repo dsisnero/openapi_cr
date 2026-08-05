@@ -1,0 +1,50 @@
+require "../spec_helper"
+
+include OpenApiGenerator
+
+describe "Dotted schema-name namespacing" do
+  it "places same-named schemas from different dotted namespaces in distinct namespaces" do
+    json = %({
+      "openapi": "3.0.1",
+      "info": {"title": "Test", "version": "1.0.0"},
+      "paths": {
+        "/x": {"get": {"operationId": "getX", "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/microsoft.graph.entity"}}}}}}}
+      },
+      "components": {
+        "schemas": {
+          "microsoft.graph.entity": {
+            "type": "object",
+            "discriminator": {"propertyName": "@odata.type", "mapping": {"microsoft.graph.endpoint": "#/components/schemas/microsoft.graph.endpoint"}},
+            "properties": {"id": {"type": "string"}}
+          },
+          "microsoft.graph.endpoint": {
+            "allOf": [{"$ref": "#/components/schemas/microsoft.graph.entity"}, {"type": "object", "properties": {"capability": {"type": "string"}}}]
+          },
+          "microsoft.graph.callRecords.endpoint": {
+            "type": "object",
+            "properties": {"userAgent": {"type": "string"}}
+          }
+        }
+      }
+    })
+
+    doc = OpenAPI::OpenApiDocument.from_json(json)
+    builder = KiotaBuilder.new("Client", "Models")
+    tree = builder.create_uri_space(doc)
+    builder.create_source_model(tree)
+    Refiners::CrystalRefiner.refine(builder.root_namespace.not_nil!)
+
+    mn = builder.models_namespace.not_nil!
+
+    # Graph endpoint lives in the models root and inherits Entity.
+    root_endpoint = mn.classes.find { |c| c.name == "Endpoint" }
+    root_endpoint.should_not be_nil
+    root_endpoint.not_nil!.parent_class_name.should eq("Entity")
+
+    # callRecords endpoint lives in a CallRecords sub-namespace.
+    call_records_ns = mn.namespaces.find { |n| n.name.ends_with?("CallRecords") }
+    call_records_ns.should_not be_nil
+    cr_endpoint = call_records_ns.not_nil!.classes.find { |c| c.name == "Endpoint" }
+    cr_endpoint.should_not be_nil
+  end
+end

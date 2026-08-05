@@ -1,0 +1,36 @@
+require "./spec_helper"
+require "../src/serde"
+require "json"
+
+enum SerdeColor
+  Red
+  Green
+  Blue
+end
+
+struct HasEnumArray
+  include Serde::Auto
+  property name : String
+  property colors : Array(SerdeColor)?
+  property required_colors : Array(SerdeColor)
+end
+
+describe "Serde::Auto array-of-enum" do
+  it "deserializes Array(Enum) via from_json (JSON::PullParser path)" do
+    body = %({"name":"x","colors":["Red","Blue"],"required_colors":["Green"]})
+    obj = HasEnumArray.from_json(body)
+
+    obj.name.should eq("x")
+    obj.colors.should eq([SerdeColor::Red, SerdeColor::Blue])
+    obj.required_colors.should eq([SerdeColor::Green])
+  end
+
+  it "deserializes Array(Enum) via deserialize (registry path)" do
+    body = %({"name":"y","colors":["Green","Red"],"required_colors":["Blue"]})
+    d = Serde::JsonDeserializer.new(body.to_slice)
+    obj = HasEnumArray.deserialize(d)
+
+    obj.colors.should eq([SerdeColor::Green, SerdeColor::Red])
+    obj.required_colors.should eq([SerdeColor::Blue])
+  end
+end

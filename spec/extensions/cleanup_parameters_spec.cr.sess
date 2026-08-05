@@ -1,0 +1,29 @@
+require "../spec_helper"
+include OpenApiGenerator::Extensions
+
+describe "cleanup_parameters_from_path (kiota parity)" do
+  ext = OpenApiUrlTreeNodeExtensions
+
+  it "cleans name(idParam='{id}') -> nameWithId" do
+    ext.cleanup_parameters_from_path("name(idParam='{id}')").should eq("nameWithId")
+  end
+
+  it "cleans name(idParam={id}) -> nameWithId" do
+    ext.cleanup_parameters_from_path("name(idParam={id})").should eq("nameWithId")
+  end
+
+  it "cleans name(idParam='{id}',idParam2='{id2}') -> nameWithIdWithId2" do
+    ext.cleanup_parameters_from_path("name(idParam='{id}',idParam2='{id2}')").should eq("nameWithIdWithId2")
+  end
+
+  it "cleans \\(microsoft.graph.getRoleScopeTagsByIds(ids=@ids)\\) -> microsoftGraphGetRoleScopeTagsByIdsWithIds" do
+    ext.cleanup_parameters_from_path("microsoft.graph.getRoleScopeTagsByIds(ids=@ids)").should eq("microsoftGraphGetRoleScopeTagsByIdsWithIds")
+  end
+
+  # ensure no regression on simple segments
+  it "leaves simple segments alone" do
+    ext.cleanup_parameters_from_path("users").should eq("users")
+    ext.cleanup_parameters_from_path("{id}").should eq("{id}")
+    ext.cleanup_parameters_from_path("{application%2Did}").should eq("{application%2Did}")
+  end
+end

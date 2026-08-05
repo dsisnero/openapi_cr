@@ -1,0 +1,95 @@
+require "../spec_helper"
+
+include OpenApiGenerator
+
+# Behavior guard for require-cycle handling (ported from kiota's
+# GoLanguageRefinerTests: CorrectesCircularDependencies + discriminator import
+# tests). Mutual property references are legal in Crystal and must both be
+# emitted; inheritance + discriminator cycles are handled elsewhere (bottom
+# requires). These must hold regardless of how cycle detection is computed.
+private def render_models(json : String)
+  doc = OpenApiGenerator::OpenAPI::OpenApiDocument.from_json(json)
+  builder = OpenApiGenerator::KiotaBuilder.new("Client", "Models")
+  tree = builder.create_uri_space(doc)
+  builder.create_source_model(tree)
+  OpenApiGenerator::Refiners::CrystalRefiner.refine(builder.root_namespace.not_nil!)
+  tmpdir = File.join(Dir.tempdir, "cycle_#{Random.rand(999999)}")
+  Dir.mkdir_p(tmpdir)
+  renderer = OpenApiGenerator::Codegen::CodeRenderer.new(tmpdir, "Client")
+  paths = renderer.render_namespace(builder.root_namespace.not_nil!)
+  {tmpdir, paths}
+end
+
+describe "Require cycle detection" do
+  it "emits mutual requires when both models are subtypes but reference each other only via properties" do
+    json = %({
+      "openapi": "3.0.1",
+      "info": {"title": "Test", "version": "1.0.0"},
+      "paths": {"/x": {"get": {"operationId": "getX", "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Base"}}}}}}}},
+      "components": {"schemas": {
+        "Base": {"type": "object", "properties": {"id": {"type": "string"}}},
+        "A": {"allOf": [{"$ref": "#/components/schemas/Base"}, {"type": "object", "properties": {"b": {"$ref": "#/components/schemas/B"}}}]},
+        "B": {"allOf": [{"$ref": "#/components/schemas/Base"}, {"type": "object", "properties": {"a": {"$ref": "#/components/schemas/A"}}}]}
+      }}
+    })
+    tmpdir, _ = render_models(json)
+    begin
+      a = File.read(File.join(tmpdir, "models", "a.cr"))
+      b = File.read(File.join(tmpdir, "models", "b.cr"))
+      # Neither A nor B inherits the other, so both property requires must be
+      # emitted even though both are subtypes of Base.
+      a.should contain("require \"./b\"")
+      b.should contain("require \"./a\"")
+    ensure
+      FileUtils.rm_rf(tmpdir)
+    end
+  end
+
+  it "emits requires for mutually-referencing (non-inheritance) models" do
+    json = %({
+      "openapi": "3.0.1",
+      "info": {"title": "Test", "version": "1.0.0"},
+      "paths": {"/x": {"get": {"operationId": "getX", "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/A"}}}}}}}},
+      "components": {"schemas": {
+        "A": {"type": "object", "properties": {"b": {"$ref": "#/components/schemas/B"}}},
+        "B": {"type": "object", "properties": {"a": {"$ref": "#/components/schemas/A"}}}
+      }}
+    })
+    tmpdir, _ = render_models(json)
+    begin
+      a = File.read(File.join(tmpdir, "models", "a.cr"))
+      b = File.read(File.join(tmpdir, "models", "b.cr"))
+      a.should contain("require \"./b\"")
+      b.should contain("require \"./a\"")
+    ensure
+      FileUtils.rm_rf(tmpdir)
+    end
+  end
+
+  it "requires the parent at the top of an inheriting child" do
+    json = %({
+      "openapi": "3.0.1",
+      "info": {"title": "Test", "version": "1.0.0"},
+      "paths": {"/x": {"get": {"operationId": "getX", "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Base"}}}}}}}},
+      "components": {"schemas": {
+        "Base": {"type": "object", "discriminator": {"propertyName": "kind", "mapping": {"child": "#/components/schemas/Child"}}, "properties": {"id": {"type": "string"}}},
+        "Child": {"allOf": [{"$ref": "#/components/schemas/Base"}, {"type": "object", "properties": {"name": {"type": "string"}}}]}
+      }}
+    })
+    tmpdir, _ = render_models(json)
+    begin
+      child = File.read(File.join(tmpdir, "models", "child.cr"))
+      base = File.read(File.join(tmpdir, "models", "base.cr"))
+      # child inherits Base -> must require it at the top (before the class).
+      child.should contain("require \"./base\"")
+      child_req_idx = child.index("require \"./base\"").not_nil!
+      child_class_idx = child.index("class Child").not_nil!
+      child_req_idx.should be < child_class_idx
+      # kiota-style: no file-level discriminator require (it goes inside the
+      # factory method body). The child requires the parent at the top.
+      base.should_not contain("require \"./child\"")
+    ensure
+      FileUtils.rm_rf(tmpdir)
+    end
+  end
+end

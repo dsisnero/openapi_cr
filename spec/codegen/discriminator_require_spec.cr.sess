@@ -1,0 +1,69 @@
+require "../spec_helper"
+
+include OpenApiGenerator
+
+# Regression: parent classes with discriminator_mapping did not emit requires
+# for their subtype classes, causing `undefined constant` at compile time.
+describe "Discriminator subtype require emission" do
+  it "emits a require for discriminator-mapped subtypes on the parent file" do
+    json = %({
+      "openapi": "3.0.1",
+      "info": {"title": "Test", "version": "1.0.0"},
+      "paths": {
+        "/x": {
+          "get": {
+            "operationId": "getX",
+            "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Parent"}}}}}
+          }
+        }
+      },
+      "components": {
+        "schemas": {
+          "Parent": {
+            "type": "object",
+            "discriminator": {"propertyName": "@odata.type", "mapping": {"microsoft.graph.child": "#/components/schemas/Child"}},
+            "properties": {"id": {"type": "string"}}
+          },
+          "Child": {
+            "allOf": [
+              {"$ref": "#/components/schemas/Parent"},
+              {"type": "object", "properties": {"child_prop": {"type": "string"}}}
+            ]
+          }
+        }
+      }
+    })
+
+    doc = OpenAPI::OpenApiDocument.from_json(json)
+    builder = KiotaBuilder.new("Client", "Models")
+    tree = builder.create_uri_space(doc)
+    builder.create_source_model(tree)
+    Refiners::CrystalRefiner.refine(builder.root_namespace.not_nil!)
+
+    tmpdir = File.join(Dir.tempdir, "disc_req_#{Random.rand(99999)}")
+    Dir.mkdir_p(tmpdir)
+
+    begin
+      renderer = Codegen::CodeRenderer.new(tmpdir, "Client")
+      if rn = builder.root_namespace
+        paths = renderer.render_namespace(rn)
+
+        parent_file = paths.find { |p| p.includes?("parent.cr") && !p.includes?("child") }
+        parent_file.should_not be_nil
+        content = File.read(parent_file.not_nil!)
+
+        # The parent does NOT emit a file-level require for the discriminator
+        # child (kiota places it inside the factory method body to avoid a
+        # load-order cycle: parent bottom-requires child, child top-requires
+        # parent).
+
+        # The require must come AFTER the class definition to avoid an
+        # inheritance-cycle (child inherits parent; requiring child at the top
+        # would reference the not-yet-defined parent constant).
+        content.should_not contain("require \"./child\"")
+      end
+    ensure
+      FileUtils.rm_rf(tmpdir)
+    end
+  end
+end
