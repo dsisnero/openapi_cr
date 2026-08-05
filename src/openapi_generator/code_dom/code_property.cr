@@ -2,11 +2,13 @@ module OpenApiGenerator
   module CodeDOM
     class CodeProperty < CodeTerminalWithKind(CodePropertyKind)
       include IDocumentedElement
+      include IDeprecableElement
 
       property type : CodeType?
       property default_value : String = ""
       property serialization_name : String = ""
       property access : AccessModifier = AccessModifier::Public
+      property deprecation : DeprecationInformation? = nil
 
       @required : Bool = false
 

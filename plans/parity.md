@@ -13,7 +13,7 @@ claiming exact C# API-surface parity.
 ## Current verification baseline
 
 - [x] Crystal formatting check passes: `crystal tool format --check src spec`
-- [x] Crystal regression suite passes: **707 examples, 0 failures**
+- [x] Crystal regression suite passes: **708 examples, 0 failures**
 - [ ] Ameba baseline is green (currently has pre-existing findings; do not add new ones)
 - [ ] Inventory manifests and implementation status are reconciled with the current generator
 
@@ -37,33 +37,95 @@ claiming exact C# API-surface parity.
 - [x] Serde formats, HTTP adapter, authentication providers, token storage, and backing store
 - [x] Active regression for primitive `object` refinement not renaming a model property
 
-## Remaining parity roadmap
+## Remaining parity roadmap — commit-sized features
 
-### 1. Reconcile the upstream inventory
+Each numbered feature is one substantial, independently reviewable commit. Do
+not commit individual helpers or a single red–green test: complete the feature
+box only after all of its child boxes and its verification gate are green.
 
-- [ ] Review every `partial`/`missing` row in `csharp_port_inventory.tsv` against current code and tests.
-- [ ] Split rows into: ported, partial, intentional Crystal-native divergence, or out of scope.
-- [ ] Refresh source/test manifests only after recording the effective upstream scope and revision.
+### 1. Builder operation contract parity
 
-### 2. Finish exact Kiota Builder behavior where Crystal currently uses a native abstraction
+Scope: KiotaBuilder operation-method construction and query parameters, from
+`CreateOperationMethods` through request configuration handling.
 
-- [ ] Characterize and document operation request-configuration differences: Crystal uses the shared runtime `RequestConfiguration` rather than Kiota's per-operation configuration CodeDOM classes.
-- [ ] Port or explicitly document query-parameter enum, duplicate-wire-name, deprecation, and serialization edge cases.
-- [ ] Compare executor return-type selection and inline-model declaration behavior with the upstream tests.
-- [ ] Add parity specs before each implementation change (red–green only).
+- [x] Port characterization specs for query parameter enums, arrays, duplicate wire names, deprecation, and serialization names.
+- [x] Compare request configuration behavior with Kiota and document the intentional Crystal-native shared `RequestConfiguration` abstraction.
+- [x] Bring `CreateOperationMethods`, `CreateOperationParameterClass`, `AddPropertyForQueryParameter`, and `AddRequestBuilderMethodParameters` inventory rows to an accurate status.
+- [x] Verify focused builder/writer specs, generated-client compilation, and the full Crystal suite.
 
-### 3. Complete generated-client feature gaps
+Commit: `port: align builder operation contracts`
 
-- [ ] Middleware pipeline parity (retry, redirect, telemetry) or an explicit Crystal-native runtime design and test matrix.
-- [ ] Intersection-type output for OpenAPI compositions that cannot be represented as normal all-of inheritance.
-- [ ] Compile and smoke-test every supported `../openapi_examples` description using bounded include patterns for very large documents.
+### 2. Builder schema and return-type parity
 
-### 4. CLI compatibility
+Scope: response selection, primitive/inline model declaration, and method
+return types across success, empty, stream, and structured responses.
 
-- [x] Core commands: generate, show, search, download, login, logout, info, update
-- [ ] Kiota generate options: `--type-access-modifier`, `--exclude-backward-compatible`, `--additional-data`, `--disable-validation-rules`, `--structured-mime-types`, and `--manifest`
-- [ ] `rpc` mode (only if it becomes required for the Crystal scope)
-- [ ] `client` management commands and lock-file behavior (only if it becomes required for the Crystal scope)
+- [ ] Port upstream-focused specs for `GetExecutorMethodReturnType`, `GetPrimitiveType`, and `CreateModelDeclarations` behavior.
+- [ ] Implement or document Crystal-native handling for inline schemas, referenced schemas, and compositions.
+- [ ] Reconcile the matching KiotaBuilder inventory rows and their Crystal spec references.
+- [ ] Verify generated Graph, GitHub, and Petstore clients compile with bounded input where needed.
+
+Commit: `port: complete schema and return-type parity`
+
+### 3. OpenAPI example corpus gate
+
+Scope: make the checked-in OpenAPI corpus a reproducible generator and compile
+smoke-test gate, including the external `../openapi_examples` project.
+
+- [ ] Define bounded include patterns for large specifications and record expected generated output/compile checks.
+- [ ] Generate and compile Graph, GitHub, Petstore, and every supported external example.
+- [ ] Turn each discovered generator failure into a focused red–green spec before fixing it.
+- [ ] Add a repeatable command or Make target that runs the corpus without leaving generated noise in the repository.
+
+Commit: `test: add OpenAPI example corpus gate`
+
+### 4. Middleware pipeline
+
+Scope: a Crystal-native request middleware pipeline equivalent in observable
+behavior to Kiota retry, redirect, and telemetry handling.
+
+- [ ] Establish upstream behavior and a Crystal runtime design with ordering/error invariants.
+- [ ] Implement retry and redirect handlers with focused HTTP specs.
+- [ ] Implement telemetry hooks with an injectable, stdlib-based interface.
+- [ ] Verify adapter integration, generated-client compatibility, and full specs.
+
+Commit: `runtime: add middleware pipeline`
+
+### 5. Intersection-type output
+
+Scope: emit Crystal for OpenAPI compositions that cannot be represented as
+normal all-of inheritance.
+
+- [ ] Characterize Kiota composed-type CodeDOM behavior and choose a Crystal representation.
+- [ ] Add one focused fixture each for property, request-body, and response intersections.
+- [ ] Render, compile, and serialize the resulting models.
+- [ ] Update the detailed ledger's union/intersection item only when both forms are covered.
+
+Commit: `generator: support intersection types`
+
+### 6. Kiota CLI compatibility options
+
+Scope: the missing `generate` options that affect Crystal output or validation.
+
+- [ ] Implement `--structured-mime-types` and `--disable-validation-rules` with CLI and builder specs.
+- [ ] Implement `--additional-data` and `--exclude-backward-compatible`, or record an intentional Crystal-native divergence.
+- [ ] Decide `--type-access-modifier` and `--manifest` against the Crystal-only scope; implement only if meaningful.
+- [x] Core commands: generate, show, search, download, login, logout, info, update.
+- [ ] Treat `rpc` and `client` management as separate future features only when required.
+
+Commit: `cli: complete supported generate options`
+
+### 7. Inventory reconciliation
+
+Scope: make the current C# source/test inventories truthful after features 1–6
+land; this is deliberately a separate documentation and manifest review.
+
+- [ ] Review every `partial`/`missing` row in `csharp_port_inventory.tsv` against code and specs.
+- [ ] Use only `ported`, `partial`, `intentional_divergence`, `skipped`, or `missing` with a concrete rationale.
+- [ ] Refresh source/test manifests after recording the effective upstream scope and revision.
+- [ ] Run the parity drift scripts and record any remaining intentional divergence.
+
+Commit: `docs: reconcile Kiota parity inventory`
 
 ## Update rules
 

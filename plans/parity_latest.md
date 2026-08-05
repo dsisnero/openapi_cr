@@ -7,7 +7,7 @@ Master roadmap: [`plans/parity.md`](parity.md)
 This is the detailed completion ledger for the master roadmap. It records
 implemented features; open work is sequenced in `parity.md`.
 
-707 specs, 0 failures as of 2026-08-05
+708 specs, 0 failures as of 2026-08-05
 
 ---
 

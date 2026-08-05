@@ -130,6 +130,8 @@ module OpenApiGenerator
             element_type = type.generic_type_parameter_values.first
             element_name = CrystalConventions.crystal_type(element_type.name)
             return "Array(#{element_name})"
+          elsif definition = type.type_definition
+            return "Array(#{CrystalConventions.crystal_type(definition.name)})"
           else
             return "Array(JSON::Any)"
           end

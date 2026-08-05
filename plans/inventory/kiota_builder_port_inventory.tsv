@@ -3,12 +3,12 @@ CreateRequestBuilderClass	ported	src/openapi_generator/kiota_builder.cr:55	Creat
 CreateUrlManagement	ported	src/openapi_generator/kiota_builder.cr:331	Adds urlTemplate, requestAdapter, pathParameters properties
 CreateIndexer	ported	src/openapi_generator/kiota_builder.cr:110	Creates indexer for parameterized children
 CreateProperty	ported	src/openapi_generator/kiota_builder.cr:138	Creates sub-builder property
-CreateOperationMethods	partial	src/openapi_generator/kiota_builder.cr:155	Missing: CreateOperationParameterClass, requestConfigClass, GetExecutorMethodReturnType, AddErrorMappings, AddRequestBuilderMethodParameters, generator method
-CreateOperationParameterClass	partial	src/openapi_generator/kiota_builder.cr:180	Creates query param class but doesn't wire it to requestConfig or method
-AddPropertyForQueryParameter	missing	-	Adds CodeProperty of kind QueryParameter with type resolution
+CreateOperationMethods	intentional_divergence	src/openapi_generator/kiota_builder.cr:288	Creates executor/generator methods and query parameter classes; Crystal writers use the shared runtime RequestConfiguration rather than Kiota's per-operation configuration CodeDOM class
+CreateOperationParameterClass	ported	src/openapi_generator/kiota_builder.cr:299	Combines path and operation query parameters; creates documented QueryParameters inner class with duplicate-wire suppression and symbol disambiguation
+AddPropertyForQueryParameter	ported	src/openapi_generator/kiota_builder.cr:351	Creates query properties with primitive/array/inline-enum types, serialization names, and deprecation metadata
 CreateModelDeclarations	missing	-	Creates model types for schemas (referenced + inline)
 GetExecutorMethodReturnType	missing	-	Resolves executor return type from response schema
-AddRequestBuilderMethodParameters	partial	-	Body param added but not requestConfig class linkage
+AddRequestBuilderMethodParameters	intentional_divergence	src/openapi_generator/codegen/writers/method_writer.cr:76	Crystal methods receive the shared runtime RequestConfiguration directly; no per-operation request-configuration CodeDOM class is emitted
 AddErrorMappingsForExecutorMethod	missing	-	Adds error mappings to executor methods
 CreateModelClass	ported	src/openapi_generator/kiota_builder.cr:220	Creates CodeClass from component/definition schema
 ResolveTypeForSchema	ported	src/openapi_generator/kiota_builder.cr:294	Resolves CodeType from schema

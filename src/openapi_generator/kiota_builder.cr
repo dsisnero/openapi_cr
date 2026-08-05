@@ -311,28 +311,101 @@ module OpenApiGenerator
       class_name = "#{parent_class.name}#{op_name}QueryParameters"
       parameter_class = CodeDOM::CodeClass.new(name: class_name)
       parameter_class.kind = CodeDOM::CodeClassKind::QueryParameters
+      parameter_class.documentation.description_template = operation.description || operation.summary || ""
       parent_class.add_child_element(parameter_class)
 
       query_params.each do |query_param|
-        code_name = Extensions::OpenApiUrlTreeNodeExtensions.sanitize_parameter_name_for_code_symbols(query_param.name)
+        wire_name = query_param.name
+        next if parameter_class.properties.any? { |prop| prop.wire_name == wire_name }
+
+        code_name = unique_query_parameter_name(parameter_class, wire_name)
         prop = CodeDOM::CodeProperty.new(name: code_name)
         prop.kind = CodeDOM::CodePropertyKind::QueryParameter
+        prop.documentation.description_template = query_param.description || ""
+        if query_param.deprecated
+          deprecation = CodeDOM::DeprecationInformation.new
+          deprecation.description = "This query parameter is deprecated."
+          prop.deprecation = deprecation
+        end
 
         schema = query_param.schema
         if schema
-          prop.type = resolve_type_for_schema(schema) || CodeDOM::CodeType.new(name: "string")
+          prop.type = query_parameter_type(parameter_class, http_method, wire_name, schema)
         else
           prop.type = CodeDOM::CodeType.new(name: "string")
         end
 
-        if query_param.name != code_name
-          prop.serialization_name = query_param.name
+        if wire_name != code_name
+          prop.serialization_name = wire_name
         end
 
         parameter_class.add_property(prop)
       end
 
       parameter_class
+    end
+
+    private def unique_query_parameter_name(parameter_class : CodeDOM::CodeClass, wire_name : String) : String
+      base_name = Extensions::OpenApiUrlTreeNodeExtensions.sanitize_parameter_name_for_code_symbols(wire_name)
+      return base_name unless parameter_class.contains_member?(base_name)
+
+      suffix = 0
+      loop do
+        candidate = "#{base_name}#{suffix}"
+        return candidate unless parameter_class.contains_member?(candidate)
+        suffix += 1
+      end
+    end
+
+    private def query_parameter_type(
+      parameter_class : CodeDOM::CodeClass,
+      http_method : String,
+      wire_name : String,
+      schema : OpenAPI::OpenApiSchema,
+    ) : CodeDOM::CodeType
+      enum_schema = if Extensions::OpenApiSchemaExtensions.array?(schema)
+                      schema.items
+                    else
+                      schema
+                    end
+
+      if enum_schema
+        inline_enum = enum_schema.ref.nil? || enum_schema.ref.try(&.empty?) == true
+        if inline_enum && Extensions::OpenApiSchemaExtensions.enum?(enum_schema)
+          enum_definition = create_inline_query_parameter_enum(parameter_class, http_method, wire_name, enum_schema)
+          type = CodeDOM::CodeType.new(name: enum_definition.name)
+          type.type_definition = enum_definition
+          type.collection_kind = CodeDOM::CodeTypeCollectionKind::Array if Extensions::OpenApiSchemaExtensions.array?(schema)
+          return type
+        end
+      end
+
+      resolve_type_for_schema(schema) || CodeDOM::CodeType.new(name: "string")
+    end
+
+    private def create_inline_query_parameter_enum(
+      parameter_class : CodeDOM::CodeClass,
+      http_method : String,
+      wire_name : String,
+      schema : OpenAPI::OpenApiSchema,
+    ) : CodeDOM::CodeEnum
+      request_builder = parameter_class.parent.as(CodeDOM::CodeClass)
+      namespace = request_builder.parent.as(CodeDOM::CodeNamespace)
+      enum_name = "#{http_method.downcase.capitalize}#{to_pascal_case(Extensions::OpenApiUrlTreeNodeExtensions.sanitize_parameter_name_for_code_symbols(wire_name))}QueryParameterType"
+
+      existing = namespace.find_child_by_name(enum_name, find_in_child_elements: false)
+      return existing.as(CodeDOM::CodeEnum) if existing.is_a?(CodeDOM::CodeEnum)
+
+      enum_definition = CodeDOM::CodeEnum.new(name: enum_name)
+      enum_definition.documentation.description_template = schema.description || ""
+      (schema.enum_values || [] of JSON::Any).each do |value|
+        serialized = value.raw.to_s
+        option = CodeDOM::CodeEnumOption.new(name: to_pascal_case(serialized))
+        option.serialization_name = serialized
+        enum_definition.add_option(option)
+      end
+      namespace.add_enum(enum_definition)
+      enum_definition
     end
 
     private def create_single_operation_method(
