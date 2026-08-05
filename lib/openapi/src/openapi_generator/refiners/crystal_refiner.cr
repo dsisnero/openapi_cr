@@ -5,8 +5,8 @@ module OpenApiGenerator
       "def", "do", "else", "elsif", "end", "ensure", "enum", "extend",
       "false", "for", "fun", "if", "in", "include", "instance_sizeof",
       "lib", "macro", "module", "next", "nil", "of", "out", "pointerof",
-      "private", "protected", "require", "rescue", "return", "select",
-      "self", "sizeof", "struct", "super", "then", "true", "typeof",
+      "private", "protected", "require", "rescue", "return", "sealed",
+      "select", "self", "sizeof", "struct", "super", "then", "true", "typeof",
       "union", "unless", "until", "when", "while", "with", "yield",
     }
 
@@ -59,6 +59,7 @@ module OpenApiGenerator
       end
 
       def apply : Nil
+        add_namespace_imports(@root)
         disambiguate_class_names(@root)
         replace_reserved_names(@root)
         replace_reserved_namespace_segments(@root)
@@ -70,6 +71,111 @@ module OpenApiGenerator
         move_request_builder_properties_to_base_type(@root)
         add_query_parameter_mapper_methods(@root)
         add_backing_store_to_models(@root) if @@uses_backing_store
+      end
+
+      # Port of RubyRefiner.AddNamespaceModuleImports.
+      # Sets module_wrappers on CodeClass elements and namespace_name on CodeType
+      # references so the renderer can generate module-blocks and namespace-qualified types.
+      private def add_namespace_imports(current : CodeDOM::CodeNamespace) : Nil
+        current.classes.each do |klass|
+          set_module_wrappers(klass, current)
+          set_type_namespaces(klass, current)
+        end
+
+        current.namespaces.each do |child_ns|
+          add_namespace_imports(child_ns)
+        end
+      end
+
+      private def set_module_wrappers(klass : CodeDOM::CodeClass, ns : CodeDOM::CodeNamespace) : Nil
+        ns_name = ns.name
+        return if ns_name.empty?
+
+        segments = ns_name.split('.', remove_empty: true)
+
+        if !segments.empty? && segments[0] == @client_ns_name
+          segments = segments[1..]
+        end
+
+        return if segments.empty?
+
+        klass.module_wrappers = segments.map { |s| to_pascal_case(s) }
+      end
+
+      private def set_type_namespaces(klass : CodeDOM::CodeClass, ns : CodeDOM::CodeNamespace) : Nil
+        current_ns = ns.name
+
+        klass.properties.each do |prop|
+          next unless (pt = prop.type)
+          next unless pt.namespace_name.empty?
+
+          target_ns = resolve_type_namespace(pt, current_ns)
+          pt.namespace_name = target_ns if target_ns
+        end
+
+        klass.methods.each do |meth|
+          if (rt = meth.return_type) && rt.namespace_name.empty?
+            target_ns = resolve_type_namespace(rt, current_ns)
+            rt.namespace_name = target_ns if target_ns
+          end
+          meth.parameters.each do |param|
+            if (pt = param.type.as?(CodeDOM::CodeType)) && pt.namespace_name.empty?
+              target_ns = resolve_type_namespace(pt, current_ns)
+              pt.namespace_name = target_ns if target_ns
+            end
+          end
+          meth.error_mappings.each_value do |error_type|
+            next unless error_type
+            next unless error_type.namespace_name.empty?
+            target_ns = resolve_type_namespace(error_type, current_ns)
+            error_type.namespace_name = target_ns if target_ns
+          end
+        end
+      end
+
+      private def resolve_type_namespace(type : CodeDOM::CodeType, current_ns : String) : String?
+        return nil if type.name.empty?
+        return nil if primitives.includes?(type.name.downcase)
+
+        if type.type_definition
+          if (parent = type.type_definition.not_nil!.parent) && parent.is_a?(CodeDOM::CodeNamespace)
+            pns = parent.as(CodeDOM::CodeNamespace).name
+            return pns unless pns.empty?
+          end
+        end
+
+        target = find_class_in_namespaces(type.name, @root)
+        return nil unless target
+
+        target_ns_name = if (p = target.parent) && p.is_a?(CodeDOM::CodeNamespace)
+                           p.as(CodeDOM::CodeNamespace).name
+                         else
+                           ""
+                         end
+
+        target_ns_name.empty? ? nil : target_ns_name
+      end
+
+      private def find_class_in_namespaces(name : String, ns : CodeDOM::CodeNamespace) : CodeDOM::CodeClass?
+        children = ns.get_child_elements(inner_only: true)
+        children.each do |child|
+          if child.is_a?(CodeDOM::CodeClass) && child.name == name
+            return child
+          elsif child.is_a?(CodeDOM::CodeNamespace)
+            if found = find_class_in_namespaces(name, child)
+              return found
+            end
+          end
+        end
+        nil
+      end
+
+      private def primitives
+        {"string", "integer", "int32", "int64", "number", "float64", "boolean", "bool", "nil", "void", "object", "array", "bytes"}
+      end
+
+      private def to_pascal_case(str : String) : String
+        str.split('_').map { |part| part.empty? ? part : part[0].upcase + part[1..] }.join
       end
 
       private def move_request_builder_properties_to_base_type(current : CodeDOM::CodeNamespace) : Nil
@@ -203,7 +309,7 @@ module OpenApiGenerator
 
             snake = to_snake_case(prop.name)
             if snake != prop.name
-              prop.serialization_name = prop.name
+              prop.serialization_name = prop.name if prop.serialization_name.empty?
               prop.name = snake
             end
           end
@@ -223,17 +329,45 @@ module OpenApiGenerator
       end
 
       private def replace_reserved_names(current : CodeDOM::CodeNamespace) : Nil
+        renames = {} of String => String
+        collect_reserved_renames(current, renames)
+        unless renames.empty?
+          @root.update_references_to_renamed_classes(renames)
+        end
+      end
+
+      private def collect_reserved_renames(current : CodeDOM::CodeNamespace, renames : Hash(String, String)) : Nil
         current.classes.each do |klass|
-          escape_reserved_name(klass)
-          klass.properties.each { |prop| escape_reserved_name(prop) }
+          if escaped = escaped_name_for(klass.name)
+            renames[klass.name] = escaped
+            klass.name = escaped
+          end
+          klass.properties.each do |prop|
+            if escaped = escaped_name_for(prop.name)
+              if prop.responds_to?(:serialization_name=)
+                prop.serialization_name = prop.name if prop.serialization_name.empty?
+              end
+              prop.name = escaped
+            end
+          end
         end
 
         current.enums.each do |enum_def|
-          escape_reserved_name(enum_def)
+          if escaped = escaped_name_for(enum_def.name)
+            renames[enum_def.name] = escaped
+            enum_def.name = escaped
+          end
         end
 
         current.namespaces.each do |child_ns|
-          replace_reserved_names(child_ns)
+          collect_reserved_renames(child_ns, renames)
+        end
+      end
+
+      private def escaped_name_for(name : String) : String?
+        return nil if name.empty?
+        if CRYSTAL_RESERVED_NAMES.includes?(name.downcase)
+          "#{name}_escaped"
         end
       end
 
@@ -251,43 +385,85 @@ module OpenApiGenerator
         end
       end
 
-private def replace_reserved_namespace_segments(current : CodeDOM::CodeNamespace) : Nil
-    current.namespaces.each do |ns|
-      if CRYSTAL_RESERVED_NAMES.includes?(ns.name.downcase)
-        ns.name = "#{ns.name}_namespace"
-      end
-      replace_reserved_namespace_segments(ns)
-    end
-  end
-
-  private def disambiguate_class_names(current : CodeDOM::CodeNamespace) : Nil
-    current.classes.each do |klass|
-      next unless klass.kind == CodeDOM::CodeClassKind::Model
-      if CRYSTAL_STDLIB_NAMES.includes?(klass.name.downcase)
-        klass.name = "#{klass.name}Object"
-      end
-    end
-    current.namespaces.each do |child_ns|
-      disambiguate_class_names(child_ns)
-    end
-  end
-
-  private def disambiguate_same_name_properties(current : CodeDOM::CodeNamespace) : Nil
-    current.classes.each do |klass|
-      klass_name = klass.name.downcase
-      klass.properties.each do |prop|
-        next if prop.kind == CodeDOM::CodePropertyKind::PathParameters || prop.kind == CodeDOM::CodePropertyKind::RequestAdapter
-        next if prop.kind == CodeDOM::CodePropertyKind::UrlTemplate || prop.kind == CodeDOM::CodePropertyKind::BackingStore
-        if prop.name.downcase == klass_name
-          prop.serialization_name = prop.name
-          prop.name = "#{prop.name}_prop"
+      private def replace_reserved_namespace_segments(current : CodeDOM::CodeNamespace) : Nil
+        current.namespaces.each do |ns|
+          if CRYSTAL_RESERVED_NAMES.includes?(ns.name.downcase)
+            ns.name = "#{ns.name}_namespace"
+          end
+          replace_reserved_namespace_segments(ns)
         end
       end
-    end
-    current.namespaces.each do |child_ns|
-      disambiguate_same_name_properties(child_ns)
-    end
-  end
+
+      private def disambiguate_class_names(current : CodeDOM::CodeNamespace) : Nil
+        current.classes.each do |klass|
+          next unless klass.kind == CodeDOM::CodeClassKind::Model
+          if CRYSTAL_STDLIB_NAMES.includes?(klass.name.downcase)
+            old_name = klass.name
+            klass.name = "#{klass.name}Object"
+            update_type_references(current.root_namespace, old_name, klass.name)
+          end
+        end
+        current.namespaces.each do |child_ns|
+          disambiguate_class_names(child_ns)
+        end
+      end
+
+      private def update_type_references(ns : CodeDOM::CodeNamespace, old_name : String, new_name : String) : Nil
+        ns.classes.each do |klass|
+          update_type_in_properties(klass, old_name, new_name)
+          update_type_in_methods(klass, old_name, new_name)
+          klass.get_child_elements(inner_only: true).each do |el|
+            if el.is_a?(CodeDOM::CodeIndexer)
+              if rt = el.return_type
+                update_type(rt.as?(CodeDOM::CodeType), old_name, new_name)
+              end
+            end
+          end
+        end
+        ns.namespaces.each do |child_ns|
+          update_type_references(child_ns, old_name, new_name)
+        end
+      end
+
+      private def update_type_in_properties(klass : CodeDOM::CodeClass, old_name : String, new_name : String) : Nil
+        klass.properties.each do |prop|
+          update_type(prop.type, old_name, new_name)
+        end
+      end
+
+      private def update_type_in_methods(klass : CodeDOM::CodeClass, old_name : String, new_name : String) : Nil
+        klass.methods.each do |meth|
+          update_type(meth.return_type, old_name, new_name)
+        end
+      end
+
+      private def update_type(type : CodeDOM::CodeType?, old_name : String, new_name : String) : Nil
+        return unless type
+        if type.name == old_name
+          type.name = new_name
+        end
+        type.generic_type_parameter_values.each do |gen_type|
+          update_type(gen_type, old_name, new_name)
+        end
+      end
+
+      private def disambiguate_same_name_properties(current : CodeDOM::CodeNamespace) : Nil
+        current.classes.each do |klass|
+          klass_name = klass.name.downcase
+          klass.properties.each do |prop|
+            next if prop.kind == CodeDOM::CodePropertyKind::PathParameters || prop.kind == CodeDOM::CodePropertyKind::RequestAdapter
+            next if prop.kind == CodeDOM::CodePropertyKind::UrlTemplate || prop.kind == CodeDOM::CodePropertyKind::BackingStore
+            if prop.name.downcase == klass_name
+              prop.serialization_name = prop.name if prop.serialization_name.empty?
+              prop.name = "#{prop.name}_prop"
+            end
+          end
+        end
+        current.namespaces.each do |child_ns|
+          disambiguate_same_name_properties(child_ns)
+        end
+      end
+
       private def add_backing_store_to_models(current : CodeDOM::CodeNamespace) : Nil
         current.classes.each do |klass|
           next unless klass.kind == CodeDOM::CodeClassKind::Model

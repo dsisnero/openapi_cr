@@ -82,6 +82,39 @@ module OpenApiGenerator
           segment
         end
       end
+
+      def to_s(max_depth : Int32 = -1) : String
+        String.build do |io|
+          write_tree(io, "", max_depth)
+        end
+      end
+
+      def write_tree(io : IO, prefix : String, max_depth : Int32, current_depth : Int32 = 0)
+        return if max_depth >= 0 && current_depth > max_depth
+
+        seg = deduplicated_segment
+        label = if seg == PATH_SEPARATOR.to_s
+                  "/"
+                else
+                  seg
+                end
+
+        io << prefix << label
+
+        if has_operations?
+          methods = path_items["default"]?.try(&.operations.keys) || [] of String
+          unless methods.empty?
+            io << "  [" << methods.join(", ") << "]"
+          end
+        end
+
+        io << '\n'
+
+        child_prefix = prefix + "  "
+        children.each_value do |child|
+          child.write_tree(io, child_prefix, max_depth, current_depth + 1)
+        end
+      end
     end
   end
 end

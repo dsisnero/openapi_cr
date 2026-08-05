@@ -114,7 +114,6 @@ module OpenApiGenerator
         return unless class_name
 
         current_ns_name = @class_to_ns[file_path]? || ""
-        return if current_ns_name.empty?
 
         klass = find_class_in_ns(class_name, current_ns_name, ns)
         return unless klass

@@ -2,6 +2,7 @@ module OpenApiGenerator
   module CodeDOM
     class CodeEnum < CodeBlock
       include IDocumentedElement
+      include ITypeDefinition
 
       property access : AccessModifier = AccessModifier::Public
 

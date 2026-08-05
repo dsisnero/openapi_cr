@@ -210,13 +210,15 @@ describe OpenApiUrlTreeNodeExtensions do
     end
 
     it "converts {param-name} to WithParamName" do
+      # Bare {param} without prefix+equals: not matched by kiota's regex,
+      # so the segment is left untouched and handled by downstream code.
       result = OpenApiUrlTreeNodeExtensions.cleanup_parameters_from_path("{param-name}")
-      result.should eq("WithParamName")
+      result.should eq("{param-name}")
     end
 
-    it "converts param='{id}' to WithParam" do
+    it "converts param='{id}' to WithId (equals present -> prefix dropped)" do
       result = OpenApiUrlTreeNodeExtensions.cleanup_parameters_from_path("param='{id}'")
-      result.should eq("WithParam")
+      result.should eq("WithId")
     end
 
     it "returns empty for empty input" do

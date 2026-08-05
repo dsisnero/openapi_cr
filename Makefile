@@ -78,7 +78,7 @@ compare: generate
 # are discovered with the wktrees CLI. Per-server entries are "name|spec|Client"
 # with spec paths relative to this worktree.
 EXAMPLE_SERVERS := \
-	msgraph:examples/msgraph/msgraph.yaml:ApiClient \
+	msgraph:examples/msgraph/msgraph_v1_latest.json:ApiClient \
 	github:examples/github.json:GitHubClient \
 	petstore:examples/SwaggerPetStore.json:PetStore
 SERVER ?=

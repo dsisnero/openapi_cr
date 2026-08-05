@@ -147,6 +147,8 @@ module OpenApiGenerator
         target = find_class_in_namespaces(type.name, @root)
         return nil unless target
 
+        type.type_definition = target unless type.type_definition
+
         target_ns_name = if (p = target.parent) && p.is_a?(CodeDOM::CodeNamespace)
                            p.as(CodeDOM::CodeNamespace).name
                          else
@@ -156,10 +158,10 @@ module OpenApiGenerator
         target_ns_name.empty? ? nil : target_ns_name
       end
 
-      private def find_class_in_namespaces(name : String, ns : CodeDOM::CodeNamespace) : CodeDOM::CodeClass?
+      private def find_class_in_namespaces(name : String, ns : CodeDOM::CodeNamespace) : CodeDOM::CodeElement?
         children = ns.get_child_elements(inner_only: true)
         children.each do |child|
-          if child.is_a?(CodeDOM::CodeClass) && child.name == name
+          if child.is_a?(CodeDOM::ITypeDefinition) && child.name == name
             return child
           elsif child.is_a?(CodeDOM::CodeNamespace)
             if found = find_class_in_namespaces(name, child)

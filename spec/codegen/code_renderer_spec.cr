@@ -44,6 +44,18 @@ describe CrystalConventions do
     it "returns unknown types as-is" do
       CrystalConventions.crystal_type("CustomType").should eq("CustomType")
     end
+
+    it "capitalizes first letter of non-primitive lowercase types for nilable syntax" do
+      CrystalConventions.crystal_type("reference_numeric").should eq("Reference_numeric")
+    end
+
+    it "does not change already-uppercase non-primitive types" do
+      CrystalConventions.crystal_type("Reference_numeric").should eq("Reference_numeric")
+    end
+
+    it "does not change primitive types (lowercase input still maps)" do
+      CrystalConventions.crystal_type("string").should eq("String")
+    end
   end
 end
 

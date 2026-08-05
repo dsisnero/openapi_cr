@@ -34,33 +34,18 @@ module OpenApiGenerator
       def self.cleanup_parameters_from_path(path_segment : String) : String
         return path_segment if path_segment.empty?
 
-        cleaned = path_segment
-          .gsub("()", "")
-          .gsub("$", "")
-          .gsub("-", "_")
-          .gsub("(", "").gsub(")", "")
-          .gsub(/\w+='?\{([\w@.\-]+)\}'?,?/) { |_match, regex_md|
-            name = regex_md[1]
-            if m = path_segment.match(/(\w+)?='?\{([\w@.\-]+)\}'?/)
-              if m[1]?
-                "With#{m[1].capitalize}"
-              else
-                "With#{name.gsub("@", "").split(/[_.\-]/).map(&.capitalize).join}"
-              end
-            end
-          }
-          .gsub(/\{([\w@.\-]+)\}/) { |_match, regex_md|
-            name = regex_md[1]
-            "With#{name.gsub("@", "").split(/[_.\-]/).map(&.capitalize).join}"
-          }
-          .gsub(/(\w+)='[@\w.\-]+',?/) { |md|
-            name = md[1]?.to_s
-            "With#{name.capitalize}"
-          }
-          .gsub(")", "")
-          .gsub("(", "")
-
-        cleaned
+        path_segment.gsub(/=@(\w+)/, "={\\1}").gsub(/(\w+)?(=?)'?\{(\w+)\}'?,?/) do |match, regex_md|
+          prefix = regex_md[1]?
+          equals = regex_md[2]?
+          param_name = regex_md[3]?
+          next match unless param_name
+          if equals && !equals.empty?
+            "With#{param_name[0].upcase}#{param_name[1..]}"
+          else
+            pfx = prefix ? "#{prefix}" : ""
+            "#{pfx}With#{param_name[0].upcase}#{param_name[1..]}"
+          end
+        end.gsub(")", "").gsub("(", "")
       end
 
       def self.replace_single_parameter_by_item(segment : String) : String

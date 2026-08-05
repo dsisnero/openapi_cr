@@ -26,19 +26,77 @@ module OpenApiGenerator
 
     def filter_paths(doc : OpenAPI::OpenApiDocument, *, include_patterns : Array(String) = [] of String, exclude_patterns : Array(String) = [] of String) : Nil
       return unless paths = doc.paths
+      return if include_patterns.empty? && exclude_patterns.empty?
 
-      keys_to_remove = [] of String
+      includes = parse_filter_patterns(include_patterns)
+      excludes = parse_filter_patterns(exclude_patterns)
+      non_operation_includes = includes.select { |pattern| pattern[1].empty? }
+      non_operation_excludes = excludes.select { |pattern| pattern[1].empty? }
+      operation_includes = includes.reject { |pattern| pattern[1].empty? }
+      operation_excludes = excludes.reject { |pattern| pattern[1].empty? }
 
-      paths.each_key do |path|
-        included = include_patterns.empty? || include_patterns.any? { |pat| File.match?(pat, path) }
-        excluded = exclude_patterns.any? { |pat| File.match?(pat, path) }
+      paths.keys.each do |path|
+        remove_path = (!non_operation_includes.empty? && !matches_any_path?(non_operation_includes, path)) ||
+                      matches_any_path?(non_operation_excludes, path)
+        paths.delete(path) if remove_path && !matches_any_path?(operation_includes, path)
+      end
 
-        if !included || excluded
-          keys_to_remove << path
+      paths.each do |path, item|
+        unless matches_any_path?(non_operation_includes, path)
+          item.operations.keys.each do |operation|
+            if !operation_includes.empty? && !matches_operation?(operation_includes, path, operation)
+              remove_operation(item, operation)
+            end
+          end
+        end
+
+        item.operations.keys.each do |operation|
+          remove_operation(item, operation) if matches_operation?(operation_excludes, path, operation)
         end
       end
 
-      keys_to_remove.each { |k| paths.delete(k) }
+      paths.keys.each { |path| paths.delete(path) if paths[path].operations.empty? }
+    end
+
+    private def parse_filter_patterns(patterns : Array(String)) : Array(Tuple(String, Set(String)))
+      patterns.map do |pattern|
+        parts = pattern.split('#')
+        path_pattern = parts[0]
+        operation_list = parts[1]?
+        operations = Set(String).new
+        operation_list.try do |list|
+          list.split(',').each do |operation|
+            normalized = operation.strip.upcase
+            operations << normalized unless normalized.empty?
+          end
+        end
+        # Kiota treats names inside a path index as wildcards, so a filter for
+        # `{id}` also selects a description that calls it `{user-id}`.
+        {path_pattern.gsub(/\{[\w\d-]+\}/, "{*}"), operations}
+      end
+    end
+
+    private def matches_any_path?(patterns : Array(Tuple(String, Set(String))), path : String) : Bool
+      patterns.any? { |pattern, _| File.match?(pattern.downcase, path.downcase) }
+    end
+
+    private def matches_operation?(patterns : Array(Tuple(String, Set(String))), path : String, operation : String) : Bool
+      patterns.any? do |pattern, operations|
+        File.match?(pattern.downcase, path.downcase) && operations.includes?(operation.upcase)
+      end
+    end
+
+    private def remove_operation(item : OpenAPI::OpenApiPathItem, operation : String) : Nil
+      case operation.upcase
+      when "GET"     then item.get = nil
+      when "PUT"     then item.put = nil
+      when "POST"    then item.post = nil
+      when "DELETE"  then item.delete = nil
+      when "OPTIONS" then item.options = nil
+      when "HEAD"    then item.head = nil
+      when "PATCH"   then item.patch = nil
+      when "TRACE"   then item.trace = nil
+      end
     end
 
     def create_source_model(root : OpenAPI::OpenApiUrlTreeNode) : CodeDOM::CodeNamespace
@@ -48,6 +106,7 @@ module OpenApiGenerator
         @models_namespace = rn.add_namespace(@models_namespace_name)
         create_models_from_components
         create_request_builder_class(code_namespace, root, root)
+        map_type_definitions(rn)
         rn
       else
         raise "failed to initialize root namespace"
@@ -169,7 +228,7 @@ module OpenApiGenerator
       parent_node : OpenAPI::OpenApiUrlTreeNode,
     )
       indexer = CodeDOM::CodeIndexer.new(name: "#{node_navigation_name(child_node)}-indexer")
-      param_name = node_navigation_name(child_node)
+      param_name = node_navigation_name(child_node).gsub("$", "").gsub("-", "")
       param = CodeDOM::CodeParameter.new(name: param_name)
       param.kind = CodeDOM::CodeParameterKind::Path
 
@@ -538,7 +597,9 @@ module OpenApiGenerator
             name: to_pascal_case(member.ref.not_nil!.split('/').last.split('.').last),
             namespace_name: @models_namespace_name
           )
-          variant_prop.type.as(CodeDOM::CodeType).type_definition = ns.find_child_by_name(variant_prop.type.not_nil!.name, find_in_child_elements: false)
+          if td = ns.find_child_by_name(variant_prop.type.not_nil!.name, find_in_child_elements: false)
+            variant_prop.type.as(CodeDOM::CodeType).type_definition = td if td.is_a?(CodeDOM::ITypeDefinition)
+          end
         elsif member.type
           variant_prop.type = resolve_type_for_schema(member)
         end
@@ -764,6 +825,9 @@ module OpenApiGenerator
         next unless error_type
         next if error_type.name == "object" || error_type.name == "Nil"
 
+        if definition = error_type.type_definition.as?(CodeDOM::CodeClass)
+          definition.kind = CodeDOM::CodeClassKind::ErrorModel
+        end
         code_method.error_mappings[code.upcase] = error_type
       end
     end
@@ -812,6 +876,65 @@ module OpenApiGenerator
       end
 
       "application/json"
+    end
+
+    private def clean_symbol_name(schema_name : String) : String
+      short = schema_name.split('.').last
+      to_pascal_case(short)
+    end
+
+    private def map_type_definitions(root_ns : CodeDOM::CodeNamespace) : Nil
+      unmapped = collect_unmapped_types(root_ns)
+      return if unmapped.empty?
+
+      unmapped.group_by(&.name).each do |type_name, types|
+        definition = find_type_definition(root_ns, type_name)
+        next unless definition
+        types.each { |t| t.type_definition = definition }
+      end
+    end
+
+    private def find_type_definition(root_ns : CodeDOM::CodeNamespace, type_name : String) : CodeDOM::CodeElement?
+      if definition = root_ns.find_child_by_name(type_name, find_in_child_elements: true)
+        return definition if definition.is_a?(CodeDOM::ITypeDefinition)
+      end
+      pascal_name = to_pascal_case(type_name)
+      if pascal_name != type_name
+        if definition = root_ns.find_child_by_name(pascal_name, find_in_child_elements: true)
+          return definition if definition.is_a?(CodeDOM::ITypeDefinition)
+        end
+      end
+      nil
+    end
+
+    private def collect_unmapped_types(element : CodeDOM::CodeElement) : Array(CodeDOM::CodeType)
+      result = [] of CodeDOM::CodeType
+
+      if element.is_a?(CodeDOM::CodeType) && !element.external? && element.type_definition.nil?
+        result << element
+      end
+
+      if element.is_a?(CodeDOM::CodeClass)
+        element.properties.each do |prop|
+          if pt = prop.type
+            result.concat(collect_unmapped_types(pt))
+          end
+        end
+        element.methods.each do |meth|
+          if rt = meth.return_type
+            result.concat(collect_unmapped_types(rt))
+          end
+        end
+        element.get_child_elements(inner_only: true).each do |child|
+          result.concat(collect_unmapped_types(child))
+        end
+      elsif element.is_a?(CodeDOM::CodeNamespace)
+        element.get_child_elements(inner_only: true).each do |child|
+          result.concat(collect_unmapped_types(child))
+        end
+      end
+
+      result
     end
 
     private def to_pascal_case(name : String) : String

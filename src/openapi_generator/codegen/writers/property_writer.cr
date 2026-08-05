@@ -107,6 +107,7 @@ module OpenApiGenerator
       private def crystal_property_name(name : String) : String
         return name if name.empty?
         cleaned = name
+          .gsub('$', "")
           .gsub('+', "plus_")
           .gsub('-', "minus_")
           .gsub('.', '_')
@@ -117,7 +118,12 @@ module OpenApiGenerator
       def resolve_type_name(type : CodeDOM::CodeType?, for_model : Bool) : String
         return "Nil" unless type
 
-        base = CrystalConventions.crystal_type(type.name)
+        name = if (td = type.type_definition)
+                 td.name
+               else
+                 type.name
+               end
+        base = CrystalConventions.crystal_type(name)
 
         if type.collection?
           if !type.generic_type_parameter_values.empty?

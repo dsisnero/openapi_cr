@@ -29,7 +29,7 @@ module OpenApiGenerator
 
       private def write_body(writer : LanguageWriter, klass : CodeDOM::CodeClass, current_ns_name : String = "") : Nil
         case klass.kind
-        when CodeDOM::CodeClassKind::Model
+        when CodeDOM::CodeClassKind::Model, CodeDOM::CodeClassKind::ErrorModel
           write_model_body(writer, klass)
         when CodeDOM::CodeClassKind::RequestBuilder
           write_request_builder_body(writer, klass, current_ns_name)
@@ -250,7 +250,7 @@ module OpenApiGenerator
 
       private def crystal_type_for_property(prop : CodeDOM::CodeProperty) : String
         return "Nil" unless t = prop.type
-        base = case t.name
+        base = case t.name.downcase
                when "string"                      then "String"
                when "integer", "int32"            then "Int32"
                when "int64"                       then "Int64"
@@ -260,21 +260,19 @@ module OpenApiGenerator
                  elem = t.generic_type_parameter_values.first?
                  elem_name = elem ? crystal_type_name(elem.name) : "JSON::Any"
                  "Array(#{elem_name})"
-               when "Nil" then "Nil"
-               else            t.name
+               when "nil", "void" then "Nil"
+               else
+                 if (td = t.type_definition)
+                   CrystalConventions.crystal_type(td.name)
+                 else
+                   CrystalConventions.crystal_type(t.name)
+                 end
                end
         "#{base} | Nil"
       end
 
       private def crystal_type_name(name : String) : String
-        case name
-        when "string"                      then "String"
-        when "integer", "int32"            then "Int32"
-        when "int64"                       then "Int64"
-        when "number", "float64", "double" then "Float64"
-        when "boolean", "bool"             then "Bool"
-        else                                    name
-        end
+        CrystalConventions.crystal_type(name)
       end
 
       def relative_ns_name(target_ns : String, current_ns : String) : String

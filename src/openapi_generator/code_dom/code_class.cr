@@ -9,6 +9,7 @@ module OpenApiGenerator
     end
 
     class CodeClass < ProprietableBlock(CodeClassKind, ProprietableBlockDeclaration)
+      include ITypeDefinition
       property discriminator_property_name : String? = nil
       property discriminator_mapping : Hash(String, String) = {} of String => String
       property parent_class_name : String = ""

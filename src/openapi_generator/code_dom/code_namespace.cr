@@ -120,11 +120,40 @@ module OpenApiGenerator
       end
 
       def add_class(klass : CodeClass, *classes) : Array(CodeClass)
-        add_range(klass, *classes).map(&.as(CodeClass))
+        ensure_elements_are_children(klass, *classes)
+        all = [klass] + classes.to_a
+        result = [] of CodeClass
+        all.each do |cls|
+          if existing = @inner_child_elements[cls.name]?
+            if existing.is_a?(CodeClass)
+              result << existing.as(CodeClass)
+            else
+              @inner_child_elements[cls.name] = cls
+              result << cls
+            end
+          else
+            @inner_child_elements[cls.name] = cls
+            result << cls
+          end
+        end
+        result
       end
 
       def add_enum(enum_def : CodeEnum, *enums) : Array(CodeEnum)
-        add_range(enum_def, *enums).map(&.as(CodeEnum))
+        ensure_elements_are_children(enum_def, *enums)
+        all = [enum_def] + enums.to_a
+        result = [] of CodeEnum
+        all.each do |e|
+          if existing = @inner_child_elements[e.name]?
+            if existing.is_a?(CodeEnum)
+              result << existing.as(CodeEnum)
+            end
+          else
+            @inner_child_elements[e.name] = e
+            result << e
+          end
+        end
+        result
       end
 
       def classes : Array(CodeClass)

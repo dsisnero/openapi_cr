@@ -307,7 +307,7 @@ module OpenApiGenerator
                       else
                         type.name
                       end
-          %("#{code}" => #{type_name})
+          %("#{code}" => ->(body : String) { #{type_name}.from_json(body).as(OpenApi::Http::ApiError) })
         end
 
         return "" if pairs.empty?

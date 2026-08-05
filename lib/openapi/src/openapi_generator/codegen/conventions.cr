@@ -24,7 +24,11 @@ module OpenApiGenerator
         TYPE_MAP[code_type_name.downcase]? || if code_type_name == "array"
           "Array(JSON::Any)"
         else
-          code_type_name
+          if code_type_name[0]?.try(&.ascii_lowercase?)
+            code_type_name[0].upcase + code_type_name[1..]
+          else
+            code_type_name
+          end
         end
       end
     end

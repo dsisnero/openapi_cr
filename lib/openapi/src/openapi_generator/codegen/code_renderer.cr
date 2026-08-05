@@ -3,29 +3,71 @@ module OpenApiGenerator
     class CodeRenderer
       @class_writer : ClassWriter
       @class_path_map : Hash(String, String)
+      @class_name_to_paths : Hash(String, Array(String))
+      @file_to_class_name : Hash(String, String)
+      @class_to_ns : Hash(String, String)
+      @segmenter : PathSegmenters::CrystalPathSegmenter
 
-      def initialize(@root_path : String)
+      def initialize(@root_path : String, client_namespace_name : String = "ApiClient")
         @class_writer = ClassWriter.new
         @class_path_map = {} of String => String
+        @class_name_to_paths = {} of String => Array(String)
+        @file_to_class_name = {} of String => String
+        @class_to_ns = {} of String => String
+        @segmenter = PathSegmenters::CrystalPathSegmenter.new(@root_path, client_namespace_name)
       end
 
       def render_namespace(ns : CodeDOM::CodeNamespace) : Array(String)
         @class_path_map.clear
-        paths = render_all(ns)
+        @class_name_to_paths.clear
+        @file_to_class_name.clear
+        @class_to_ns.clear
+        paths = render_all(ns, ns.name)
         resolve_requires(paths, ns)
         paths
       end
 
-      private def render_all(ns : CodeDOM::CodeNamespace) : Array(String)
+      private def ns_key_for_class(klass_name : String, ns : CodeDOM::CodeNamespace) : String
+        "#{ns.name}::#{klass_name}"
+      end
+
+      private def render_all(ns : CodeDOM::CodeNamespace, current_ns_name : String) : Array(String)
         paths = [] of String
         children = ns.get_child_elements(inner_only: true)
         children.each do |child|
-          if child.is_a?(CodeDOM::CodeClass) || child.is_a?(CodeDOM::CodeEnum)
+          if child.is_a?(CodeDOM::CodeClass)
             file_path = render_to_file(child, ns)
-            @class_path_map[child.name] = file_path
+            ns_key = "#{current_ns_name}::#{child.name}"
+            @class_path_map[ns_key] = file_path
+            @class_name_to_paths[child.name] ||= [] of String
+            @class_name_to_paths[child.name] << file_path
+            @file_to_class_name[file_path] = child.name
+            @class_to_ns[file_path] = current_ns_name
+            paths << file_path
+            child.get_child_elements(inner_only: true).each do |nested|
+              if nested.is_a?(CodeDOM::CodeClass)
+                nested_path = render_to_file(nested, ns)
+                nested_ns_key = "#{current_ns_name}::#{nested.name}"
+                @class_path_map[nested_ns_key] = nested_path
+                @class_name_to_paths[nested.name] ||= [] of String
+                @class_name_to_paths[nested.name] << nested_path
+                @file_to_class_name[nested_path] = nested.name
+                @class_to_ns[nested_path] = current_ns_name
+                paths << nested_path
+              end
+            end
+          elsif child.is_a?(CodeDOM::CodeEnum)
+            file_path = render_to_file(child, ns)
+            ns_key = "#{current_ns_name}::#{child.name}"
+            @class_path_map[ns_key] = file_path
+            @class_name_to_paths[child.name] ||= [] of String
+            @class_name_to_paths[child.name] << file_path
+            @file_to_class_name[file_path] = child.name
+            @class_to_ns[file_path] = current_ns_name
             paths << file_path
           elsif child.is_a?(CodeDOM::CodeNamespace)
-            paths.concat(render_all(child))
+            child_ns_name = child.name
+            paths.concat(render_all(child, child_ns_name))
           end
         end
         paths
@@ -34,20 +76,55 @@ module OpenApiGenerator
       private def resolve_requires(paths : Array(String), ns : CodeDOM::CodeNamespace) : Nil
         return if @class_path_map.empty?
 
-        paths.each do |file_path|
+        sorted = sort_by_inheritance_depth(paths, ns)
+        sorted.each do |file_path|
           insert_requires(file_path, ns)
         end
       end
 
-      private def insert_requires(file_path : String, ns : CodeDOM::CodeNamespace) : Nil
-        class_name = File.basename(file_path, ".cr").split('_').map(&.capitalize).join
-        return unless klass = find_class(class_name, ns)
+      private def sort_by_inheritance_depth(paths : Array(String), ns : CodeDOM::CodeNamespace) : Array(String)
+        depths = {} of String => Int32
+        paths.each do |file_path|
+          klass_name = @file_to_class_name[file_path]?
+          next unless klass_name
+          current_ns_name = @class_to_ns[file_path]?
+          klass = find_class_in_ns(klass_name, current_ns_name || "", ns)
+          depths[file_path] = klass ? inheritance_depth(klass, ns) : 0
+        end
+        paths.sort_by { |p| -depths[p] }
+      end
 
-        references = referenced_types(klass)
+      private def inheritance_depth(klass : CodeDOM::CodeClass, ns : CodeDOM::CodeNamespace) : Int32
+        depth = 0
+        parent_name = klass.parent_class_name
+        ns_name = klass_namespace_name(klass) || ""
+        while !parent_name.empty?
+          depth += 1
+          break if depth > 20
+          parent_klass = find_class_in_ns(parent_name, ns_name, ns)
+          break unless parent_klass
+          parent_name = parent_klass.parent_class_name
+          klass = parent_klass
+        end
+        depth
+      end
+
+      private def insert_requires(file_path : String, ns : CodeDOM::CodeNamespace) : Nil
+        class_name = @file_to_class_name[file_path]?
+        return unless class_name
+
+        current_ns_name = @class_to_ns[file_path]? || ""
+
+        klass = find_class_in_ns(class_name, current_ns_name, ns)
+        return unless klass
+
+        references = referenced_types_with_ns(klass)
         return if references.empty?
 
-        require_lines = references.compact_map do |ref_name|
-          next unless target_path = @class_path_map[ref_name]?
+        require_lines = references.compact_map do |(ref_name, ref_ns)|
+          target_path = resolve_type_path_by_ns(ref_name, ref_ns, current_ns_name, ns)
+          next unless target_path
+          next if creates_cycle?(file_path, target_path, ns)
           relative = relative_require(file_path, target_path)
           "require \"#{relative}\""
         end
@@ -63,6 +140,177 @@ module OpenApiGenerator
         File.write(file_path, new_lines.join('\n') + '\n')
       end
 
+      # Avoids inserting a require that would create a circular dependency.
+      # If the target file already has a require back to this file (directly or
+      # transitively), skip adding the reverse require to let Crystal resolve
+      # the dependency through the other direction.
+      private def creates_cycle?(source_path : String, target_path : String, ns : CodeDOM::CodeNamespace) : Bool
+        return false unless File.exists?(target_path)
+        source_relative = relative_require(target_path, source_path)
+        # Match exact require path, not substring (e.g. "./location" vs "./location_type")
+        pattern = "require \"#{source_relative}\""
+        return false unless File.read(target_path).each_line.any? { |line| line.strip == pattern }
+        # Only skip for inheritance cycles. Property-only mutual references are fine.
+        src_class_name = @file_to_class_name[source_path]?
+        return false unless src_class_name
+        src_ns_name = @class_to_ns[source_path]? || ""
+        src_klass = find_class_in_ns(src_class_name, src_ns_name, ns)
+        return false unless src_klass
+        !src_klass.parent_class_name.empty?
+      rescue
+        false
+      end
+
+      private def find_class_in_ns(name : String, ns_name : String, root_ns : CodeDOM::CodeNamespace) : CodeDOM::CodeClass?
+        target_ns = if ns_name.empty?
+                      root_ns
+                    else
+                      root_ns.find_namespace_by_name(ns_name)
+                    end
+        return nil unless target_ns
+
+        children = target_ns.get_child_elements(inner_only: true)
+        children.each do |child|
+          if child.is_a?(CodeDOM::CodeClass) && child.name == name
+            return child
+          end
+        end
+        nil
+      end
+
+      private def referenced_types_with_ns(klass : CodeDOM::CodeClass) : Array(Tuple(String, String))
+        refs = [] of Tuple(String, String)
+
+        if !klass.parent_class_name.empty?
+          refs << {klass.parent_class_name, ""}
+        end
+
+        klass.properties.each do |prop|
+          add_type_ref_with_ns(prop.type, klass, refs)
+        end
+
+        klass.methods.each do |meth|
+          add_type_ref_with_ns(meth.return_type, klass, refs)
+          meth.error_mappings.each_value do |error_type|
+            add_type_ref_with_ns(error_type, klass, refs)
+          end
+        end
+
+        klass.get_child_elements(inner_only: true).each do |child|
+          if child.is_a?(CodeDOM::CodeIndexer)
+            add_type_ref_with_ns(child.return_type.as?(CodeDOM::CodeType), klass, refs)
+          end
+        end
+
+        refs.uniq
+      end
+
+      private def add_type_ref_with_ns(type : CodeDOM::CodeType?, klass : CodeDOM::CodeClass, refs : Array(Tuple(String, String))) : Nil
+        return unless type
+        name = type.name
+        return if name.empty?
+
+        type_ns = type.namespace_name
+        if type_ns.empty?
+          klass_ns = klass_namespace_name(klass)
+          return if name == klass.name && type_ns.empty?
+        end
+
+        refs << {name, type_ns} unless primitives.includes?(name.downcase)
+
+        if type.collection?
+          type.generic_type_parameter_values.each do |gen_type|
+            gen_name = gen_type.name
+            if !gen_name.empty? && !primitives.includes?(gen_name.downcase)
+              refs << {gen_name, gen_type.namespace_name}
+            end
+          end
+        end
+      end
+
+      private def resolve_type_path_by_ns(ref_name : String, ref_ns : String, current_ns_name : String, root_ns : CodeDOM::CodeNamespace) : String?
+        if !ref_ns.empty?
+          ns_key = "#{ref_ns}::#{ref_name}"
+          if path = @class_path_map[ns_key]?
+            return path
+          end
+        else
+          root_key = "::#{ref_name}"
+          if path = @class_path_map[root_key]?
+            return path
+          end
+        end
+
+        resolve_type_path(ref_name, current_ns_name, root_ns)
+      end
+
+      private def resolve_type_path(ref_name : String, current_ns_name : String, root_ns : CodeDOM::CodeNamespace) : String?
+        paths = @class_name_to_paths[ref_name]?
+        return nil unless paths
+
+        if paths.size == 1
+          return paths.first
+        end
+
+        current_ns = if current_ns_name.empty?
+                       root_ns
+                     else
+                       root_ns.find_namespace_by_name(current_ns_name) || root_ns
+                     end
+
+        # Try to resolve by checking direct class children (skip self)
+        if found_path = find_in_child_namespaces(ref_name, current_ns, exclude_self: true)
+          return found_path
+        end
+
+        closest_ns = find_closest_parent_ns_class(ref_name, current_ns, root_ns)
+        closest_ns || paths.first
+      end
+
+      private def find_in_child_namespaces(class_name : String, ns : CodeDOM::CodeNamespace, exclude_self : Bool = false) : String?
+        queue = [ns]
+        is_first = true
+
+        while !queue.empty?
+          current = queue.shift
+
+          children = current.get_child_elements(inner_only: true)
+          sub_ns = [] of CodeDOM::CodeNamespace
+
+          children.each do |child|
+            if child.is_a?(CodeDOM::CodeClass) && child.name == class_name
+              next if is_first && exclude_self
+              child_ns_key = "#{current.name}::#{class_name}"
+              return @class_path_map[child_ns_key]?
+            elsif child.is_a?(CodeDOM::CodeNamespace)
+              sub_ns << child
+            end
+          end
+
+          sub_ns.each { |ns_child| queue << ns_child }
+          is_first = false
+        end
+
+        nil
+      end
+
+      private def find_closest_parent_ns_class(class_name : String, ns : CodeDOM::CodeNamespace, root_ns : CodeDOM::CodeNamespace) : String?
+        current = ns
+        loop do
+          children = current.get_child_elements(inner_only: true)
+          children.each do |child|
+            if child.is_a?(CodeDOM::CodeNamespace)
+              if found = find_in_child_namespaces(class_name, child)
+                return found
+              end
+            end
+          end
+          break unless (p = current.parent) && p.is_a?(CodeDOM::CodeNamespace)
+          current = p
+        end
+        nil
+      end
+
       private def find_insertion_point(lines : Array(String)) : Int32
         idx = lines.index(&.starts_with?("include ")) || 0
         idx + 1
@@ -70,37 +318,51 @@ module OpenApiGenerator
 
       private def referenced_types(klass : CodeDOM::CodeClass) : Array(String)
         refs = [] of String
+        klass_ns = klass_namespace_name(klass)
 
         if !klass.parent_class_name.empty?
           refs << klass.parent_class_name
         end
 
         klass.properties.each do |prop|
-          add_type_refs(prop.type, klass.name, refs)
+          add_type_refs(prop.type, klass.name, klass_ns, refs)
         end
 
         klass.methods.each do |meth|
-          add_type_refs(meth.return_type, klass.name, refs)
+          add_type_refs(meth.return_type, klass.name, klass_ns, refs)
+          meth.error_mappings.each_value do |error_type|
+            add_type_refs(error_type, klass.name, klass_ns, refs)
+          end
         end
 
         klass.get_child_elements(inner_only: true).each do |child|
           if child.is_a?(CodeDOM::CodeIndexer)
-            add_type_refs(child.return_type.as?(CodeDOM::CodeType), klass.name, refs)
+            add_type_refs(child.return_type.as?(CodeDOM::CodeType), klass.name, klass_ns, refs)
           end
         end
 
         refs.uniq
       end
 
-      private def add_type_refs(type : CodeDOM::CodeType?, klass_name : String, refs : Array(String)) : Nil
+      private def klass_namespace_name(klass : CodeDOM::CodeClass) : String?
+        p = klass.parent
+        p.is_a?(CodeDOM::CodeNamespace) ? p.as(CodeDOM::CodeNamespace).name : nil
+      end
+
+      private def add_type_refs(type : CodeDOM::CodeType?, klass_name : String, klass_ns : String?, refs : Array(String)) : Nil
         return unless type
 
         name = type.name
-        if !name.empty? && !primitives.includes?(name.downcase) && name != klass_name
-          refs << name
+        return if name.empty? || primitives.includes?(name.downcase)
+
+        type_ns = type.namespace_name
+        if name == klass_name && (type_ns.empty? || type_ns == klass_ns)
+          return
         end
 
-        if type.array?
+        refs << name
+
+        if type.collection?
           type.generic_type_parameter_values.each do |gen_type|
             gen_name = gen_type.name
             if !gen_name.empty? && !primitives.includes?(gen_name.downcase)
@@ -138,6 +400,25 @@ module OpenApiGenerator
         nil
       end
 
+      private def module_segments_for_ns(ns : CodeDOM::CodeNamespace) : Array(String)
+        ns_name = ns.name
+        return [] of String if ns_name.empty?
+
+        segments = ns_name.split('.', remove_empty: true)
+
+        if !segments.empty? && segments[0] == @segmenter.client_namespace_name
+          segments = segments[1..]
+        end
+
+        return [] of String if segments.empty?
+
+        segments.map { |s| to_pascal_case(s) }
+      end
+
+      private def to_pascal_case(str : String) : String
+        str.split('_').map { |part| part.empty? ? part : part[0].upcase + part[1..] }.join
+      end
+
       def render_to_file(
         element : CodeDOM::CodeElement,
         ns : CodeDOM::CodeNamespace,
@@ -145,10 +426,25 @@ module OpenApiGenerator
         path = compute_path(ns, element)
         Dir.mkdir_p(File.dirname(path))
 
+        modules = if element.is_a?(CodeDOM::CodeClass)
+                    element.module_wrappers
+                  else
+                    [] of String
+                  end
+
         File.open(path, "w") do |file|
           writer = LanguageWriter.new(file)
           write_preamble(writer, ns)
-          write_element(element, writer)
+
+          modules.each do |mod_name|
+            writer.start_block("module #{mod_name}")
+          end
+
+          write_element(element, writer, ns_name: ns.name)
+
+          modules.reverse_each do |mod_name|
+            writer.close_block("end # module #{mod_name}")
+          end
         end
 
         path
@@ -157,16 +453,15 @@ module OpenApiGenerator
       private def write_preamble(writer : LanguageWriter, ns : CodeDOM::CodeNamespace) : Nil
         writer.line("require \"openapi\"")
         writer.line("require \"openapi/request_aliases\"")
-        writer.line("require \"serde\"")
         writer.blank_line
         writer.line("include OpenApi::RequestAliases")
         writer.blank_line
       end
 
-      def write_element(element : CodeDOM::CodeElement, writer : LanguageWriter) : Nil
+      def write_element(element : CodeDOM::CodeElement, writer : LanguageWriter, *, ns_name : String = "") : Nil
         case element
         when CodeDOM::CodeClass
-          @class_writer.write(writer, element)
+          @class_writer.write(writer, element, current_ns_name: ns_name)
         when CodeDOM::CodeEnum
           write_enum(element, writer)
         when CodeDOM::CodeProperty
@@ -187,24 +482,7 @@ module OpenApiGenerator
       end
 
       private def compute_path(ns : CodeDOM::CodeNamespace, element : CodeDOM::CodeElement) : String
-        ns_segments = ns.name
-          .split('.')
-          .reject(&.empty?)
-
-        file_name = "#{to_snake_case(element.name)}.cr"
-        File.join(@root_path, ns_segments.join("/"), file_name)
-      end
-
-      private def to_snake_case(name : String) : String
-        result = String.build do |str|
-          name.each_char_with_index do |char, idx|
-            if char.ascii_uppercase? && idx > 0
-              str << '_'
-            end
-            str << char.downcase
-          end
-        end
-        result
+        @segmenter.get_path(ns, element)
       end
     end
   end

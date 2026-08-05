@@ -72,6 +72,7 @@ module OpenApiGenerator
       def self.semantically_meaningful?(schema : OpenAPI::OpenApiSchema?) : Bool
         return false if schema.nil?
         return true if !schema.type.nil? || !schema.ref.nil? || has_any_property?(schema) || enum?(schema)
+        return true if schema.any_of || schema.one_of || schema.all_of
         false
       end
 
@@ -124,6 +125,112 @@ module OpenApiGenerator
           name
         elsif array?(schema) && (items = schema.items)
           class_name(items)
+        else
+          nil
+        end
+      end
+
+      def self.inclusive_union?(schema : OpenAPI::OpenApiSchema?) : Bool
+        inclusive_union?(schema, 1_u32)
+      end
+
+      def self.inclusive_union?(schema : OpenAPI::OpenApiSchema?, exclusive_minimum_number_of_entries : UInt32) : Bool
+        return false if schema.nil?
+        if any_of = schema.any_of
+          any_of.count { |x| semantically_meaningful?(x) } > exclusive_minimum_number_of_entries
+        else
+          false
+        end
+      end
+
+      def self.exclusive_union?(schema : OpenAPI::OpenApiSchema?) : Bool
+        exclusive_union?(schema, 1_u32)
+      end
+
+      def self.exclusive_union?(schema : OpenAPI::OpenApiSchema?, exclusive_minimum_number_of_entries : UInt32) : Bool
+        return false if schema.nil?
+        if one_of = schema.one_of
+          one_of.count { |x| semantically_meaningful?(x) } > exclusive_minimum_number_of_entries
+        else
+          false
+        end
+      end
+
+      def self.is_odata_primitive_type?(schema : OpenAPI::OpenApiSchema?) : Bool
+        return false if schema.nil?
+        one_of = schema.one_of
+        any_of = schema.any_of
+
+        if one_of && one_of.size == 3 && exclusive_union?(schema, 0_u32)
+          return true if one_of.count { |x| is_string_type?(x) && x.enum? } == 1 &&
+                         one_of.count { |x| is_odata_numeric_type?(x) } == 1 &&
+                         one_of.count { |x| is_string_type?(x) } == 2
+        end
+
+        if any_of && any_of.size == 3 && inclusive_union?(schema, 0_u32)
+          return true if any_of.count { |x| is_string_type?(x) && x.enum? } == 1 &&
+                         any_of.count { |x| is_odata_numeric_type?(x) } == 1 &&
+                         any_of.count { |x| is_string_type?(x) } == 2
+        end
+
+        is_odata_primitive_type_backward_compatible?(schema)
+      end
+
+      private def self.is_odata_primitive_type_backward_compatible?(schema : OpenAPI::OpenApiSchema?) : Bool
+        return false if schema.nil?
+        one_of = schema.one_of
+        any_of = schema.any_of
+
+        if one_of && one_of.size == 3 && exclusive_union?(schema, 0_u32)
+          return true if one_of.count { |x| x.enum? } == 1 &&
+                         one_of.count { |x| is_odata_numeric_type?(x) } == 1 &&
+                         one_of.count { |x| is_string_type?(x) } == 1
+        end
+
+        if any_of && any_of.size == 3 && inclusive_union?(schema, 0_u32)
+          return true if any_of.count { |x| x.enum? } == 1 &&
+                         any_of.count { |x| is_odata_numeric_type?(x) } == 1 &&
+                         any_of.count { |x| is_string_type?(x) } == 1
+        end
+
+        false
+      end
+
+      private def self.is_odata_numeric_type?(schema : OpenAPI::OpenApiSchema?) : Bool
+        return false if schema.nil?
+        t = schema.type
+        t == "number" || t == "integer"
+      end
+
+      private def self.is_string_type?(schema : OpenAPI::OpenApiSchema?) : Bool
+        return false if schema.nil?
+        schema.type == "string"
+      end
+
+      def self.get_primitive_type(schema : OpenAPI::OpenApiSchema?, format : String?) : CodeDOM::CodeType?
+        return nil if schema.nil?
+        type_name = (t = schema.type) ? t : nil
+        case {type_name, format.try(&.downcase)}
+        when {_, "byte"}      then CodeDOM::CodeType.new(name: "base64url")
+        when {_, "binary"}    then CodeDOM::CodeType.new(name: "binary")
+        when {_, "base64url"} then CodeDOM::CodeType.new(name: "base64url")
+        when {_, "uuid"}      then CodeDOM::CodeType.new(name: "uuid")
+        when {_, "duration"}  then CodeDOM::CodeType.new(name: "duration")
+        when {_, "time"}      then CodeDOM::CodeType.new(name: "time")
+        when {_, "date"}      then CodeDOM::CodeType.new(name: "date")
+        when {_, "date-time"} then CodeDOM::CodeType.new(name: "date_time")
+        when {"string", _}    then CodeDOM::CodeType.new(name: "string")
+        when {_, "double"}    then CodeDOM::CodeType.new(name: "double")
+        when {_, "float"}     then CodeDOM::CodeType.new(name: "float")
+        when {_, "decimal"}   then CodeDOM::CodeType.new(name: "decimal")
+        when {_, "int8"}      then CodeDOM::CodeType.new(name: "int8")
+        when {_, "uint8"}     then CodeDOM::CodeType.new(name: "uint8")
+        when {_, "int64"}     then CodeDOM::CodeType.new(name: "int64")
+        when {_, "int16"}     then CodeDOM::CodeType.new(name: "integer")
+        when {_, "int32"}     then CodeDOM::CodeType.new(name: "integer")
+        when {"number", _}    then CodeDOM::CodeType.new(name: "double")
+        when {"integer", _}   then CodeDOM::CodeType.new(name: "integer")
+        when {"boolean", _}   then CodeDOM::CodeType.new(name: "boolean")
         else
           nil
         end

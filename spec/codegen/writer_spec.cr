@@ -51,6 +51,13 @@ describe PropertyWriter do
     output.should contain("def users")
     output.should contain("UsersRequestBuilder.new(@path_parameters, @request_adapter)")
   end
+
+  it "sanitizes OData request-builder property names" do
+    output = write_property("$count", "CountRequestBuilder", CodeDOM::CodePropertyKind::RequestBuilder)
+
+    output.should contain("def count")
+    output.should_not contain("$count")
+  end
 end
 
 describe MethodWriter do
@@ -103,7 +110,7 @@ describe MethodWriter do
     output.should contain("request_info.body = body.to_json.to_slice")
   end
 
-  it "emits error mappings when CodeMethod has them" do
+  it "emits error mappings with factory procs" do
     meth = CodeDOM::CodeMethod.new(name: "get", kind: CodeDOM::CodeMethodKind::RequestExecutor)
     meth.return_type = CodeDOM::CodeType.new(name: "User")
 
@@ -112,19 +119,19 @@ describe MethodWriter do
 
     output = write_to_string(meth)
 
-    output.should contain(%(error_mappings: {"404" => NotFoundError}))
+    output.should contain(%(error_mappings: {"404" => ->(body : String) { NotFoundError.from_json(body).as(OpenApi::Http::ApiError) }}))
   end
 
-  it "emits multiple error mappings" do
+  it "emits multiple error mappings with factory procs" do
     meth = CodeDOM::CodeMethod.new(name: "get", kind: CodeDOM::CodeMethodKind::RequestExecutor)
     meth.return_type = CodeDOM::CodeType.new(name: "User")
 
-    meth.error_mappings["401"] = CodeDOM::CodeType.new(name: "UnauthorizedError")
-    meth.error_mappings["4XX"] = CodeDOM::CodeType.new(name: "ClientError")
+    meth.error_mappings["401"] = CodeDOM::CodeType.new(name: "BasicError")
+    meth.error_mappings["4XX"] = CodeDOM::CodeType.new(name: "BasicError")
 
     output = write_to_string(meth)
 
-    output.should contain(%(error_mappings: {"401" => UnauthorizedError, "4XX" => ClientError}))
+    output.should contain(%(error_mappings: {"401" => ->(body : String) { BasicError.from_json(body).as(OpenApi::Http::ApiError) }, "4XX" => ->(body : String) { BasicError.from_json(body).as(OpenApi::Http::ApiError) }}))
   end
 
   it "omits error mappings when none exist" do
@@ -142,7 +149,19 @@ describe MethodWriter do
 
     output = write_to_string(meth)
 
-    output.should contain(%(send_no_content(request_info, error_mappings: {"404" => BasicError})))
+    output.should contain(%(send_no_content(request_info, error_mappings: {"404" => ->(body : String) { BasicError.from_json(body).as(OpenApi::Http::ApiError) }})))
+  end
+
+  it "emits error mappings with mixed error types using factory procs" do
+    meth = CodeDOM::CodeMethod.new(name: "get", kind: CodeDOM::CodeMethodKind::RequestExecutor)
+    meth.return_type = CodeDOM::CodeType.new(name: "User")
+
+    meth.error_mappings["401"] = CodeDOM::CodeType.new(name: "BasicError")
+    meth.error_mappings["422"] = CodeDOM::CodeType.new(name: "ValidationError")
+
+    output = write_to_string(meth)
+
+    output.should contain(%(error_mappings: {"401" => ->(body : String) { BasicError.from_json(body).as(OpenApi::Http::ApiError) }, "422" => ->(body : String) { ValidationError.from_json(body).as(OpenApi::Http::ApiError) }}))
   end
 end
 

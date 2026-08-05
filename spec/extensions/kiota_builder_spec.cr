@@ -393,6 +393,56 @@ describe "Path filtering" do
     end
   end
 
+  it "matches Kiota operation include and exclude filters" do
+    json = %({
+      "openapi": "3.0.1",
+      "info": {"title": "Test", "version": "1.0.0"},
+      "paths": {
+        "/users/{id}/messages": {
+          "get": {"operationId": "getMessages", "responses": {"200": {"description": "OK"}}},
+          "post": {"operationId": "postMessages", "responses": {"200": {"description": "OK"}}},
+          "delete": {"operationId": "deleteMessages", "responses": {"204": {"description": "OK"}}}
+        },
+        "/groups": {"get": {"operationId": "getGroups", "responses": {"200": {"description": "OK"}}}}
+      }
+    })
+    doc = OpenAPI::OpenApiDocument.from_json(json)
+    builder = KiotaBuilder.new("ApiClient", "models")
+
+    builder.filter_paths(
+      doc,
+      include_patterns: ["/users/*/messages#GET,post"],
+      exclude_patterns: ["/users/{id}/messages#POST"],
+    )
+
+    paths = doc.paths.not_nil!
+    paths.has_key?("/groups").should be_false
+    messages = paths["/users/{id}/messages"]
+    messages.operations.keys.should eq(["GET"])
+  end
+
+  it "keeps a path for an operation-specific include when broader includes do not match" do
+    json = %({
+      "openapi": "3.0.1",
+      "info": {"title": "Test", "version": "1.0.0"},
+      "paths": {
+        "/users": {
+          "get": {"operationId": "getUsers", "responses": {"200": {"description": "OK"}}},
+          "post": {"operationId": "postUsers", "responses": {"200": {"description": "OK"}}}
+        },
+        "/groups": {"get": {"operationId": "getGroups", "responses": {"200": {"description": "OK"}}}}
+      }
+    })
+    doc = OpenAPI::OpenApiDocument.from_json(json)
+    builder = KiotaBuilder.new("ApiClient", "models")
+
+    builder.filter_paths(doc, include_patterns: ["/groups", "/users#POST"])
+
+    paths = doc.paths.not_nil!
+    paths["/users"].operations.keys.should eq(["POST"])
+    paths["/groups"].operations.keys.should eq(["GET"])
+  end
+
   describe "inheritance" do
     it "skips @-prefixed properties for child classes (inherited discriminator)" do
       json = %({
