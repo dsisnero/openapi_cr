@@ -12,7 +12,8 @@ module OpenApiGenerator
     @doc : OpenAPI::OpenApiDocument?
     @class_map : Hash(String, CodeDOM::CodeClass)
 
-    def initialize(@client_namespace_name : String = "ApiClient", @models_namespace_name : String = "Models")
+    def initialize(@client_namespace_name : String = "ApiClient", @models_namespace_name : String = "Models",
+                   @structured_mime_types : Array(String) = ["application/json", "text/plain", "application/x-www-form-urlencoded", "multipart/form-data"])
       @class_map = {} of String => CodeDOM::CodeClass
       @paths_filtered = false
     end
@@ -1131,11 +1132,9 @@ module OpenApiGenerator
 
     private def content_type_from_body(body : OpenAPI::OpenApiRequestBody) : String?
       return nil if (content = body.content).nil? || content.empty?
-      # Prefer JSON, then text, then form, then multipart
-      return "application/json" if content.has_key?("application/json")
-      return "text/plain" if content.has_key?("text/plain")
-      return "application/x-www-form-urlencoded" if content.has_key?("application/x-www-form-urlencoded")
-      return "multipart/form-data" if content.has_key?("multipart/form-data")
+      if selected = select_structured_mime_type(content.keys)
+        return selected
+      end
       content.keys.first?
     end
 
@@ -1149,13 +1148,23 @@ module OpenApiGenerator
       return "application/json" unless response
 
       if content = response.content
-        return "application/json" if content.has_key?("application/json")
-        return "text/plain" if content.has_key?("text/plain")
-        return "application/xml" if content.has_key?("application/xml") || content.has_key?("text/xml")
+        if selected = select_structured_mime_type(content.keys)
+          return selected
+        end
         return content.keys.first unless content.empty?
       end
 
       "application/json"
+    end
+
+    private def select_structured_mime_type(content_types : Enumerable(String)) : String?
+      @structured_mime_types.each do |configured|
+        media_type = configured.split(';', 2).first.strip.downcase
+        if selected = content_types.find { |candidate| candidate.downcase == media_type }
+          return selected
+        end
+      end
+      nil
     end
 
     private def clean_symbol_name(schema_name : String) : String

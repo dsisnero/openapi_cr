@@ -77,6 +77,14 @@ module OpenApiGenerator
     @[Clip::Option("--backing-store")]
     property? enable_backing_store : Bool = false
 
+    @[Clip::Option("--structured-mime-types", "-m")]
+    property structured_mime_types : Array(String) = ["application/json", "text/plain", "application/x-www-form-urlencoded", "multipart/form-data"] of String
+
+    # The Crystal port has no separate OpenAPI validation-rule pipeline yet.
+    # Keep Kiota's option surface so generated invocations remain compatible.
+    @[Clip::Option("--disable-validation-rules", "--dvr")]
+    property disabled_validation_rules : Array(String) = [] of String
+
     def clean_output? : Bool
       @clean_output
     end
@@ -97,7 +105,7 @@ module OpenApiGenerator
       end
 
       doc = load_document(@input)
-      builder = KiotaBuilder.new(@client_name, @models_name)
+      builder = KiotaBuilder.new(@client_name, @models_name, structured_mime_types: @structured_mime_types.flat_map(&.split(/\s+/)))
       builder.filter_paths(doc, include_patterns: @include_paths, exclude_patterns: @exclude_paths)
       tree = builder.create_uri_space(doc)
       builder.create_source_model(tree)

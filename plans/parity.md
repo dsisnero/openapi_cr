@@ -13,7 +13,7 @@ claiming exact C# API-surface parity.
 ## Current verification baseline
 
 - [x] Crystal formatting check passes: `crystal tool format --check src spec`
-- [x] Crystal regression suite passes: **722 examples, 0 failures**
+- [x] Crystal regression suite passes: **724 examples, 0 failures**
 - [x] Ameba baseline is green (`spec/**/*` intentionally excluded)
 - [ ] Inventory manifests and implementation status are reconciled with the current generator
 
@@ -107,9 +107,9 @@ Commit: `generator: support intersection types`
 
 Scope: the missing `generate` options that affect Crystal output or validation.
 
-- [ ] Implement `--structured-mime-types` and `--disable-validation-rules` with CLI and builder specs.
-- [ ] Implement `--additional-data` and `--exclude-backward-compatible`, or record an intentional Crystal-native divergence.
-- [ ] Decide `--type-access-modifier` and `--manifest` against the Crystal-only scope; implement only if meaningful.
+- [x] Implement `--structured-mime-types` and `--disable-validation-rules` with CLI and builder specs. `-m` controls ordered structured-media selection; `--dvr` is accepted for Kiota invocation compatibility.
+- [x] Implement `--additional-data` and `--exclude-backward-compatible`, or record an intentional Crystal-native divergence. The port has no generated additional-data model property or obsolete-asset pipeline, so both remain intentionally unsupported rather than silently changing output.
+- [x] Decide `--type-access-modifier` and `--manifest` against the Crystal-only scope; implement only if meaningful. Crystal exposes no equivalent type access modifier, and Kiota API manifests are outside this generator's confirmed scope.
 - [x] Core commands: generate, show, search, download, login, logout, info, update.
 - [ ] Treat `rpc` and `client` management as separate future features only when required.
 

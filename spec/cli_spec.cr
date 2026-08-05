@@ -238,6 +238,17 @@ describe "CLI" do
       end
     end
 
+    it "parses structured MIME types with Kiota's -m alias" do
+      result = OpenApiCLI.parse(["generate", "-m", "application/xml;q=1 text/plain;q=0.5", "-d", "api.json"])
+      cmd = result.as(OpenApiGenerator::GenerateCommand)
+      cmd.structured_mime_types.should eq(["application/xml;q=1 text/plain;q=0.5"])
+    end
+
+    it "accepts Kiota's disabled validation rules alias" do
+      cmd = OpenApiCLI.parse(["generate", "--dvr", "NoServerEntry,GetWithBody", "-d", "api.json"]).as(OpenApiGenerator::GenerateCommand)
+      cmd.disabled_validation_rules.should eq(["NoServerEntry,GetWithBody"])
+    end
+
     it "--backing-store generates BackedModel code" do
       output_dir = File.tempname("cli_backing", "")
       Dir.mkdir(output_dir)
