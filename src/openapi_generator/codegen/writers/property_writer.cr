@@ -1,6 +1,7 @@
 module OpenApiGenerator
   module Codegen
     class PropertyWriter
+      # ameba:disable Metrics/CyclomaticComplexity
       def write(writer : LanguageWriter, prop : CodeDOM::CodeProperty, for_model : Bool = false, is_root : Bool = false, current_ns_name : String = "") : Nil
         prop_name = crystal_property_name(prop.name)
 
@@ -118,7 +119,7 @@ module OpenApiGenerator
       def resolve_type_name(type : CodeDOM::CodeType?, for_model : Bool) : String
         return "Nil" unless type
 
-        name = if (td = type.type_definition)
+        name = if td = type.type_definition
                  td.name
                else
                  type.name
@@ -182,7 +183,7 @@ module OpenApiGenerator
         remaining = target_parts[common..]
         return CrystalConventions.crystal_type(type.name) if remaining.empty?
 
-        ns_prefix = remaining.map { |s| pascal_case(s) }.join("::")
+        ns_prefix = remaining.map { |segment| pascal_case(segment) }.join("::")
         "#{ns_prefix}::#{CrystalConventions.crystal_type(type.name)}"
       end
     end

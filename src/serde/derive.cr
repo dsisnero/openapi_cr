@@ -41,19 +41,19 @@ module Serde
               {% if ivar_type == String %}
                 s.write_string({{key}}, @{{ivar.name}})
               {% elsif ivar_type.nilable? %}
-                {% non_nil = ivar_type.union_types.reject { |t| t == Nil }.first %}
+                {% non_nil_type = ivar_type.union_types.reject { |type| type == Nil }.first %}
                 if v = @{{ivar.name}}
-                  {% if non_nil == String %}
+                  {% if non_nil_type == String %}
                     s.write_string({{key}}, v)
-                  {% elsif non_nil == Int32 %}
+                  {% elsif non_nil_type == Int32 %}
                     s.write_i32({{key}}, v)
-                  {% elsif non_nil == Int64 %}
+                  {% elsif non_nil_type == Int64 %}
                     s.write_i64({{key}}, v)
-                  {% elsif non_nil == Float64 %}
+                  {% elsif non_nil_type == Float64 %}
                     s.write_f64({{key}}, v)
-                  {% elsif non_nil == Bool %}
+                  {% elsif non_nil_type == Bool %}
                     s.write_bool({{key}}, v)
-                  {% elsif non_nil <= Serde::Serialize %}
+                  {% elsif non_nil_type <= Serde::Serialize %}
                     s.write_object({{key}}, v)
                   {% else %}
                     s.write_string({{key}}, v.to_s)
@@ -166,36 +166,36 @@ module Serde
                     if __serde_pull.read_null?
                       @{{ivar.name}} = nil
                     else
-                      {% non_nil = ivar_type.union_types.reject { |t| t == Nil }.first %}
-                      {% if non_nil == String %}
+                      {% non_nil_type = ivar_type.union_types.reject { |type| type == Nil }.first %}
+                      {% if non_nil_type == String %}
                         @{{ivar.name}} = __serde_pull.read_string
-                      {% elsif non_nil == Int32 %}
+                      {% elsif non_nil_type == Int32 %}
                         @{{ivar.name}} = __serde_pull.read_int.to_i32
-                      {% elsif non_nil == Int64 %}
+                      {% elsif non_nil_type == Int64 %}
                         @{{ivar.name}} = __serde_pull.read_int
-                      {% elsif non_nil == Float64 %}
+                      {% elsif non_nil_type == Float64 %}
                         @{{ivar.name}} = __serde_pull.read_float
-                      {% elsif non_nil == Bool %}
+                      {% elsif non_nil_type == Bool %}
                         @{{ivar.name}} = __serde_pull.read_bool
-                      {% elsif non_nil == Array(String) %}
+                      {% elsif non_nil_type == Array(String) %}
                         __serde_from_json_string_array(__serde_pull) { |v| @{{ivar.name}} = v }
-                      {% elsif non_nil == Array(JSON::Any) %}
+                      {% elsif non_nil_type == Array(JSON::Any) %}
                         __serde_from_json_any_array(__serde_pull) { |v| @{{ivar.name}} = v }
-                      {% elsif non_nil == Bytes %}
+                      {% elsif non_nil_type == Bytes %}
                         @{{ivar.name}} = __serde_pull.read_string.to_slice
-                      {% elsif non_nil.resolve < Array && (inner = non_nil.resolve.type_vars.first) && inner.resolve <= Serde::Serialize %}
+                      {% elsif non_nil_type.resolve < Array && (inner = non_nil_type.resolve.type_vars.first) && inner.resolve <= Serde::Serialize %}
                         @{{ivar.name}} = [] of {{inner}}
                         __serde_pull.read_array do
                           @{{ivar.name}}.not_nil! << {{inner}}.new(__serde_pull)
                         end
-                      {% elsif non_nil <= Serde::Serialize %}
-                        @{{ivar.name}} = {{non_nil}}.new(__serde_pull)
-                      {% elsif non_nil == JSON::Any %}
+                      {% elsif non_nil_type <= Serde::Serialize %}
+                        @{{ivar.name}} = {{non_nil_type}}.new(__serde_pull)
+                      {% elsif non_nil_type == JSON::Any %}
                         @{{ivar.name}} = ::JSON.parse(__serde_pull.read_string)
-                      {% elsif non_nil == Array(JSON::Any) %}
+                      {% elsif non_nil_type == Array(JSON::Any) %}
                         __serde_from_json_any_array(__serde_pull) { |v| @{{ivar.name}} = v }
                       {% else %}
-                        @{{ivar.name}} = {{non_nil}}.parse(__serde_pull.read_string)
+                        @{{ivar.name}} = {{non_nil_type}}.parse(__serde_pull.read_string)
                       {% end %}
                     end
                   {% elsif ivar_type == JSON::Any %}
@@ -264,21 +264,21 @@ module Serde
                       {% elsif ivar_type == Bool %}
                         @{{ivar.name}} = Serde.read_xml_text(__serde_reader) == "true"
                       {% elsif ivar_type.nilable? %}
-                        {% non_nil = ivar_type.union_types.reject { |t| t == Nil }.first %}
-                        {% if non_nil == String %}
+                        {% non_nil_type = ivar_type.union_types.reject { |type| type == Nil }.first %}
+                        {% if non_nil_type == String %}
                           @{{ivar.name}} = Serde.read_xml_text(__serde_reader)
-                        {% elsif non_nil == Int32 %}
+                        {% elsif non_nil_type == Int32 %}
                           @{{ivar.name}} = Serde.read_xml_text(__serde_reader).to_i32
-                        {% elsif non_nil == Int64 %}
+                        {% elsif non_nil_type == Int64 %}
                           @{{ivar.name}} = Serde.read_xml_text(__serde_reader).to_i64
-                        {% elsif non_nil == Float64 %}
+                        {% elsif non_nil_type == Float64 %}
                           @{{ivar.name}} = Serde.read_xml_text(__serde_reader).to_f64
-                        {% elsif non_nil == Bool %}
+                        {% elsif non_nil_type == Bool %}
                           @{{ivar.name}} = Serde.read_xml_text(__serde_reader) == "true"
-                        {% elsif non_nil <= Serde::Serialize %}
-                          @{{ivar.name}} = {{non_nil}}.new(__serde_reader)
+                        {% elsif non_nil_type <= Serde::Serialize %}
+                          @{{ivar.name}} = {{non_nil_type}}.new(__serde_reader)
                         {% else %}
-                          @{{ivar.name}} = {{non_nil}}.parse(Serde.read_xml_text(__serde_reader))
+                          @{{ivar.name}} = {{non_nil_type}}.parse(Serde.read_xml_text(__serde_reader))
                         {% end %}
                       {% elsif ivar_type <= Serde::Serialize %}
                         @{{ivar.name}} = {{ivar_type}}.new(__serde_reader)
@@ -361,35 +361,35 @@ module Serde
                         matched = true
                       end
                     {% elsif ivar_type.nilable? %}
-                      {% non_nil = ivar_type.union_types.reject { |t| t == Nil }.first %}
-                      {% if non_nil == String %}
+                      {% non_nil_type = ivar_type.union_types.reject { |type| type == Nil }.first %}
+                      {% if non_nil_type == String %}
                         if __serde_yaml.kind.scalar?
                           @{{ivar.name}} = __serde_yaml.read_scalar
                           matched = true
                         end
-                      {% elsif non_nil == Int32 %}
+                      {% elsif non_nil_type == Int32 %}
                         if __serde_yaml.kind.scalar?
                           @{{ivar.name}} = __serde_yaml.read_scalar.to_i32
                           matched = true
                         end
-                      {% elsif non_nil == Int64 %}
+                      {% elsif non_nil_type == Int64 %}
                         if __serde_yaml.kind.scalar?
                           @{{ivar.name}} = __serde_yaml.read_scalar.to_i64
                           matched = true
                         end
-                      {% elsif non_nil == Float64 %}
+                      {% elsif non_nil_type == Float64 %}
                         if __serde_yaml.kind.scalar?
                           @{{ivar.name}} = __serde_yaml.read_scalar.to_f64
                           matched = true
                         end
-                      {% elsif non_nil == Bool %}
+                      {% elsif non_nil_type == Bool %}
                         if __serde_yaml.kind.scalar?
                           @{{ivar.name}} = __serde_yaml.read_scalar == "true"
                           matched = true
                         end
-                      {% elsif non_nil <= Serde::Serialize %}
+                      {% elsif non_nil_type <= Serde::Serialize %}
                         if __serde_yaml.kind.mapping_start?
-                          @{{ivar.name}} = {{non_nil}}.new(__serde_yaml)
+                          @{{ivar.name}} = {{non_nil_type}}.new(__serde_yaml)
                           matched = true
                         end
                       {% end %}
@@ -458,25 +458,25 @@ module Serde
                   obj.{{ivar.name}} = d.read_field({{key}}).read_string_array
                 end
               {% elsif ivar_type.nilable? %}
-                {% non_nil = ivar_type.union_types.reject { |t| t == Nil }.first %}
-                {% if non_nil == String %}
+                {% non_nil_type = ivar_type.union_types.reject { |type| type == Nil }.first %}
+                {% if non_nil_type == String %}
                   obj.{{ivar.name}} = d.has_field({{key}}) ? d.read_field({{key}}).read_string : nil
-                {% elsif non_nil == Int32 %}
+                {% elsif non_nil_type == Int32 %}
                   obj.{{ivar.name}} = d.has_field({{key}}) ? d.read_field({{key}}).read_i32 : nil
-                {% elsif non_nil == Int64 %}
+                {% elsif non_nil_type == Int64 %}
                   obj.{{ivar.name}} = d.has_field({{key}}) ? d.read_field({{key}}).read_i64 : nil
-                {% elsif non_nil == Float64 %}
+                {% elsif non_nil_type == Float64 %}
                   obj.{{ivar.name}} = d.has_field({{key}}) ? d.read_field({{key}}).read_f64 : nil
-                {% elsif non_nil == Bool %}
+                {% elsif non_nil_type == Bool %}
                   obj.{{ivar.name}} = d.has_field({{key}}) ? d.read_field({{key}}).read_bool : nil
-                {% elsif non_nil == Array(String) %}
+                {% elsif non_nil_type == Array(String) %}
                   obj.{{ivar.name}} = d.has_field({{key}}) ? d.read_field({{key}}).read_string_array : nil
-                {% elsif non_nil == Array(JSON::Any) || non_nil == JSON::Any || non_nil == Bytes || non_nil <= Serde::Serialize %}
+                {% elsif non_nil_type == Array(JSON::Any) || non_nil_type == JSON::Any || non_nil_type == Bytes || non_nil_type <= Serde::Serialize %}
                   # skip: unsupported in deserialize path
-                {% elsif non_nil.resolve < Array && (inner = non_nil.resolve.type_vars.first) && inner.resolve <= Serde::Serialize %}
+                {% elsif non_nil_type.resolve < Array && (inner = non_nil_type.resolve.type_vars.first) && inner.resolve <= Serde::Serialize %}
                   # skip: array-of-object unsupported in deserialize path
                 {% else %}
-                  obj.{{ivar.name}} = d.has_field({{key}}) ? {{non_nil}}.parse(d.read_field({{key}}).read_string) : nil
+                  obj.{{ivar.name}} = d.has_field({{key}}) ? {{non_nil_type}}.parse(d.read_field({{key}}).read_string) : nil
                 {% end %}
               {% else %}
                 {% if ivar_type == Array(JSON::Any) || ivar_type == JSON::Any || ivar_type == Bytes || ivar_type <= Serde::Serialize %}

@@ -186,14 +186,14 @@ describe OpenApiGenerator::Extensions::OpenApiSchemaExtensions do
     end
   end
 
-  describe ".is_odata_primitive_type?" do
+  describe ".odata_primitive_type?" do
     it "returns false for nil" do
-      E.is_odata_primitive_type?(nil).should be_false
+      E.odata_primitive_type?(nil).should be_false
     end
 
     it "returns false for non-union schema" do
       schema = OpenAPI::OpenApiSchema.from_json(%({"type": "string"}))
-      E.is_odata_primitive_type?(schema).should be_false
+      E.odata_primitive_type?(schema).should be_false
     end
 
     it "returns false for 2-member union" do
@@ -204,7 +204,7 @@ describe OpenApiGenerator::Extensions::OpenApiSchemaExtensions do
         ]
       })
       schema = OpenAPI::OpenApiSchema.from_json(json)
-      E.is_odata_primitive_type?(schema).should be_false
+      E.odata_primitive_type?(schema).should be_false
     end
 
     it "detects OData primitive with oneOf pattern" do
@@ -216,7 +216,7 @@ describe OpenApiGenerator::Extensions::OpenApiSchemaExtensions do
         ]
       })
       schema = OpenAPI::OpenApiSchema.from_json(json)
-      E.is_odata_primitive_type?(schema).should be_true
+      E.odata_primitive_type?(schema).should be_true
     end
 
     it "detects OData primitive with anyOf pattern" do
@@ -228,7 +228,7 @@ describe OpenApiGenerator::Extensions::OpenApiSchemaExtensions do
         ]
       })
       schema = OpenAPI::OpenApiSchema.from_json(json)
-      E.is_odata_primitive_type?(schema).should be_true
+      E.odata_primitive_type?(schema).should be_true
     end
 
     it "detects OData backward compatible pattern" do
@@ -240,7 +240,7 @@ describe OpenApiGenerator::Extensions::OpenApiSchemaExtensions do
         ]
       })
       schema = OpenAPI::OpenApiSchema.from_json(json)
-      E.is_odata_primitive_type?(schema).should be_true
+      E.odata_primitive_type?(schema).should be_true
     end
 
     it "returns false for non-OData 3-member union" do
@@ -252,7 +252,7 @@ describe OpenApiGenerator::Extensions::OpenApiSchemaExtensions do
         ]
       })
       schema = OpenAPI::OpenApiSchema.from_json(json)
-      E.is_odata_primitive_type?(schema).should be_false
+      E.odata_primitive_type?(schema).should be_false
     end
   end
 

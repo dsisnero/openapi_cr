@@ -102,29 +102,30 @@ module OpenApiGenerator
 
         return if segments.empty?
 
-        klass.module_wrappers = segments.map { |s| to_pascal_case(s) }
+        klass.module_wrappers = segments.map { |segment| to_pascal_case(segment) }
       end
 
+      # ameba:disable Metrics/CyclomaticComplexity
       private def set_type_namespaces(klass : CodeDOM::CodeClass, ns : CodeDOM::CodeNamespace) : Nil
         current_ns = ns.name
 
-        klass.properties.each do |prop|
-          next unless (pt = prop.type)
-          next unless pt.namespace_name.empty?
+        klass.properties.each do |property|
+          next unless property_type = property.type
+          next unless property_type.namespace_name.empty?
 
-          target_ns = resolve_type_namespace(pt, current_ns)
-          pt.namespace_name = target_ns if target_ns
+          target_ns = resolve_type_namespace(property_type, current_ns)
+          property_type.namespace_name = target_ns if target_ns
         end
 
         klass.methods.each do |meth|
-          if (rt = meth.return_type) && rt.namespace_name.empty?
-            target_ns = resolve_type_namespace(rt, current_ns)
-            rt.namespace_name = target_ns if target_ns
+          if (return_type = meth.return_type) && return_type.namespace_name.empty?
+            target_ns = resolve_type_namespace(return_type, current_ns)
+            return_type.namespace_name = target_ns if target_ns
           end
-          meth.parameters.each do |param|
-            if (pt = param.type.as?(CodeDOM::CodeType)) && pt.namespace_name.empty?
-              target_ns = resolve_type_namespace(pt, current_ns)
-              pt.namespace_name = target_ns if target_ns
+          meth.parameters.each do |parameter|
+            if (parameter_type = parameter.type.as?(CodeDOM::CodeType)) && parameter_type.namespace_name.empty?
+              target_ns = resolve_type_namespace(parameter_type, current_ns)
+              parameter_type.namespace_name = target_ns if target_ns
             end
           end
           meth.error_mappings.each_value do |error_type|
@@ -140,10 +141,12 @@ module OpenApiGenerator
         return nil if type.name.empty?
         return nil if primitives.includes?(type.name.downcase)
 
-        if type.type_definition
-          if (parent = type.type_definition.not_nil!.parent) && parent.is_a?(CodeDOM::CodeNamespace)
-            pns = parent.as(CodeDOM::CodeNamespace).name
-            return pns unless pns.empty?
+        if type_def = type.type_definition
+          if parent = type_def.parent
+            if parent.is_a?(CodeDOM::CodeNamespace)
+              namespace_name = parent.as(CodeDOM::CodeNamespace).name
+              return namespace_name unless namespace_name.empty?
+            end
           end
         end
 
@@ -202,8 +205,8 @@ module OpenApiGenerator
           )
         end
 
-        current.namespaces.each do |child_ns|
-          move_request_builder_properties_to_base_type(child_ns)
+        current.namespaces.each do |child_namespace|
+          move_request_builder_properties_to_base_type(child_namespace)
         end
       end
 
@@ -391,11 +394,11 @@ module OpenApiGenerator
       end
 
       private def replace_reserved_namespace_segments(current : CodeDOM::CodeNamespace) : Nil
-        current.namespaces.each do |ns|
-          if CRYSTAL_RESERVED_NAMES.includes?(ns.name.downcase)
-            ns.name = "#{ns.name}_namespace"
+        current.namespaces.each do |namespace|
+          if CRYSTAL_RESERVED_NAMES.includes?(namespace.name.downcase)
+            namespace.name = "#{namespace.name}_namespace"
           end
-          replace_reserved_namespace_segments(ns)
+          replace_reserved_namespace_segments(namespace)
         end
       end
 
@@ -408,8 +411,8 @@ module OpenApiGenerator
             update_type_references(current.root_namespace, old_name, klass.name)
           end
         end
-        current.namespaces.each do |child_ns|
-          disambiguate_class_names(child_ns)
+        current.namespaces.each do |child_namespace|
+          disambiguate_class_names(child_namespace)
         end
       end
 
@@ -417,16 +420,16 @@ module OpenApiGenerator
         ns.classes.each do |klass|
           update_type_in_properties(klass, old_name, new_name)
           update_type_in_methods(klass, old_name, new_name)
-          klass.get_child_elements(inner_only: true).each do |el|
-            if el.is_a?(CodeDOM::CodeIndexer)
-              if rt = el.return_type
+          klass.get_child_elements(inner_only: true).each do |element|
+            if element.is_a?(CodeDOM::CodeIndexer)
+              if rt = element.return_type
                 update_type(rt.as?(CodeDOM::CodeType), old_name, new_name)
               end
             end
           end
         end
-        ns.namespaces.each do |child_ns|
-          update_type_references(child_ns, old_name, new_name)
+        ns.namespaces.each do |child_namespace|
+          update_type_references(child_namespace, old_name, new_name)
         end
       end
 

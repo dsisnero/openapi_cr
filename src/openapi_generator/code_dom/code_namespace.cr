@@ -197,9 +197,9 @@ module OpenApiGenerator
             end
           end
 
-          klass.get_child_elements(inner_only: true).each do |el|
-            if el.is_a?(CodeIndexer)
-              update_code_type(el.return_type.as?(CodeType), renames)
+          klass.get_child_elements(inner_only: true).each do |element|
+            if element.is_a?(CodeIndexer)
+              update_code_type(element.return_type.as?(CodeType), renames)
             end
           end
         end

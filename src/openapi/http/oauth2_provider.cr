@@ -240,7 +240,7 @@ module OpenApi
       # --- Token acquisition ---
 
       private def fetch_authorization_code_token : String?
-        return nil unless auth_url = @authorization_url
+        return nil unless @authorization_url
 
         port = @redirect_port
         if port == 0
@@ -260,8 +260,8 @@ module OpenApi
           spawn { server.listen }
         end
 
-        @auth_code = Channel(String).new(1)
-        ch = @auth_code.not_nil!
+        ch = Channel(String).new(1)
+        @auth_code = ch
 
         select
         when code = ch.receive

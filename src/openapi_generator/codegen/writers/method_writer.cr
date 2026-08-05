@@ -102,7 +102,7 @@ module OpenApiGenerator
         if meth.response_content_type == "application/octet-stream"
           error_args = build_error_mappings_arg(meth, current_ns_name)
           writer.line("@request_adapter.send_stream(request_info#{error_args})")
-        elsif (paging_prop = paging_next_link_property(meth.return_type))
+        elsif paging_prop = paging_next_link_property(meth.return_type)
           error_args = build_error_mappings_arg(meth, current_ns_name)
           writer.line("channel = @request_adapter.send(request_info, #{type_name}#{error_args})")
           writer.line("result = Channel(#{type_name}).new(1)")
@@ -325,7 +325,7 @@ module OpenApiGenerator
         end
         remaining = target_parts[common..]
         return target_ns if remaining.empty?
-        remaining.map { |s| pascal_case(s) }.join("::")
+        remaining.map { |segment| pascal_case(segment) }.join("::")
       end
 
       private def pascal_case(str : String) : String

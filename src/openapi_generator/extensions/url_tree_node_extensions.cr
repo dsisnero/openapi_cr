@@ -12,12 +12,12 @@ module OpenApiGenerator
       def self.namespace_from_path(path : String, prefix : String) : String
         segments = path.split(PATH_SEPARATOR, remove_empty: true)
 
-        namespace_segments = segments.map do |seg|
-          clean_segment = replace_single_parameter_by_item(seg)
+        namespace_segments = segments.map do |segment|
+          clean_segment = replace_single_parameter_by_item(segment)
           parts = clean_segment.split(/[.\$-]/)
-          cleaned_parts = parts.map_with_index do |part, idx|
+          cleaned_parts = parts.map_with_index do |part, index|
             cleaned = cleanup_parameters_from_path(part)
-            idx == 0 ? cleaned : cleaned.capitalize
+            index == 0 ? cleaned : cleaned.capitalize
           end
           result = cleaned_parts.join
           result = "#{result}Escaped" if SEGMENTS_TO_SKIP.includes?(result.downcase)
@@ -72,17 +72,17 @@ module OpenApiGenerator
         return "" unless path_item
 
         params = path_item.parameters || [] of OpenAPI::OpenApiParameter
-        query_params = params.select { |param| param.in == "query" }
+        query_params = params.select { |parameter| parameter.in == "query" }
 
         if query_params.empty?
-          all_params = path_item.operations.values.flat_map { |op| op.parameters || [] of OpenAPI::OpenApiParameter }
-          query_params = all_params.select { |param| param.in == "query" }
+          all_params = path_item.operations.values.flat_map { |operation| operation.parameters || [] of OpenAPI::OpenApiParameter }
+          query_params = all_params.select { |parameter| parameter.in == "query" }
         end
 
         return "" if query_params.empty?
 
         query_params = query_params.uniq(&.name)
-        names = query_params.sort_by(&.name).map { |param| sanitize_parameter_name_for_url_query(param.name) }
+        names = query_params.sort_by(&.name).map { |parameter| sanitize_parameter_name_for_url_query(parameter.name) }
 
         "{?#{names.join(",")}}"
       end
@@ -100,8 +100,8 @@ module OpenApiGenerator
       private def self.sanitize_path_parameter_names(path : String) : String
         return path unless path.includes?('{')
 
-        path.gsub(/\{([^}]+)\}/) do |_match, regex_md|
-          sanitized = sanitize_parameter_name(regex_md[1])
+        path.gsub(/\{([^}]+)\}/) do |_match, regex_match_data|
+          sanitized = sanitize_parameter_name(regex_match_data[1])
           "{#{sanitized}}"
         end
       end
@@ -147,7 +147,7 @@ module OpenApiGenerator
         result = get_segment_name(node, suffix: suffix, prefix: prefix, operation: operation,
           response: response, schema: schema, request_body: request_body,
           segments_reducer: ->(segs : Array(String)) {
-            segs.map_with_index { |s, idx| idx == 0 ? s : s.capitalize }.join
+            segs.map_with_index { |segment, index| index == 0 ? segment : segment.capitalize }.join
           })
         if HTTP_VERBS.includes?(result.downcase)
           "#{result}Path"
@@ -161,6 +161,7 @@ module OpenApiGenerator
       # 2. response's response schema class name
       # 3. operation's response/request schema class name
       # 4. Fallback: node.deduplicated_segment
+      # ameba:disable Metrics/CyclomaticComplexity
       private def self.get_segment_name(
         node : OpenAPI::OpenApiUrlTreeNode,
         *,
@@ -172,7 +173,7 @@ module OpenApiGenerator
         request_body : Bool,
         segments_reducer : Proc(Array(String), String),
       ) : String
-        reference_name = schema.try { |s| OpenApiSchemaExtensions.class_name(s) }
+        reference_name = schema.try { |schema_item| OpenApiSchemaExtensions.class_name(schema_item) }
 
         raw_class_name = if reference_name && !reference_name.empty?
                            reference_name
@@ -207,7 +208,7 @@ module OpenApiGenerator
       end
 
       private def self.response_schema_from_response(response : OpenAPI::OpenApiResponse) : OpenAPI::OpenApiSchema?
-        if (schema = response.schema)
+        if schema = response.schema
           return schema
         end
         if (content = response.content) && (media = content["application/json"]?)
@@ -222,9 +223,9 @@ module OpenApiGenerator
             return response_schema_from_response(resp)
           end
         end
-        responses.each do |code, resp|
-          if code.starts_with?('2')
-            return response_schema_from_response(resp)
+        responses.each do |response_code, response_item|
+          if response_code.starts_with?('2')
+            return response_schema_from_response(response_item)
           end
         end
         nil

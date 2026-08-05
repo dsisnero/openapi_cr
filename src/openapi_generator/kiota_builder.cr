@@ -24,16 +24,17 @@ module OpenApiGenerator
 
     @api_root_url : String? = nil
 
+    # ameba:disable Metrics/CyclomaticComplexity
     def filter_paths(doc : OpenAPI::OpenApiDocument, *, include_patterns : Array(String) = [] of String, exclude_patterns : Array(String) = [] of String) : Nil
       return unless paths = doc.paths
       return if include_patterns.empty? && exclude_patterns.empty?
 
       includes = parse_filter_patterns(include_patterns)
       excludes = parse_filter_patterns(exclude_patterns)
-      non_operation_includes = includes.select { |pattern| pattern[1].empty? }
-      non_operation_excludes = excludes.select { |pattern| pattern[1].empty? }
-      operation_includes = includes.reject { |pattern| pattern[1].empty? }
-      operation_excludes = excludes.reject { |pattern| pattern[1].empty? }
+      non_operation_includes = includes.select(&.[1].empty?)
+      non_operation_excludes = excludes.select(&.[1].empty?)
+      operation_includes = includes.reject(&.[1].empty?)
+      operation_excludes = excludes.reject(&.[1].empty?)
 
       paths.keys.each do |path|
         remove_path = (!non_operation_includes.empty? && !matches_any_path?(non_operation_includes, path)) ||
@@ -41,17 +42,17 @@ module OpenApiGenerator
         paths.delete(path) if remove_path && !matches_any_path?(operation_includes, path)
       end
 
-      paths.each do |path, item|
+      paths.each do |path, path_item|
         unless matches_any_path?(non_operation_includes, path)
-          item.operations.keys.each do |operation|
-            if !operation_includes.empty? && !matches_operation?(operation_includes, path, operation)
-              remove_operation(item, operation)
+          path_item.operations.keys.each do |operation_name|
+            if !operation_includes.empty? && !matches_operation?(operation_includes, path, operation_name)
+              remove_operation(path_item, operation_name)
             end
           end
         end
 
-        item.operations.keys.each do |operation|
-          remove_operation(item, operation) if matches_operation?(operation_excludes, path, operation)
+        path_item.operations.keys.each do |operation_name|
+          remove_operation(path_item, operation_name) if matches_operation?(operation_excludes, path, operation_name)
         end
       end
 
@@ -408,6 +409,7 @@ module OpenApiGenerator
       enum_definition
     end
 
+    # ameba:disable Metrics/CyclomaticComplexity
     private def create_single_operation_method(
       http_method : String,
       operation : OpenAPI::OpenApiOperation,
@@ -454,14 +456,16 @@ module OpenApiGenerator
         if content_type && (media = body.content[content_type]?)
           if body_schema = media.schema
             # Handle oneOf/anyOf request body by creating union class
-            if (body_schema.one_of && !body_schema.one_of.not_nil!.empty?) || (body_schema.any_of && !body_schema.any_of.not_nil!.empty?)
+            if ((one_of = body_schema.one_of) && !one_of.empty?) || ((any_of = body_schema.any_of) && !any_of.empty?)
               union_name = "#{to_pascal_case(node_navigation_name(current_node))}RequestBody"
-              union_class = create_union_class(@models_namespace.not_nil!, body_schema, union_name, "")
-              param = CodeDOM::CodeParameter.new(name: "body")
-              param.kind = CodeDOM::CodeParameterKind::RequestBody
-              param.type = CodeDOM::CodeType.new(name: union_name)
-              param.type.as(CodeDOM::CodeType).type_definition = union_class
-              code_method.add_parameter(param)
+              if models_namespace = @models_namespace
+                union_class = create_union_class(models_namespace, body_schema, union_name, "")
+                body_param = CodeDOM::CodeParameter.new(name: "body")
+                body_param.kind = CodeDOM::CodeParameterKind::RequestBody
+                body_param.type = CodeDOM::CodeType.new(name: union_name)
+                body_param.type.as(CodeDOM::CodeType).type_definition = union_class
+                code_method.add_parameter(body_param)
+              end
             else
               add_body_parameter(code_method, body_schema)
             end
@@ -631,23 +635,29 @@ module OpenApiGenerator
       nil
     end
 
+    # ameba:disable Metrics/CyclomaticComplexity
     private def resolve_response_schema(response : OpenAPI::OpenApiResponse) : OpenAPI::OpenApiSchema?
-      if (schema = response.schema)
+      if schema = response.schema
         return schema
       end
-      if (content = response.content) && (media = content["application/json"]?)
-        return media.schema
+      if content = response.content
+        if media = content["application/json"]?
+          return media.schema
+        end
       end
-      if (ref = response.ref) && !ref.empty?
+      if ref = response.ref
+        return nil if ref.empty?
         parts = ref.split('/')
         key = parts.last?
         if key && (components = @doc.try(&.components)) && (comp_responses = components.responses)
-          if comp_resp = comp_responses[key]?
-            if (schema = comp_resp.schema)
+          if comp_response = comp_responses[key]?
+            if schema = comp_response.schema
               return schema
             end
-            if (content = comp_resp.content) && (media = content["application/json"]?)
-              return media.schema
+            if content = comp_response.content
+              if media = content["application/json"]?
+                return media.schema
+              end
             end
           end
         end
@@ -655,6 +665,7 @@ module OpenApiGenerator
       nil
     end
 
+    # ameba:disable Metrics/CyclomaticComplexity
     def create_model_class(
       ns : CodeDOM::CodeNamespace,
       schema : OpenAPI::OpenApiSchema,
@@ -668,11 +679,11 @@ module OpenApiGenerator
       end
 
       if all_of = schema.all_of
-        ref_members = all_of.select { |m| (r = m.ref) && !r.empty? }
-        inline_members = all_of.select { |m| (r = m.ref).nil? || r.empty? }
+        ref_members = all_of.select { |member| (member_ref = member.ref) && !member_ref.empty? }
+        inline_members = all_of.select { |member| (member_ref = member.ref).nil? || member_ref.empty? }
 
         if ref_members.size == 1 && (inline_members.size == 1 || (props = schema.properties))
-          parent_ref = ref_members.first.ref.not_nil!
+          parent_ref = ref_members.first.ref || ""
           parent_name = parent_ref.to_s.split('/').last.split('.').last
           klass.parent_class_name = to_pascal_case(parent_name)
         end
@@ -709,7 +720,7 @@ module OpenApiGenerator
             member_props.each do |prop_name, prop_schema|
               next if has_parent && prop_name.starts_with?('@')
               sanitized = sanitize_property_name(prop_name)
-              next if klass.properties.any? { |p| p.name == sanitized }
+              next if klass.properties.any? { |property| property.name == sanitized }
               create_property_for_schema(klass, sanitized, prop_schema, original_name: prop_name, required: required_names.includes?(prop_name))
             end
           end
@@ -728,11 +739,15 @@ module OpenApiGenerator
       original_name : String? = nil,
     )
       # Handle oneOf/anyOf by creating a union wrapper class
-      if (schema.one_of && !schema.one_of.not_nil!.empty?) || (schema.any_of && !schema.any_of.not_nil!.empty?)
+      if ((one_of = schema.one_of) && !one_of.empty?) || ((any_of = schema.any_of) && !any_of.empty?)
         union_class_name = "#{parent_class.name}#{to_pascal_case(property_name)}Union"
-        union_class = create_union_class(@models_namespace.not_nil!, schema, union_class_name, parent_class.name)
-        prop_type = CodeDOM::CodeType.new(name: union_class_name, namespace_name: @models_namespace_name)
-        prop_type.type_definition = union_class
+        if models_namespace = @models_namespace
+          union_class = create_union_class(models_namespace, schema, union_class_name, parent_class.name)
+          prop_type = CodeDOM::CodeType.new(name: union_class_name, namespace_name: @models_namespace_name)
+          prop_type.type_definition = union_class
+        else
+          prop_type = resolve_type_for_schema(schema)
+        end
       else
         prop_type = resolve_type_for_schema(schema)
       end
@@ -757,7 +772,7 @@ module OpenApiGenerator
       class_name : String,
       parent_class_name : String,
     ) : CodeDOM::CodeClass
-      union_members = (schema.one_of || schema.any_of).not_nil!
+      union_members = schema.one_of || schema.any_of || [] of OpenAPI::OpenApiSchema
       klass = CodeDOM::CodeClass.new(name: class_name)
       klass.kind = CodeDOM::CodeClassKind::Model
 
@@ -768,17 +783,17 @@ module OpenApiGenerator
       klass.add_property(disc_prop)
 
       # Add each union variant as a nullable property
-      union_members.each_with_index do |member, idx|
-        variant_name = member_type_name(member, idx)
+      union_members.each_with_index do |member, index|
+        variant_name = member_type_name(member, index)
         variant_prop = CodeDOM::CodeProperty.new(name: variant_name)
         variant_prop.kind = CodeDOM::CodePropertyKind::Custom
-        if member.ref
+        if member_ref = member.ref
           variant_prop.type = CodeDOM::CodeType.new(
-            name: to_pascal_case(member.ref.not_nil!.split('/').last.split('.').last),
+            name: to_pascal_case(member_ref.split('/').last.split('.').last),
             namespace_name: @models_namespace_name
           )
-          if td = ns.find_child_by_name(variant_prop.type.not_nil!.name, find_in_child_elements: false)
-            variant_prop.type.as(CodeDOM::CodeType).type_definition = td if td.is_a?(CodeDOM::ITypeDefinition)
+          if type_def = ns.find_child_by_name(variant_prop.type.as(CodeDOM::CodeType).name, find_in_child_elements: false)
+            variant_prop.type.as(CodeDOM::CodeType).type_definition = type_def if type_def.is_a?(CodeDOM::ITypeDefinition)
           end
         elsif member.type
           variant_prop.type = resolve_type_for_schema(member)
@@ -852,6 +867,7 @@ module OpenApiGenerator
       true
     end
 
+    # ameba:disable Metrics/CyclomaticComplexity
     private def resolve_type_for_schema(schema : OpenAPI::OpenApiSchema) : CodeDOM::CodeType?
       if Extensions::OpenApiSchemaExtensions.array?(schema)
         ct = CodeDOM::CodeType.new(name: "array")
@@ -872,16 +888,16 @@ module OpenApiGenerator
         ct
       elsif Extensions::OpenApiSchemaExtensions.enum?(schema)
         CodeDOM::CodeType.new(name: "string")
-      elsif (target = unwrap_lonely_nullable_any_of(schema))
+      elsif target = unwrap_lonely_nullable_any_of(schema)
         resolve_type_for_schema(target)
-      elsif (value_array = unwrap_collection_wrapper(schema))
+      elsif value_array = unwrap_collection_wrapper(schema)
         ct = CodeDOM::CodeType.new(name: "array")
         if item_type = resolve_type_for_schema(value_array)
           ct.add_generic_type_parameter_value(item_type)
         end
         ct.collection_kind = primitive_type?(value_array) ? CodeDOM::CodeTypeCollectionKind::Array : CodeDOM::CodeTypeCollectionKind::Complex
         ct
-      elsif Extensions::OpenApiSchemaExtensions.is_odata_primitive_type?(schema)
+      elsif Extensions::OpenApiSchemaExtensions.odata_primitive_type?(schema)
         odata_type_member = find_odata_type_member(schema)
         if odata_type_member
           fmt = odata_type_member.format || schema.format
@@ -906,10 +922,10 @@ module OpenApiGenerator
 
     private def find_odata_type_member(schema : OpenAPI::OpenApiSchema) : OpenAPI::OpenApiSchema?
       {% for field in %w[one_of any_of] %}
-        if arr = schema.{{ field.id }}
-          arr.each do |member|
-            t = member.type
-            if t == "number" || t == "integer"
+        if members = schema.{{ field.id }}
+          members.each do |member|
+            member_type = member.type
+            if member_type == "number" || member_type == "integer"
               return member
             end
           end
@@ -1070,7 +1086,7 @@ module OpenApiGenerator
       unmapped.group_by(&.name).each do |type_name, types|
         definition = find_type_definition(root_ns, type_name)
         next unless definition
-        types.each { |t| t.type_definition = definition }
+        types.each(&.type_definition=(definition))
       end
     end
 

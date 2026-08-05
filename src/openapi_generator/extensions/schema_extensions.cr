@@ -156,57 +156,60 @@ module OpenApiGenerator
         end
       end
 
-      def self.is_odata_primitive_type?(schema : OpenAPI::OpenApiSchema?) : Bool
+      # ameba:disable Metrics/CyclomaticComplexity
+      def self.odata_primitive_type?(schema : OpenAPI::OpenApiSchema?) : Bool
         return false if schema.nil?
         one_of = schema.one_of
         any_of = schema.any_of
 
         if one_of && one_of.size == 3 && exclusive_union?(schema, 0_u32)
-          return true if one_of.count { |x| is_string_type?(x) && x.enum? } == 1 &&
-                         one_of.count { |x| is_odata_numeric_type?(x) } == 1 &&
-                         one_of.count { |x| is_string_type?(x) } == 2
+          return true if one_of.count(&.enum?) == 1 &&
+                         one_of.count { |x| odata_numeric_type?(x) } == 1 &&
+                         one_of.count { |x| string_type?(x) } == 2
         end
 
         if any_of && any_of.size == 3 && inclusive_union?(schema, 0_u32)
-          return true if any_of.count { |x| is_string_type?(x) && x.enum? } == 1 &&
-                         any_of.count { |x| is_odata_numeric_type?(x) } == 1 &&
-                         any_of.count { |x| is_string_type?(x) } == 2
+          return true if any_of.count(&.enum?) == 1 &&
+                         any_of.count { |x| odata_numeric_type?(x) } == 1 &&
+                         any_of.count { |x| string_type?(x) } == 2
         end
 
-        is_odata_primitive_type_backward_compatible?(schema)
+        odata_primitive_type_backward_compatible?(schema)
       end
 
-      private def self.is_odata_primitive_type_backward_compatible?(schema : OpenAPI::OpenApiSchema?) : Bool
+      # ameba:disable Metrics/CyclomaticComplexity
+      private def self.odata_primitive_type_backward_compatible?(schema : OpenAPI::OpenApiSchema?) : Bool
         return false if schema.nil?
         one_of = schema.one_of
         any_of = schema.any_of
 
         if one_of && one_of.size == 3 && exclusive_union?(schema, 0_u32)
-          return true if one_of.count { |x| x.enum? } == 1 &&
-                         one_of.count { |x| is_odata_numeric_type?(x) } == 1 &&
-                         one_of.count { |x| is_string_type?(x) } == 1
+          return true if one_of.count(&.enum?) == 1 &&
+                         one_of.count { |x| odata_numeric_type?(x) } == 1 &&
+                         one_of.count { |x| string_type?(x) } == 1
         end
 
         if any_of && any_of.size == 3 && inclusive_union?(schema, 0_u32)
-          return true if any_of.count { |x| x.enum? } == 1 &&
-                         any_of.count { |x| is_odata_numeric_type?(x) } == 1 &&
-                         any_of.count { |x| is_string_type?(x) } == 1
+          return true if any_of.count(&.enum?) == 1 &&
+                         any_of.count { |x| odata_numeric_type?(x) } == 1 &&
+                         any_of.count { |x| string_type?(x) } == 1
         end
 
         false
       end
 
-      private def self.is_odata_numeric_type?(schema : OpenAPI::OpenApiSchema?) : Bool
+      private def self.odata_numeric_type?(schema : OpenAPI::OpenApiSchema?) : Bool
         return false if schema.nil?
         t = schema.type
         t == "number" || t == "integer"
       end
 
-      private def self.is_string_type?(schema : OpenAPI::OpenApiSchema?) : Bool
+      private def self.string_type?(schema : OpenAPI::OpenApiSchema?) : Bool
         return false if schema.nil?
         schema.type == "string"
       end
 
+      # ameba:disable Metrics/CyclomaticComplexity
       def self.get_primitive_type(schema : OpenAPI::OpenApiSchema?, format : String?) : CodeDOM::CodeType?
         return nil if schema.nil?
         type_name = (t = schema.type) ? t : nil

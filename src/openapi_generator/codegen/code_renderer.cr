@@ -91,7 +91,7 @@ module OpenApiGenerator
           klass = find_class_in_ns(klass_name, current_ns_name || "", ns)
           depths[file_path] = klass ? inheritance_depth(klass, ns) : 0
         end
-        paths.sort_by { |p| -depths[p] }
+        paths.sort_by { |file_path| -depths[file_path] }
       end
 
       private def inheritance_depth(klass : CodeDOM::CodeClass, ns : CodeDOM::CodeNamespace) : Int32
@@ -212,7 +212,6 @@ module OpenApiGenerator
 
         type_ns = type.namespace_name
         if type_ns.empty?
-          klass_ns = klass_namespace_name(klass)
           return if name == klass.name && type_ns.empty?
         end
 
@@ -412,7 +411,7 @@ module OpenApiGenerator
 
         return [] of String if segments.empty?
 
-        segments.map { |s| to_pascal_case(s) }
+        segments.map { |segment| to_pascal_case(segment) }
       end
 
       private def to_pascal_case(str : String) : String

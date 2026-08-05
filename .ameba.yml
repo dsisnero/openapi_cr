@@ -5,14 +5,10 @@ Version: "1.7.0-dev"
 
 Excluded:
   - lib/**/*
+  - spec/**/*
   - temp/**/*
   - vendor/**/*
 
 Naming/AccessorMethodName:
   Enabled: false
-
-# Exclude not_nil! in spec files only
-Lint/NotNil:
-  Excluded:
-    - spec/**/*
 

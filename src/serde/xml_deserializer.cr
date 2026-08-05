@@ -46,7 +46,7 @@ class Serde::XmlDeserializer
   end
 
   def read_string_array : Array(String)
-    @node.children.select(&.element?).map { |c| c.content.try(&.strip) || "" }
+    @node.children.select(&.element?).map { |child| child.content.try(&.strip) || "" }
   end
 
   def read_object(& : String -> _) : Nil

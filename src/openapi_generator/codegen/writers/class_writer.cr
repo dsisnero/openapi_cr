@@ -200,7 +200,7 @@ module OpenApiGenerator
       end
 
       private def write_query_parameters_to_hash(writer : LanguageWriter, klass : CodeDOM::CodeClass) : Nil
-        qp_props = klass.properties.select { |p| p.kind == CodeDOM::CodePropertyKind::QueryParameter }
+        qp_props = klass.properties.select { |property| property.kind == CodeDOM::CodePropertyKind::QueryParameter }
         return if qp_props.empty?
 
         writer.start_block("def to_query_parameters : Hash(String, String)")
@@ -220,7 +220,7 @@ module OpenApiGenerator
       end
 
       private def write_keyword_initialize(writer : LanguageWriter, klass : CodeDOM::CodeClass) : Nil
-        props = klass.properties.reject { |p| p.kind == CodeDOM::CodePropertyKind::BackingStore }
+        props = klass.properties.reject { |property| property.kind == CodeDOM::CodePropertyKind::BackingStore }
         return if props.empty?
 
         writer.start_block("def initialize(")
@@ -231,7 +231,7 @@ module OpenApiGenerator
           default = if type_name == "String"
                       "\"\""
                     elsif prop.type.try(&.collection?)
-                      elem = prop.type.not_nil!.generic_type_parameter_values.first?
+                      elem = prop.type.as(CodeDOM::CodeType).generic_type_parameter_values.first?
                       elem_name = elem ? crystal_type_name(elem.name) : "JSON::Any"
                       "[] of #{elem_name}"
                     else
@@ -262,7 +262,7 @@ module OpenApiGenerator
                  "Array(#{elem_name})"
                when "nil", "void" then "Nil"
                else
-                 if (td = t.type_definition)
+                 if td = t.type_definition
                    CrystalConventions.crystal_type(td.name)
                  else
                    CrystalConventions.crystal_type(t.name)
@@ -290,7 +290,7 @@ module OpenApiGenerator
         remaining = target_parts[common..]
         return target_ns if remaining.empty?
 
-        remaining.map { |s| pascal_case(s) }.join("::")
+        remaining.map { |segment| pascal_case(segment) }.join("::")
       end
 
       private def pascal_case(str : String) : String

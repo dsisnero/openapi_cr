@@ -92,7 +92,7 @@ module Serde
     end
 
     def has_field(key : String) : Bool
-      @pairs.has_key?(key) || @pairs.keys.any? { |k| k.starts_with?("#{key}[") }
+      @pairs.has_key?(key) || @pairs.keys.any?(&.starts_with?("#{key}["))
     end
 
     def field_names : Array(String)

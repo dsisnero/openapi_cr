@@ -36,7 +36,7 @@ module Serde
         content = part[(header_end + (part[header_end, 4]? == "\r\n\r\n" ? 4 : 2))..].strip
 
         name = nil
-        headers.lines.each do |line|
+        headers.each_line do |line|
           if line =~ /Content-Disposition:.*name="([^"]+)"/
             name = $1
           end
@@ -103,7 +103,7 @@ module Serde
     end
 
     def has_field(key : String) : Bool
-      @parts.has_key?(key) || @parts.keys.any? { |k| k.starts_with?("#{key}[") }
+      @parts.has_key?(key) || @parts.keys.any?(&.starts_with?("#{key}["))
     end
 
     def field_names : Array(String)

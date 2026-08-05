@@ -113,7 +113,10 @@ module OpenApi
       end
 
       def get_authorization_token(uri : URI, additional_auth_context : Hash(String, String)?) : String?
-        ENV[@env_var]?.try(&.strip).try { |t| t.empty? ? nil : t }
+        if value = ENV[@env_var]?
+          stripped = value.strip
+          stripped.empty? ? nil : stripped
+        end
       end
 
       def allowed_hosts_validator : AllowedHostsValidator?
