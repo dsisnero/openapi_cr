@@ -268,7 +268,7 @@ module OpenApiGenerator
         return if type.name.empty?
 
         if replacement = TYPE_REPLACEMENTS[type.name]?
-          type.name = replacement
+          type.replace_reference_name(replacement)
         end
 
         type.generic_type_parameter_values.each do |gen_type|

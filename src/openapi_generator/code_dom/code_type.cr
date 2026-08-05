@@ -37,6 +37,12 @@ module OpenApiGenerator
         end
       end
 
+      # Core-type refinement changes the spelling of a reference (for example,
+      # `object` to `JSON::Any`) without renaming the declaration it may point to.
+      def replace_reference_name(value : String) : Nil
+        @name = value
+      end
+
       def generic_type_parameter_values : Array(CodeType)
         @generic_type_parameter_values
       end

@@ -1,172 +1,75 @@
-# Parity Plan
+# Kiota → Crystal Parity Plan
 
-Upstream: `vendor/kiota` (tag v1.32.2) — C# Kiota Builder
-Target: Crystal (`src/openapi_cr/`)
-Generated manifests: `plans/inventory/csharp_source_parity.tsv`, `plans/inventory/csharp_test_parity.tsv`
-Working ledger: `plans/inventory/csharp_port_inventory.tsv`
+Upstream: [`vendor/kiota`](../vendor/kiota) at `v1.32.2` (C# Kiota Builder)
+Target: Crystal generator and runtime under [`src/`](../src/)
+Working ledger: [`plans/inventory/csharp_port_inventory.tsv`](inventory/csharp_port_inventory.tsv)
+Detailed implementation checklist: [`plans/parity_latest.md`](parity_latest.md)
 
----
+This is the authoritative, curated roadmap. `parity_latest.md` is the linked
+feature-level ledger: update both documents when a feature changes state. The
+TSV manifests remain the source-level inventory and must be reconciled before
+claiming exact C# API-surface parity.
 
-## Pending Work
+## Current verification baseline
 
-### CLI Commands
+- [x] Crystal formatting check passes: `crystal tool format --check src spec`
+- [x] Crystal regression suite passes: **707 examples, 0 failures**
+- [ ] Ameba baseline is green (currently has pre-existing findings; do not add new ones)
+- [ ] Inventory manifests and implementation status are reconciled with the current generator
 
-Kiota parity: all commands except `--language` option (Crystal-only port).
+## Completed, verified work
 
-| Command | Status | Notes |
-|---|---|---|
-| `generate` | ✓ | `-d`, `-o`, `-c`, `--models-name`, `--co`, `-i`, `-e`, `--backing-store` |
-| `show` | ✓ | `-d`, `--max-depth`, `-i`, `-e` |
-| `search` | — | Search term + `-k`; searches API registries |
-| `download` | ✓ | URL + `-o`; downloads OpenAPI descriptions |
-| `login` | — | `github device`, `github pat --pat` |
-| `logout` | — | `github` |
-| `info` | ✓ | `--json`; version, language (Crystal), dependencies |
-| `update` | — | `-o`, `--co`; needs lock file support |
-| `rpc` | maybe | JSON-RPC server mode |
-| `client` | — | `add`, `remove`, `edit`, `generate` (preview) |
+### OpenAPI model, CodeDOM, and URL tree
 
-Generate options missing: `--type-access-modifier`, `--exclude-backward-compatible`, `--additional-data`, `--disable-validation-rules`, `--structured-mime-types`, `--manifest`
+- [x] Native OpenAPI JSON/YAML model and document loading
+- [x] URL tree creation, resource grouping, path segmentation, and schema/operation extensions
+- [x] CodeDOM foundations, core/advanced types, documentation, discriminators, and deprecations
+- [x] Component model declarations, enums, all-of inheritance, and discriminator mappings
 
-### Serde Library (lib/serde) — done
+### Crystal generator and runtime
 
-- [x] All 6 format serializers + deserializers (JSON, XML, YAML, Text, Form, Multipart)
-- [x] `Serde::Auto` macro (serialize, deserialize, from_json/xml/yaml, to_json/yaml)
-- [x] `Serde::Registry` (content-type → factory)
-- [x] `@[Serde::Field]` annotation (key, ignore)
-- [x] IO streaming + zero-alloc nesting + pull-parser fast paths
-- [x] Stdlib-compatible: `to_json(JSON::Builder)`, `to_yaml(YAML::Nodes::Builder)`
+- [x] Request builders, indexers, query-parameter classes, request bodies, and request information
+- [x] Kiota-compatible include/exclude path filtering, including operation patterns
+- [x] Namespaced model rendering, require resolution, and identifier escaping
+- [x] Typed error mappings and `ApiError` hierarchy
+- [x] Paging, streaming, multipart request generation, and untyped `JSON::Any` values
+- [x] One-of/any-of union wrapper generation
+- [x] Serde formats, HTTP adapter, authentication providers, token storage, and backing store
+- [x] Active regression for primitive `object` refinement not renaming a model property
 
-### Adapter — done
+## Remaining parity roadmap
 
-- [x] serde_registry on adapter + content-type dispatch
-- [x] serializer_for/deserializer_for convenience methods
-- [x] Built-in type extensions (String, Int32, Bool, etc.)
+### 1. Reconcile the upstream inventory
 
-### Code Generator — done
+- [ ] Review every `partial`/`missing` row in `csharp_port_inventory.tsv` against current code and tests.
+- [ ] Split rows into: ported, partial, intentional Crystal-native divergence, or out of scope.
+- [ ] Refresh source/test manifests only after recording the effective upstream scope and revision.
 
-- [x] Emits `include Serde::Auto`
-- [x] Body serialization delegates to Serde::Auto#to_json
-- [x] Discriminator support (`use_discriminator` macro)
+### 2. Finish exact Kiota Builder behavior where Crystal currently uses a native abstraction
 
----
+- [ ] Characterize and document operation request-configuration differences: Crystal uses the shared runtime `RequestConfiguration` rather than Kiota's per-operation configuration CodeDOM classes.
+- [ ] Port or explicitly document query-parameter enum, duplicate-wire-name, deprecation, and serialization edge cases.
+- [ ] Compare executor return-type selection and inline-model declaration behavior with the upstream tests.
+- [ ] Add parity specs before each implementation change (red–green only).
 
-## 1. CodeDOM Foundation — completed
+### 3. Complete generated-client feature gaps
 
-- [x] `CodeElement`, `CodeTerminal`, `CodeTerminalWithKind`, `CodeBlock`, `ProprietableBlock`
-- [x] `IProprietableBlock`, `ProprietableBlockDeclaration`
+- [ ] Middleware pipeline parity (retry, redirect, telemetry) or an explicit Crystal-native runtime design and test matrix.
+- [ ] Intersection-type output for OpenAPI compositions that cannot be represented as normal all-of inheritance.
+- [ ] Compile and smoke-test every supported `../openapi_examples` description using bounded include patterns for very large documents.
 
-## 2. CodeDOM Enums — completed
+### 4. CLI compatibility
 
-- [x] `AccessModifier`, `CodeClassKind`, `CodeMethodKind`, `CodePropertyKind`, `CodeParameterKind`
-- [x] `CodeInterfaceKind`, `CodeConstantKind`, `CodeTypeCollectionKind`, `HttpMethod`
+- [x] Core commands: generate, show, search, download, login, logout, info, update
+- [ ] Kiota generate options: `--type-access-modifier`, `--exclude-backward-compatible`, `--additional-data`, `--disable-validation-rules`, `--structured-mime-types`, and `--manifest`
+- [ ] `rpc` mode (only if it becomes required for the Crystal scope)
+- [ ] `client` management commands and lock-file behavior (only if it becomes required for the Crystal scope)
 
-## 3. CodeDOM Interfaces / Mixins — completed
+## Update rules
 
-- [x] `ICodeElement`, `IBlock`, `IDocumentedElement`, `IDeprecableElement`
-- [x] `IAccessibleElement`, `IAlternativeName`, `ITypeDefinition`, `IDiscriminatorInformationHolder`
+- [ ] Before starting a roadmap item, link its upstream source and nearest upstream test in the inventory or feature spec.
+- [ ] Mark `[x]` only after focused parity specs and the relevant generator/runtime smoke test pass.
+- [ ] Keep completed features in their own commits with the matching inventory and checklist updates.
+- [ ] Run the full Crystal suite before closing a roadmap item.
 
-## 4. CodeDOM Core Types — completed
-
-- [x] `CodeNamespace`, `CodeClass`, `CodeEnum`, `CodeEnumOption`, `CodeMethod`, `CodeProperty`, `CodeParameter`, `CodeFile`
-
-## 5. CodeDOM Advanced Types — completed
-
-- [x] `CodeInterface`, `CodeFunction`, `CodeConstant`, `CodeIndexer`
-
-## 6. CodeDOM Type System — completed
-
-- [x] `CodeTypeBase`, `CodeComposedTypeBase`, `CodeType`, `CodeUnionType`, `CodeIntersectionType`
-
-## 7. CodeDOM Utilities — completed
-
-- [x] `CodeUsing`, `CodeDocumentation`, `DiscriminatorInformation`, `DeprecationInformation`, `NamespaceDifferentialTracker`
-
-## 8. OpenAPI Extensions — completed
-
-- [x] `OpenApiUrlTreeNodeExtensions`, `OpenApiSchemaExtensions`, `OpenApiDocumentExtensions`, `OpenApiOperationExtensions`
-
-## 9. Core Pipeline — completed
-
-- [x] `KiotaBuilder` — CreateUriSpace, CreateSourceModel, CreateRequestBuilderClass
-- [x] `OpenApiDocumentDownloadService` — load_from_file
-
-## 10. Path Segmenters — completed
-
-- [x] `IPathSegmenter`, `CommonPathSegmenter`
-
-## 11. OpenAPI Native Model — completed
-
-- [x] All OpenAPI types, JSON/YAML deserialization
-
-## 12. Code Generator — completed
-
-- [x] `LanguageWriter`, `PropertyWriter`, `MethodWriter`, `ConstructorWriter`, `ClassWriter`, `CodeRenderer`
-- [x] Runtime abstractions: `RequestAdapter`, `RequestInfo`, `AuthenticationProvider`, `StdlibRequestAdapter`
-- [x] CLI with `clip` — `generate` + `show` commands
-
-## 13. CLI
-
-| Feature | Status |
-|---|---|
-| `generate` | ✓ |
-| `show` | ✓ |
-| `search` | ✓ |
-| `download` | ✓ |
-| `login` | ✓ |
-| `logout` | ✓ |
-| `info` | ✓ |
-| `update` | — |
-| `rpc` | maybe |
-| `client` | — |
-
-## 14. BackingStore — done
-
-All runtime abstractions, code generation, verification specs complete.
-
-## 15. Auth & Token Store — done
-
-`AuthenticationProvider`, `ApiKey`, `BearerToken`, `OAuth2`, `CachingAccessTokenProvider`, `XdgTokenStore`, `AllowedHostsValidator`.
-
-## 16. Serialization Formats — done (via serde)
-
-Replaced kiota's `ISerializationWriter`/`IParseNode` with serde library at `lib/serde/`.
-
-| Format | Serialize | Deserialize |
-|---|---|---|
-| JSON | ✓ | ✓ |
-| XML | ✓ | ✓ |
-| YAML | ✓ | ✓ |
-| Text | ✓ | ✓ |
-| Form | ✓ | ✓ |
-| Multipart | ✓ | ✓ |
-
-## 17. API Client Configuration — done
-
-CLI flags + serde Registry handle content-type negotiation at runtime.
-
-## Status
-
-| Feature | Status |
-|---|---|
-| 1. CodeDOM Foundation | completed |
-| 2. CodeDOM Enums | completed |
-| 3. CodeDOM Interfaces / Mixins | completed |
-| 4. CodeDOM Core Types | completed |
-| 5. CodeDOM Advanced Types | completed |
-| 6. CodeDOM Type System | completed |
-| 7. CodeDOM Utilities | completed |
-| 8. OpenAPI Extensions | completed |
-| 9. Core Pipeline | completed |
-| 10. Path Segmenters | completed |
-| 11. OpenAPI Native Model | completed |
-| 12. Code Generator | completed |
-| 13. CLI | **partial** (generate ✓, show ✓, 7 commands pending) |
-| 14. BackingStore | done |
-| 15. Auth & Token Store | completed |
-| 16. Serialization Formats | done (via serde) |
-| 17. API Client Configuration | done |
-
-**46/46 source items ported. 636 specs passing.**
-
-Last updated: 2026-06-22
+Last updated: 2026-08-05

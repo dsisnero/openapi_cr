@@ -1,8 +1,13 @@
-# Parity Latest — Feature-Level Checklist
+# Detailed Parity Checklist
 
 Upstream: microsoft/kiota (v1.32.2)
 Target: Crystal openapi_cr
-678 specs, 0 failures as of baseline
+Master roadmap: [`plans/parity.md`](parity.md)
+
+This is the detailed completion ledger for the master roadmap. It records
+implemented features; open work is sequenced in `parity.md`.
+
+707 specs, 0 failures as of 2026-08-05
 
 ---
 
@@ -148,14 +153,14 @@ Target: Crystal openapi_cr
 | 96 | API_ROOT + HOST constants | [x] |
 | 97 | Factory methods | [x] |
 | 98 | Schema-first naming (GetClassName / GetNavigationPropertyName) | [x] |
-| 99 | **Paging** | [ ] |
-| 100 | **Error mappings** | [ ] |
-| 101 | **Middleware** | [ ] |
+| 99 | Paging | [x] |
+| 100 | Error mappings | [x] |
+| 101 | Middleware | [ ] |
 | 102 | **Streaming** | [x] |
-| 103 | **Multipart** | [ ] |
+| 103 | Multipart | [x] |
 | 104 | **Enum model generation** | [x] |
-| 105 | **Union/intersection types** | [ ] |
-| 106 | **Untyped JSON** | [ ] |
+| 105 | Union/intersection types | [ ] (union wrappers are implemented; intersection output remains open) |
+| 106 | Untyped JSON | [x] |
 
 ## 10. BackingStore
 
@@ -180,17 +185,13 @@ Target: Crystal openapi_cr
 | 6. HTTP Runtime | 7 | 7 | 0 |
 | 7. Authentication | 13 | 13 | 0 |
 | 8. CLI | 8 | 8 | 0 |
-| 9. Generated Client Features | 16 | 10 | 6 |
+| 9. Generated Client Features | 16 | 14 | 2 |
 | 10. BackingStore | 4 | 4 | 0 |
-| **Total** | **110** | **104** | **6** |
+| **Total** | **110** | **108** | **2** |
 
 ## Remaining
 
-- Paging (@odata.nextLink loop in generated executor methods)
-- Error mappings emitted in generated get()/post() calls
 - Middleware (RetryHandler, RedirectHandler, TelemetryHandler)
-- Multipart request body generation
-- Union/intersection types emitted in Crystal
-- Untyped JSON (JSON::Any property support in models)
+- Intersection-type output for compositions not representable as all-of inheritance
 
-Last updated: 2026-06-25
+Last updated: 2026-08-05
