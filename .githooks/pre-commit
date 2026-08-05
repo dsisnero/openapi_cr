@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Keep staged text files free of trailing spaces without touching binary files.
+# Re-stage only files whose working copy changed during the cleanup.
+while IFS= read -r -d '' file; do
+  [[ -f "$file" ]] || continue
+  grep -Iq . "$file" || continue
+
+  if grep -q '[[:blank:]]$' "$file"; then
+    perl -pi -e 's/[ \t]+$//' -- "$file"
+    git add -- "$file"
+    echo "trimmed trailing whitespace: $file"
+  fi
+done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+
+git diff --cached --check

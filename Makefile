@@ -1,7 +1,10 @@
-.PHONY: install update format lint test build clean clean-temp generate compare examples example-corpus
+.PHONY: install update format lint test build clean clean-temp generate compare examples example-corpus hooks
 
 install:
 	shards install
+
+hooks:
+	git config core.hooksPath .githooks
 
 update:
 	shards update
