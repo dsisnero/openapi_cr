@@ -17,7 +17,7 @@ implemented features; open work is sequenced in `parity.md`.
 |---|---|---|
 | 1 | CodeElement, CodeTerminal, CodeBlock | [x] |
 | 2 | CodeNamespace, find/add namespace | [x] |
-| 3 | CodeClass, CodeClassKind (Model, RequestBuilder) | [x] |
+| 3 | CodeClass, CodeClassKind (Model, RequestBuilder) | [x] — includes wire-name indexing, collision disambiguation, and inherited property identity |
 | 4 | CodeMethod, CodeMethodKind (RequestExecutor, RequestGenerator, RawUrlBuilder, etc.) | [x] |
 | 5 | CodeProperty, CodePropertyKind (Custom, UrlTemplate, RequestAdapter, PathParameters, BackingStore) | [x] |
 | 6 | CodeParameter, CodeParameterKind | [x] |
@@ -186,13 +186,12 @@ implemented features; open work is sequenced in `parity.md`.
 | 6. HTTP Runtime | 7 | 7 | 0 |
 | 7. Authentication | 13 | 13 | 0 |
 | 8. CLI | 8 | 8 | 0 |
-| 9. Generated Client Features | 16 | 14 | 2 |
+| 9. Generated Client Features | 16 | 16 | 0 |
 | 10. BackingStore | 4 | 4 | 0 |
-| **Total** | **110** | **108** | **2** |
+| **Total** | **110** | **110** | **0** |
 
-## Remaining
+## Follow-up inventory work
 
-- Middleware (RetryHandler, RedirectHandler, TelemetryHandler)
-- Intersection-type output for compositions not representable as all-of inheritance
+- Reconcile the strict API-level C# Builder inventory in bounded feature slices.
 
 Last updated: 2026-08-05

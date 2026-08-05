@@ -110,4 +110,62 @@ describe CodeClass do
       inner_classes.should contain(inner)
     end
   end
+
+  describe "property wire names" do
+    it "keeps the original wire name when a custom property is disambiguated" do
+      klass = CodeClass.new(name: "User")
+      klass.kind = CodeClassKind::Model
+      klass.add_property(CodeProperty.new(name: "name"))
+
+      duplicate = CodeProperty.new(name: "name")
+      klass.add_property(duplicate)
+
+      duplicate.name.should eq("UserName")
+      duplicate.serialization_name.should eq("name")
+      duplicate.wire_name.should eq("name")
+      klass.contains_property_with_wire_name?("NAME").should be_true
+    end
+
+    it "uses numeric suffixes for conflicting query parameters" do
+      klass = CodeClass.new(name: "UsersGetQueryParameters")
+      klass.kind = CodeClassKind::QueryParameters
+      klass.add_property(CodeProperty.new(name: "select", kind: CodePropertyKind::QueryParameter))
+
+      duplicate = CodeProperty.new(name: "select", kind: CodePropertyKind::QueryParameter)
+      klass.add_property(duplicate)
+
+      duplicate.name.should eq("select0")
+      duplicate.serialization_name.should eq("select")
+    end
+
+    it "reuses a base property's generated and wire names" do
+      base = CodeClass.new(name: "BaseUser")
+      original = CodeProperty.new(name: "display_name")
+      original.serialization_name = "displayName"
+      base.add_property(original)
+
+      derived = CodeClass.new(name: "User")
+      derived.base_class = base
+      inherited = CodeProperty.new(name: "displayName")
+      derived.add_property(inherited)
+
+      inherited.name.should eq("display_name")
+      inherited.serialization_name.should eq("displayName")
+      inherited.original_property_from_base_type.should be(original)
+      inherited.exists_in_base_type?.should be_true
+    end
+
+    it "keeps the wire-name index in sync when properties are renamed or removed" do
+      klass = CodeClass.new(name: "User")
+      property = CodeProperty.new(name: "display_name")
+      klass.add_property(property)
+
+      klass.rename_child_element("display_name", "name")
+      klass.contains_property_with_wire_name?("display_name").should be_false
+      klass.contains_property_with_wire_name?("name").should be_true
+
+      klass.remove_child_element(property)
+      klass.contains_property_with_wire_name?("name").should be_false
+    end
+  end
 end

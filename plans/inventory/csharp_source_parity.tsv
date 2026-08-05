@@ -6,7 +6,7 @@ src/Kiota.Builder/CodeDOM/CodeBlock.cs::class::CodeBlock	ported	src/openapi_cr/c
 src/Kiota.Builder/CodeDOM/ProprietableBlock.cs::class::ProprietableBlock	ported	src/openapi_cr/code_dom/proprietable_block.cr	block with properties/methods
 src/Kiota.Builder/CodeDOM/CodeNamespace.cs::class::CodeNamespace	ported	src/openapi_cr/code_dom/code_namespace.cr	top-level namespace
 src/Kiota.Builder/CodeDOM/CodeFile.cs::class::CodeFile	ported	src/openapi_cr/code_dom/code_file.cr	file representation
-src/Kiota.Builder/CodeDOM/CodeClass.cs::class::CodeClass	ported	src/openapi_cr/code_dom/code_class.cr	class definition
+src/Kiota.Builder/CodeDOM/CodeClass.cs::class::CodeClass	partial	src/openapi_generator/code_dom/code_class.cr	class definition, property identity, and collision behavior; broader method-level parity remains inventory work
 src/Kiota.Builder/CodeDOM/CodeEnum.cs::class::CodeEnum	ported	src/openapi_cr/code_dom/code_enum.cr	enum definition
 src/Kiota.Builder/CodeDOM/CodeEnumOption.cs::class::CodeEnumOption	ported	src/openapi_cr/code_dom/code_enum_option.cr	enum member
 src/Kiota.Builder/CodeDOM/CodeMethod.cs::class::CodeMethod	ported	src/openapi_cr/code_dom/code_method.cr	method definition

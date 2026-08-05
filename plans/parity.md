@@ -115,12 +115,24 @@ Scope: the missing `generate` options that affect Crystal output or validation.
 
 Commit: `cli: complete supported generate options`
 
-### 7. Inventory reconciliation
+### 7. CodeDOM property identity
+
+Scope: preserve Kiota `CodeClass.AddProperty` identity rules used by model and
+query-parameter generation.
+
+- [x] Port focused parity specs for case-insensitive wire-name lookup and custom/query-property collision naming.
+- [x] Preserve inherited custom/query-property generated names, serialization names, and base-property identity.
+- [x] Keep the wire-name index correct when a property is renamed or removed.
+- [x] Verify focused CodeDOM specs and the full Crystal suite.
+
+Commit: `port: preserve CodeDOM property identity`
+
+### 8. Inventory reconciliation
 
 Scope: make the current C# source/test inventories truthful after features 1–6
 land; this is deliberately a separate documentation and manifest review.
 
-- [ ] Review every `partial`/`missing` row in `csharp_port_inventory.tsv` against code and specs.
+- [ ] Review every `partial`/`missing` row in `csharp_port_inventory.tsv` against code and specs. The strict tree-sitter discovery pass identifies 481 API-level entries in the explicit Builder scope; split that work into bounded ledger slices rather than marking unreviewed methods as ported.
 - [ ] Use only `ported`, `partial`, `intentional_divergence`, `skipped`, or `missing` with a concrete rationale.
 - [ ] Refresh source/test manifests after recording the effective upstream scope and revision.
 - [ ] Run the parity drift scripts and record any remaining intentional divergence.

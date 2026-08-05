@@ -1,6 +1,6 @@
 # source_test_id	status	crystal_refs	notes
 tests/Kiota.Builder.Tests/CodeDOM/CodeBlockTests.cs	ported	spec/code_dom/code_block_class_spec.cr	find_in_child_elements, removes elements, adds using, duplicate elements
-tests/Kiota.Builder.Tests/CodeDOM/CodeClassTests.cs	ported	spec/code_dom/code_block_class_spec.cr	kinds, inner classes, defensive
+tests/Kiota.Builder.Tests/CodeDOM/CodeClassTests.cs	partial	spec/code_dom/code_block_class_spec.cr	kinds, inner classes, defensive, wire-name property identity; broader CodeClass API coverage remains inventory work
 tests/Kiota.Builder.Tests/CodeDOM/CodeElementTests.cs	ported	spec/code_dom/code_element_spec.cr	child_of?, get_immediate_parent_of_type
 tests/Kiota.Builder.Tests/CodeDOM/CodeEnumTests.cs	ported	spec/code_dom/code_enum_spec.cr	flags?, add_option, namespace integration
 tests/Kiota.Builder.Tests/CodeDOM/CodeFunctionTests.cs	ported	spec/code_dom/advanced_tests_spec.cr	defensive, static method, parent class

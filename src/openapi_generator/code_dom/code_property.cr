@@ -9,6 +9,7 @@ module OpenApiGenerator
       property serialization_name : String = ""
       property access : AccessModifier = AccessModifier::Public
       property deprecation : DeprecationInformation? = nil
+      property original_property_from_base_type : CodeProperty? = nil
 
       @required : Bool = false
 
@@ -37,6 +38,10 @@ module OpenApiGenerator
 
       def name_escaped? : Bool
         !serialization_name.empty?
+      end
+
+      def exists_in_base_type? : Bool
+        !original_property_from_base_type.nil?
       end
     end
   end
