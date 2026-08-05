@@ -1,4 +1,4 @@
-.PHONY: install update format lint test build clean clean-temp generate compare examples
+.PHONY: install update format lint test build clean clean-temp generate compare examples example-corpus
 
 install:
 	shards install
@@ -109,3 +109,8 @@ examples:
 	  ./bin/openapi generate -d "$$spec" -o "$$out" --client-name "$$client" --models-name Models; \
 	done; \
 	echo "==> done. examples wired to $$cur"
+
+# Generate and compile bounded clients from the checked-in and external
+# openapi_examples corpus. Output stays in a temporary directory.
+example-corpus:
+	OPENAPI_EXAMPLE="$(EXAMPLE)" ./scripts/verify_openapi_examples.sh

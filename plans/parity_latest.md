@@ -7,7 +7,7 @@ Master roadmap: [`plans/parity.md`](parity.md)
 This is the detailed completion ledger for the master roadmap. It records
 implemented features; open work is sequenced in `parity.md`.
 
-714 specs, 0 failures as of 2026-08-05
+716 specs, 0 failures as of 2026-08-05
 
 ---
 
@@ -158,6 +158,7 @@ implemented features; open work is sequenced in `parity.md`.
 | 101 | Middleware | [ ] |
 | 102 | **Streaming** | [x] |
 | 103 | Multipart | [x] |
+| 107 | Bounded OpenAPI corpus generation and compilation (Graph, GitHub, Petstore) | [x] |
 | 104 | **Enum model generation** | [x] |
 | 105 | Union/intersection types | [ ] (union wrappers are implemented; intersection output remains open) |
 | 106 | Untyped JSON | [x] |

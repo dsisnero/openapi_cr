@@ -507,3 +507,33 @@ describe "Path filtering" do
     end
   end
 end
+
+describe "Model trimming" do
+  it "keeps models reachable from retained operations and removes unrelated components" do
+    doc = OpenAPI::OpenApiDocument.from_json(%({
+      "openapi": "3.0.1",
+      "info": {"title": "Test", "version": "1.0.0"},
+      "paths": {
+        "/users": {"get": {"operationId": "getUsers", "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/User"}}}}}}}
+      },
+      "components": {"schemas": {
+        "Base": {"type": "object"},
+        "User": {"allOf": [{"$ref": "#/components/schemas/Base"}, {"type": "object", "properties": {"detail": {"$ref": "#/components/schemas/Detail"}}}]},
+        "DerivedUser": {"allOf": [{"$ref": "#/components/schemas/User"}, {"type": "object"}]},
+        "Detail": {"type": "object"},
+        "Unused": {"type": "object"}
+      }}
+    }))
+    builder = KiotaBuilder.new("Client", "Models")
+    builder.filter_paths(doc, include_patterns: ["/users#GET"])
+    root = builder.create_source_model(builder.create_uri_space(doc))
+    models = builder.models_namespace.not_nil!
+
+    models.find_child_by_name("Base", find_in_child_elements: false).should_not be_nil
+    models.find_child_by_name("User", find_in_child_elements: false).should_not be_nil
+    models.find_child_by_name("DerivedUser", find_in_child_elements: false).should_not be_nil
+    models.find_child_by_name("Detail", find_in_child_elements: false).should_not be_nil
+    models.find_child_by_name("Unused", find_in_child_elements: false).should be_nil
+    root.should_not be_nil
+  end
+end

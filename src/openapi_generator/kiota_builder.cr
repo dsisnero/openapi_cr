@@ -14,6 +14,7 @@ module OpenApiGenerator
 
     def initialize(@client_namespace_name : String = "ApiClient", @models_namespace_name : String = "Models")
       @class_map = {} of String => CodeDOM::CodeClass
+      @paths_filtered = false
     end
 
     def create_uri_space(doc : OpenAPI::OpenApiDocument) : OpenAPI::OpenApiUrlTreeNode
@@ -28,6 +29,8 @@ module OpenApiGenerator
     def filter_paths(doc : OpenAPI::OpenApiDocument, *, include_patterns : Array(String) = [] of String, exclude_patterns : Array(String) = [] of String) : Nil
       return unless paths = doc.paths
       return if include_patterns.empty? && exclude_patterns.empty?
+
+      @paths_filtered = true
 
       includes = parse_filter_patterns(include_patterns)
       excludes = parse_filter_patterns(exclude_patterns)
@@ -108,6 +111,7 @@ module OpenApiGenerator
         create_models_from_components
         create_request_builder_class(code_namespace, root, root)
         map_type_definitions(rn)
+        trim_unused_models(rn) if @paths_filtered
         rn
       else
         raise "failed to initialize root namespace"
@@ -1088,6 +1092,99 @@ module OpenApiGenerator
         next unless definition
         types.each(&.type_definition=(definition))
       end
+    end
+
+    # Kiota creates declarations on demand, then trims component models that
+    # are unreachable from the generated request builders. We create component
+    # declarations up front for simpler Crystal parsing, so perform the same
+    # reachability pass after the CodeDOM is fully wired.
+    private def trim_unused_models(root_ns : CodeDOM::CodeNamespace) : Nil
+      models_ns = @models_namespace
+      return unless models_ns
+
+      model_definitions = {} of String => CodeDOM::CodeElement
+      (models_ns.classes + models_ns.enums).each { |definition| model_definitions[definition.name] = definition }
+      return if model_definitions.empty?
+
+      in_use = Set(String).new
+      queue = in_use.to_a
+      collect_request_executor_type_references(root_ns, models_ns, model_definitions, in_use, queue)
+      until queue.empty?
+        name = queue.shift
+        definition = model_definitions[name]?
+        next unless definition
+
+        if klass = definition.as?(CodeDOM::CodeClass)
+          add_model_reference(klass.parent_class_name, model_definitions, in_use, queue)
+          klass.discriminator_mapping.each_value { |mapped_name| add_model_reference(mapped_name, model_definitions, in_use, queue) }
+          collect_class_type_references(klass, model_definitions, in_use, queue)
+          models_ns.classes.each do |candidate|
+            add_model_reference(candidate.name, model_definitions, in_use, queue) if candidate.parent_class_name == klass.name
+          end
+        end
+      end
+
+      (models_ns.classes + models_ns.enums).each do |model_definition|
+        models_ns.remove_child_element(model_definition) unless in_use.includes?(model_definition.name)
+      end
+    end
+
+    private def collect_request_executor_type_references(element : CodeDOM::CodeElement, models_ns : CodeDOM::CodeNamespace, definitions : Hash(String, CodeDOM::CodeElement), refs : Set(String), queue : Array(String)) : Nil
+      if namespace = element.as?(CodeDOM::CodeNamespace)
+        return if namespace == models_ns
+        namespace.get_child_elements(inner_only: true).each { |child| collect_request_executor_type_references(child, models_ns, definitions, refs, queue) }
+      elsif klass = element.as?(CodeDOM::CodeClass)
+        return unless klass.kind == CodeDOM::CodeClassKind::RequestBuilder
+
+        klass.methods.each do |method|
+          next unless method.kind == CodeDOM::CodeMethodKind::RequestExecutor
+          collect_type_references(method.return_type, definitions, refs, queue)
+          method.parameters.each do |parameter|
+            case parameter.kind
+            when CodeDOM::CodeParameterKind::RequestBody
+              collect_type_references(parameter.type.as?(CodeDOM::CodeType), definitions, refs, queue)
+            when CodeDOM::CodeParameterKind::RequestConfiguration
+              if configuration = parameter.type.as?(CodeDOM::CodeType)
+                if configuration_class = configuration.type_definition.as?(CodeDOM::CodeClass)
+                  query_parameters = configuration_class.get_property_of_kind(CodeDOM::CodePropertyKind::QueryParameters)
+                  collect_type_references(query_parameters.try(&.type), definitions, refs, queue)
+                end
+              end
+            end
+          end
+          method.error_mappings.each_value { |error_type| collect_type_references(error_type, definitions, refs, queue) }
+        end
+      end
+    end
+
+    private def collect_class_type_references(klass : CodeDOM::CodeClass, definitions : Hash(String, CodeDOM::CodeElement)?, refs : Set(String), queue : Array(String)?) : Nil
+      klass.properties.each { |property| collect_type_references(property.type, definitions, refs, queue) }
+      klass.methods.each do |method|
+        collect_type_references(method.return_type, definitions, refs, queue)
+        method.parameters.each { |parameter| collect_type_references(parameter.type.as?(CodeDOM::CodeType), definitions, refs, queue) }
+        method.error_mappings.each_value { |error_type| collect_type_references(error_type, definitions, refs, queue) }
+      end
+      klass.get_child_elements(inner_only: true).each do |child|
+        if indexer = child.as?(CodeDOM::CodeIndexer)
+          collect_type_references(indexer.return_type.as?(CodeDOM::CodeType), definitions, refs, queue)
+        end
+      end
+    end
+
+    private def collect_type_references(type : CodeDOM::CodeType?, definitions : Hash(String, CodeDOM::CodeElement)?, refs : Set(String), queue : Array(String)?) : Nil
+      return unless type
+      if definitions
+        add_model_reference(type.name, definitions, refs, queue)
+      else
+        refs << type.name unless type.name.empty?
+      end
+      type.generic_type_parameter_values.each { |generic| collect_type_references(generic, definitions, refs, queue) }
+    end
+
+    private def add_model_reference(name : String, definitions : Hash(String, CodeDOM::CodeElement), refs : Set(String), queue : Array(String)?) : Nil
+      return if name.empty? || !definitions.has_key?(name) || refs.includes?(name)
+      refs << name
+      queue.try(&.<< name)
     end
 
     private def find_type_definition(root_ns : CodeDOM::CodeNamespace, type_name : String) : CodeDOM::CodeElement?

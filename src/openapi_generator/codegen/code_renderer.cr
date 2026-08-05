@@ -150,13 +150,16 @@ module OpenApiGenerator
         # Match exact require path, not substring (e.g. "./location" vs "./location_type")
         pattern = "require \"#{source_relative}\""
         return false unless File.read(target_path).each_line.any? { |line| line.strip == pattern }
-        # Only skip for inheritance cycles. Property-only mutual references are fine.
+        # Only skip the back edge of an inheritance cycle. Property references
+        # can be mutual (as in Microsoft Graph's UserActivity and
+        # ActivityHistoryItem) and must both remain available to the compiler.
         src_class_name = @file_to_class_name[source_path]?
-        return false unless src_class_name
+        target_class_name = @file_to_class_name[target_path]?
+        return false unless src_class_name && target_class_name
         src_ns_name = @class_to_ns[source_path]? || ""
         src_klass = find_class_in_ns(src_class_name, src_ns_name, ns)
         return false unless src_klass
-        !src_klass.parent_class_name.empty?
+        src_klass.parent_class_name == target_class_name
       rescue
         false
       end

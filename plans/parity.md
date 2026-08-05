@@ -13,8 +13,8 @@ claiming exact C# API-surface parity.
 ## Current verification baseline
 
 - [x] Crystal formatting check passes: `crystal tool format --check src spec`
-- [x] Crystal regression suite passes: **714 examples, 0 failures**
-- [ ] Ameba baseline is green (currently has pre-existing findings; do not add new ones)
+- [x] Crystal regression suite passes: **716 examples, 0 failures**
+- [x] Ameba baseline is green (`spec/**/*` intentionally excluded)
 - [ ] Inventory manifests and implementation status are reconciled with the current generator
 
 ## Completed, verified work
@@ -72,10 +72,10 @@ Commit: `port: complete schema and return-type parity`
 Scope: make the checked-in OpenAPI corpus a reproducible generator and compile
 smoke-test gate, including the external `../openapi_examples` project.
 
-- [ ] Define bounded include patterns for large specifications and record expected generated output/compile checks.
-- [ ] Generate and compile Graph, GitHub, Petstore, and every supported external example.
-- [ ] Turn each discovered generator failure into a focused red–green spec before fixing it.
-- [ ] Add a repeatable command or Make target that runs the corpus without leaving generated noise in the repository.
+- [x] Define bounded include patterns for large specifications and record expected generated output/compile checks (`/admin/configurationManagement/configurationDrifts/$count#GET` for Graph and `/zen#GET` for GitHub).
+- [x] Generate and compile Graph, GitHub, Petstore, and every supported external example.
+- [x] Turn each discovered generator failure into a focused red–green spec before fixing it.
+- [x] Add a repeatable command or Make target that runs the corpus without leaving generated noise in the repository.
 
 Commit: `test: add OpenAPI example corpus gate`
 

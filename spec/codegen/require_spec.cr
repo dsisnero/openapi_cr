@@ -67,6 +67,40 @@ describe "Cross-file require generation" do
     content.should_not contain("key_value_pair_collection_response")
   end
 
+  it "keeps mutual collection references when one model has a parent class" do
+    root = CodeNamespace.init_root_namespace
+    ns = root.add_namespace("Models")
+
+    entity = CodeClass.new(name: "Entity")
+    entity.kind = CodeClassKind::Model
+    ns.add_class(entity)
+
+    activity_history_item = CodeClass.new(name: "ActivityHistoryItem")
+    activity_history_item.kind = CodeClassKind::Model
+    activity_history_item.parent_class_name = "Entity"
+    activity_history_item.add_property(CodeProperty.new(name: "activity").tap do |property|
+      property.type = CodeType.new(name: "UserActivity")
+    end)
+    ns.add_class(activity_history_item)
+
+    user_activity = CodeClass.new(name: "UserActivity")
+    user_activity.kind = CodeClassKind::Model
+    user_activity.parent_class_name = "Entity"
+    history_items = CodeType.new(name: "array")
+    history_items.collection_kind = CodeTypeCollectionKind::Complex
+    history_items.add_generic_type_parameter_value(CodeType.new(name: "ActivityHistoryItem"))
+    user_activity.add_property(CodeProperty.new(name: "history_items").tap do |property|
+      property.type = history_items
+    end)
+    ns.add_class(user_activity)
+
+    renderer = Codegen::CodeRenderer.new("/tmp/test_mutual_model_requires")
+    renderer.render_namespace(root)
+
+    content = File.read("/tmp/test_mutual_model_requires/models/user_activity.cr")
+    content.should contain("require \"./activity_history_item\"")
+  end
+
   it "inserts require for model referencing a union type (CodeType pointing to union class)" do
     root = CodeNamespace.init_root_namespace
     ns = root.add_namespace("Models")
