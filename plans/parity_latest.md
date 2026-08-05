@@ -160,7 +160,7 @@ implemented features; open work is sequenced in `parity.md`.
 | 103 | Multipart | [x] |
 | 107 | Bounded OpenAPI corpus generation and compilation (Graph, GitHub, Petstore) | [x] |
 | 104 | **Enum model generation** | [x] |
-| 105 | Union/intersection types | [ ] (union wrappers are implemented; intersection output remains open) |
+| 105 | Union/intersection types | [x] (oneOf uses wrappers; object anyOf intersections render as flattened models) |
 | 106 | Untyped JSON | [x] |
 
 ## 10. BackingStore

@@ -13,7 +13,7 @@ claiming exact C# API-surface parity.
 ## Current verification baseline
 
 - [x] Crystal formatting check passes: `crystal tool format --check src spec`
-- [x] Crystal regression suite passes: **719 examples, 0 failures**
+- [x] Crystal regression suite passes: **722 examples, 0 failures**
 - [x] Ameba baseline is green (`spec/**/*` intentionally excluded)
 - [ ] Inventory manifests and implementation status are reconciled with the current generator
 
@@ -96,10 +96,10 @@ Commit: `runtime: add middleware pipeline`
 Scope: emit Crystal for OpenAPI compositions that cannot be represented as
 normal all-of inheritance.
 
-- [ ] Characterize Kiota composed-type CodeDOM behavior and choose a Crystal representation.
-- [ ] Add one focused fixture each for property, request-body, and response intersections.
-- [ ] Render, compile, and serialize the resulting models.
-- [ ] Update the detailed ledger's union/intersection item only when both forms are covered.
+- [x] Characterize Kiota composed-type CodeDOM behavior and choose a Crystal representation. Kiota maps meaningful `anyOf` to `CodeIntersectionType`; Crystal renders object-only intersections as flattened models while preserving union wrappers for primitive or mixed compositions.
+- [x] Add one focused fixture each for property, request-body, and response intersections.
+- [x] Render, compile, and serialize the resulting models.
+- [x] Update the detailed ledger's union/intersection item only when both forms are covered.
 
 Commit: `generator: support intersection types`
 

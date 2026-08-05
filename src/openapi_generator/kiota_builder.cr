@@ -459,15 +459,16 @@ module OpenApiGenerator
         content_type = content_type_from_body(body)
         if content_type && (media = body.content[content_type]?)
           if body_schema = media.schema
-            # Handle oneOf/anyOf request body by creating union class
+            # Kiota represents meaningful anyOf object members as an
+            # intersection. Crystal renders that as one flattened model.
             if ((one_of = body_schema.one_of) && !one_of.empty?) || ((any_of = body_schema.any_of) && !any_of.empty?)
-              union_name = "#{to_pascal_case(node_navigation_name(current_node))}RequestBody"
+              composed_name = "#{to_pascal_case(node_navigation_name(current_node))}RequestBody#{intersection_schema?(body_schema) ? "Intersection" : "Union"}"
               if models_namespace = @models_namespace
-                union_class = create_union_class(models_namespace, body_schema, union_name, "")
+                composed_class = create_composed_class(models_namespace, body_schema, composed_name, "")
                 body_param = CodeDOM::CodeParameter.new(name: "body")
                 body_param.kind = CodeDOM::CodeParameterKind::RequestBody
-                body_param.type = CodeDOM::CodeType.new(name: union_name)
-                body_param.type.as(CodeDOM::CodeType).type_definition = union_class
+                body_param.type = CodeDOM::CodeType.new(name: composed_name)
+                body_param.type.as(CodeDOM::CodeType).type_definition = composed_class
                 code_method.add_parameter(body_param)
               end
             else
@@ -556,12 +557,12 @@ module OpenApiGenerator
       return nil unless models = @models_namespace
 
       base_name = parent_class.name.gsub(ITEM_REQUEST_BUILDER_SUFFIX, "").gsub(REQUEST_BUILDER_SUFFIX, "")
-      class_name = "#{base_name}#{http_method.downcase.capitalize}ResponseUnion"
+      class_name = "#{base_name}#{http_method.downcase.capitalize}Response#{intersection_schema?(schema) ? "Intersection" : "Union"}"
       definition = models.find_child_by_name(class_name, find_in_child_elements: false)
       union_class = if definition.is_a?(CodeDOM::CodeClass)
                       definition
                     else
-                      create_union_class(models, schema, class_name, parent_class.name)
+                      create_composed_class(models, schema, class_name, parent_class.name)
                     end
       type = CodeDOM::CodeType.new(name: class_name, namespace_name: @models_namespace_name)
       type.type_definition = union_class
@@ -718,6 +719,10 @@ module OpenApiGenerator
         end
       end
 
+      if intersection_schema?(schema)
+        add_intersection_properties(klass, schema)
+      end
+
       if all_of = schema.all_of
         all_of.each do |member|
           if member_props = member.properties
@@ -742,11 +747,11 @@ module OpenApiGenerator
       required : Bool = false,
       original_name : String? = nil,
     )
-      # Handle oneOf/anyOf by creating a union wrapper class
+      # oneOf stays a union wrapper. Object anyOf is an intersection model.
       if ((one_of = schema.one_of) && !one_of.empty?) || ((any_of = schema.any_of) && !any_of.empty?)
-        union_class_name = "#{parent_class.name}#{to_pascal_case(property_name)}Union"
+        union_class_name = "#{parent_class.name}#{to_pascal_case(property_name)}#{intersection_schema?(schema) ? "Intersection" : "Union"}"
         if models_namespace = @models_namespace
-          union_class = create_union_class(models_namespace, schema, union_class_name, parent_class.name)
+          union_class = create_composed_class(models_namespace, schema, union_class_name, parent_class.name)
           prop_type = CodeDOM::CodeType.new(name: union_class_name, namespace_name: @models_namespace_name)
           prop_type.type_definition = union_class
         else
@@ -807,6 +812,81 @@ module OpenApiGenerator
 
       ns.add_class(klass)
       klass
+    end
+
+    private def create_composed_class(
+      ns : CodeDOM::CodeNamespace,
+      schema : OpenAPI::OpenApiSchema,
+      class_name : String,
+      parent_class_name : String,
+    ) : CodeDOM::CodeClass
+      return create_intersection_class(ns, schema, class_name) if intersection_schema?(schema)
+
+      create_union_class(ns, schema, class_name, parent_class_name)
+    end
+
+    private def create_intersection_class(
+      ns : CodeDOM::CodeNamespace,
+      schema : OpenAPI::OpenApiSchema,
+      class_name : String,
+    ) : CodeDOM::CodeClass
+      if existing = ns.find_child_by_name(class_name, find_in_child_elements: false)
+        return existing.as(CodeDOM::CodeClass) if existing.is_a?(CodeDOM::CodeClass)
+      end
+
+      klass = CodeDOM::CodeClass.new(name: class_name)
+      klass.kind = CodeDOM::CodeClassKind::Model
+      add_intersection_properties(klass, schema)
+      ns.add_class(klass)
+      klass
+    end
+
+    private def intersection_schema?(schema : OpenAPI::OpenApiSchema) : Bool
+      return false unless Extensions::OpenApiSchemaExtensions.inclusive_union?(schema)
+      members = schema.any_of || [] of OpenAPI::OpenApiSchema
+      members.all? do |member|
+        resolved = resolve_schema_reference(member)
+        Extensions::OpenApiSchemaExtensions.object?(resolved) ||
+          Extensions::OpenApiSchemaExtensions.has_any_property?(resolved) ||
+          !resolved.all_of.nil?
+      end
+    end
+
+    private def add_intersection_properties(
+      klass : CodeDOM::CodeClass,
+      schema : OpenAPI::OpenApiSchema,
+      visited : Set(String) = Set(String).new,
+    ) : Nil
+      source = resolve_schema_reference(schema)
+      if ref = schema.ref
+        return if visited.includes?(ref)
+        visited << ref
+      end
+
+      required_names = (source.required || [] of String).to_set
+      if props = source.properties
+        props.each do |prop_name, prop_schema|
+          sanitized = sanitize_property_name(prop_name)
+          next if klass.properties.any? { |property| property.name == sanitized }
+          create_property_for_schema(klass, sanitized, prop_schema,
+            original_name: prop_name, required: required_names.includes?(prop_name))
+        end
+      end
+      if all_of = source.all_of
+        all_of.each { |member| add_intersection_properties(klass, member, visited) }
+      end
+      if any_of = source.any_of
+        any_of.each { |member| add_intersection_properties(klass, member, visited) }
+      end
+    end
+
+    private def resolve_schema_reference(schema : OpenAPI::OpenApiSchema) : OpenAPI::OpenApiSchema
+      return schema unless ref = schema.ref
+      return schema unless components = @doc.try(&.components)
+      return schema unless schemas = components.schemas
+
+      schema_name = ref.split('/').last
+      schemas[schema_name]? || schemas[schema_name.split('.').last]? || schema
     end
 
     private def member_type_name(member : OpenAPI::OpenApiSchema, idx : Int32) : String
