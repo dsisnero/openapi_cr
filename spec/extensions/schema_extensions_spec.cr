@@ -278,32 +278,32 @@ describe OpenApiGenerator::Extensions::OpenApiSchemaExtensions do
       result.try(&.name).should eq("boolean")
     end
 
-    it "returns date_time for date-time format" do
+    it "returns DateTimeOffset for date-time format" do
       schema = OpenAPI::OpenApiSchema.from_json(%({"type": "string", "format": "date-time"}))
       result = E.get_primitive_type(schema, "date-time")
       result.should_not be_nil
-      result.try(&.name).should eq("date_time")
+      result.try(&.name).should eq("DateTimeOffset")
     end
 
-    it "returns duration for duration format" do
+    it "returns TimeSpan for duration format" do
       schema = OpenAPI::OpenApiSchema.from_json(%({"type": "string", "format": "duration"}))
       result = E.get_primitive_type(schema, "duration")
       result.should_not be_nil
-      result.try(&.name).should eq("duration")
+      result.try(&.name).should eq("TimeSpan")
     end
 
-    it "returns date for date format" do
+    it "returns DateOnly for date format" do
       schema = OpenAPI::OpenApiSchema.from_json(%({"type": "string", "format": "date"}))
       result = E.get_primitive_type(schema, "date")
       result.should_not be_nil
-      result.try(&.name).should eq("date")
+      result.try(&.name).should eq("DateOnly")
     end
 
-    it "returns base64url for byte format" do
+    it "returns base64 for byte format" do
       schema = OpenAPI::OpenApiSchema.from_json(%({"type": "string", "format": "byte"}))
       result = E.get_primitive_type(schema, "byte")
       result.should_not be_nil
-      result.try(&.name).should eq("base64url")
+      result.try(&.name).should eq("base64")
     end
 
     it "returns nil for nil schema" do

@@ -18,6 +18,7 @@ module OpenApiGenerator
 
     TYPE_REPLACEMENTS = {
       "DateTimeOffset" => "Time",
+      "Guid"           => "UUID",
       "DateOnly"       => "Time",
       "TimeOnly"       => "Time",
       "TimeSpan"       => "Time::Span",
@@ -25,6 +26,8 @@ module OpenApiGenerator
       "binary"         => "Bytes",
       "base64"         => "Bytes",
       "base64url"      => "Bytes",
+      "sbyte"          => "Int8",
+      "byte"           => "UInt8",
       "integer"        => "Int32",
       "boolean"        => "Bool",
       "float"          => "Float64",

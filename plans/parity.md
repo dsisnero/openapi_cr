@@ -13,7 +13,7 @@ claiming exact C# API-surface parity.
 ## Current verification baseline
 
 - [x] Crystal formatting check passes: `crystal tool format --check src spec`
-- [x] Crystal regression suite passes: **708 examples, 0 failures**
+- [x] Crystal regression suite passes: **714 examples, 0 failures**
 - [ ] Ameba baseline is green (currently has pre-existing findings; do not add new ones)
 - [ ] Inventory manifests and implementation status are reconciled with the current generator
 
@@ -60,10 +60,10 @@ Commit: `port: align builder operation contracts`
 Scope: response selection, primitive/inline model declaration, and method
 return types across success, empty, stream, and structured responses.
 
-- [ ] Port upstream-focused specs for `GetExecutorMethodReturnType`, `GetPrimitiveType`, and `CreateModelDeclarations` behavior.
-- [ ] Implement or document Crystal-native handling for inline schemas, referenced schemas, and compositions.
-- [ ] Reconcile the matching KiotaBuilder inventory rows and their Crystal spec references.
-- [ ] Verify generated Graph, GitHub, and Petstore clients compile with bounded input where needed.
+- [x] Port upstream-focused specs for `GetExecutorMethodReturnType`, `GetPrimitiveType`, and `CreateModelDeclarations` behavior.
+- [x] Implement or document Crystal-native handling for inline schemas, referenced schemas, and compositions.
+- [x] Reconcile the matching KiotaBuilder inventory rows and their Crystal spec references.
+- [x] Verify generated Graph, GitHub, and Petstore clients compile with bounded input where needed.
 
 Commit: `port: complete schema and return-type parity`
 

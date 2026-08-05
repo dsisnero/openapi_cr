@@ -292,7 +292,7 @@ module OpenApiGenerator
 
       path_item.operations.each do |http_method, operation|
         create_operation_parameter_class(parent_class, http_method, operation, path_item)
-        code_method = create_single_operation_method(http_method, operation, current_node)
+        code_method = create_single_operation_method(http_method, operation, current_node, parent_class)
         parent_class.add_method(code_method)
       end
     end
@@ -412,6 +412,7 @@ module OpenApiGenerator
       http_method : String,
       operation : OpenAPI::OpenApiOperation,
       current_node : OpenAPI::OpenApiUrlTreeNode,
+      parent_class : CodeDOM::CodeClass,
     ) : CodeDOM::CodeMethod
       code_method = CodeDOM::CodeMethod.new(name: http_method.downcase.capitalize)
       code_method.kind = method_kind_for_http_method(http_method)
@@ -424,15 +425,29 @@ module OpenApiGenerator
         code_method.documentation.description_template = summary
       end
 
-      response_schema = Extensions::OpenApiOperationExtensions.response_schema(operation, components: @doc.try(&.components))
+      response_content_type = response_content_type_from_operation(operation)
+      response_schema = Extensions::OpenApiOperationExtensions.response_schema(
+        operation,
+        components: @doc.try(&.components),
+        mime_types: [response_content_type.split(';', 2).first]
+      )
       if response_schema
-        code_method.return_type = resolve_type_for_schema(response_schema)
+        code_method.return_type = inline_collection_response_type(response_schema, parent_class, http_method) ||
+                                  inline_composed_response_type(response_schema, parent_class, http_method) ||
+                                  inline_response_enum_type(response_schema, parent_class, http_method) ||
+                                  inline_response_type(response_schema, parent_class, http_method) ||
+                                  resolve_type_for_schema(response_schema)
         if (rt = code_method.return_type) && (mn = @models_namespace) && !rt.type_definition
           rt.type_definition = mn.find_child_by_name(rt.name, find_in_child_elements: false)
         end
+      else
+        # A successful response without a schema is Kiota's void result. Crystal
+        # represents that contract explicitly as Nil rather than leaving a
+        # writer-specific implicit return type.
+        code_method.return_type = default_response_type(response_content_type)
       end
 
-      code_method.response_content_type = response_content_type_from_operation(operation)
+      code_method.response_content_type = response_content_type
 
       if body = operation.request_body_obj
         content_type = content_type_from_body(body)
@@ -466,6 +481,98 @@ module OpenApiGenerator
       add_error_mappings(operation, current_node, code_method)
 
       code_method
+    end
+
+    private def default_response_type(content_type : String) : CodeDOM::CodeType
+      if content_type.downcase.split(';', 2).first == "application/octet-stream"
+        CodeDOM::CodeType.new(name: "binary")
+      else
+        CodeDOM::CodeType.new(name: "Nil")
+      end
+    end
+
+    private def inline_response_type(
+      schema : OpenAPI::OpenApiSchema,
+      parent_class : CodeDOM::CodeClass,
+      http_method : String,
+    ) : CodeDOM::CodeType?
+      return nil if schema.ref
+      return nil unless Extensions::OpenApiSchemaExtensions.object?(schema)
+      return nil unless models = @models_namespace
+
+      base_name = parent_class.name.gsub(ITEM_REQUEST_BUILDER_SUFFIX, "").gsub(REQUEST_BUILDER_SUFFIX, "")
+      class_name = "#{base_name}#{http_method.downcase.capitalize}Response"
+      definition = models.find_child_by_name(class_name, find_in_child_elements: false)
+      model = if definition.is_a?(CodeDOM::CodeClass)
+                definition
+              else
+                create_model_class(models, schema, class_name)
+              end
+      type = CodeDOM::CodeType.new(name: class_name, namespace_name: @models_namespace_name)
+      type.type_definition = model
+      type
+    end
+
+    private def inline_response_enum_type(
+      schema : OpenAPI::OpenApiSchema,
+      parent_class : CodeDOM::CodeClass,
+      http_method : String,
+    ) : CodeDOM::CodeType?
+      return nil if schema.ref
+      return nil unless Extensions::OpenApiSchemaExtensions.enum?(schema)
+      return nil unless models = @models_namespace
+
+      base_name = parent_class.name.gsub(ITEM_REQUEST_BUILDER_SUFFIX, "").gsub(REQUEST_BUILDER_SUFFIX, "")
+      enum_name = "#{base_name}#{http_method.downcase.capitalize}Response"
+      definition = models.find_child_by_name(enum_name, find_in_child_elements: false)
+      enum_definition = if definition.is_a?(CodeDOM::CodeEnum)
+                          definition
+                        else
+                          create_model_enum(models, schema, enum_name)
+                        end
+      type = CodeDOM::CodeType.new(name: enum_name, namespace_name: @models_namespace_name)
+      type.type_definition = enum_definition
+      type
+    end
+
+    private def inline_composed_response_type(
+      schema : OpenAPI::OpenApiSchema,
+      parent_class : CodeDOM::CodeClass,
+      http_method : String,
+    ) : CodeDOM::CodeType?
+      one_of = schema.one_of
+      any_of = schema.any_of
+      has_one_of = one_of && !one_of.empty?
+      has_any_of = any_of && !any_of.empty?
+      return nil unless has_one_of || has_any_of
+      return nil unless models = @models_namespace
+
+      base_name = parent_class.name.gsub(ITEM_REQUEST_BUILDER_SUFFIX, "").gsub(REQUEST_BUILDER_SUFFIX, "")
+      class_name = "#{base_name}#{http_method.downcase.capitalize}ResponseUnion"
+      definition = models.find_child_by_name(class_name, find_in_child_elements: false)
+      union_class = if definition.is_a?(CodeDOM::CodeClass)
+                      definition
+                    else
+                      create_union_class(models, schema, class_name, parent_class.name)
+                    end
+      type = CodeDOM::CodeType.new(name: class_name, namespace_name: @models_namespace_name)
+      type.type_definition = union_class
+      type
+    end
+
+    private def inline_collection_response_type(
+      schema : OpenAPI::OpenApiSchema,
+      parent_class : CodeDOM::CodeClass,
+      http_method : String,
+    ) : CodeDOM::CodeType?
+      return nil unless Extensions::OpenApiSchemaExtensions.array?(schema)
+      return nil unless items = schema.items
+      return nil unless item_type = inline_response_type(items, parent_class, http_method)
+
+      collection = CodeDOM::CodeType.new(name: "array")
+      collection.collection_kind = CodeDOM::CodeTypeCollectionKind::Complex
+      collection.add_generic_type_parameter_value(item_type)
+      collection
     end
 
     private def method_kind_for_http_method(http_method : String) : CodeDOM::CodeMethodKind
@@ -785,8 +892,8 @@ module OpenApiGenerator
       elsif Extensions::OpenApiSchemaExtensions.object?(schema)
         CodeDOM::CodeType.new(name: "object")
       else
-        type_name = Extensions::OpenApiSchemaExtensions.type_for_schema(schema)
-        CodeDOM::CodeType.new(name: type_name)
+        Extensions::OpenApiSchemaExtensions.get_primitive_type(schema, schema.format) ||
+          CodeDOM::CodeType.new(name: Extensions::OpenApiSchemaExtensions.type_for_schema(schema))
       end
     end
 
