@@ -54,7 +54,7 @@ module OpenApi
         channel
       end
 
-      def send(request_info : RequestInfo, type : T.class, error_mappings : Hash(String, E.class)) : Channel forall T, E
+      def send(request_info : RequestInfo, type : T.class, error_mappings : Hash(String, ErrorFactory)) : Channel forall T
         channel = Channel(T).new(1)
         spawn do
           begin
@@ -90,7 +90,7 @@ module OpenApi
         channel
       end
 
-      def send_collection(request_info : RequestInfo, type : T.class, error_mappings : Hash(String, E.class)) : Channel forall T, E
+      def send_collection(request_info : RequestInfo, type : T.class, error_mappings : Hash(String, ErrorFactory)) : Channel forall T
         channel = Channel(Array(T)).new(1)
         spawn do
           begin
@@ -125,7 +125,7 @@ module OpenApi
         channel
       end
 
-      def send_no_content(request_info : RequestInfo, error_mappings : Hash(String, E.class)) : Channel(Success) forall E
+      def send_no_content(request_info : RequestInfo, error_mappings : Hash(String, ErrorFactory)) : Channel(Success)
         channel = Channel(Success).new(1)
         spawn do
           begin
@@ -146,7 +146,7 @@ module OpenApi
         Channel(Success).new(1)
       end
 
-      def send_primitive(request_info : RequestInfo, primitive_type : String, error_mappings : Hash(String, E.class)) : Channel(Success) forall E
+      def send_primitive(request_info : RequestInfo, primitive_type : String, error_mappings : Hash(String, ErrorFactory)) : Channel(Success)
         Channel(Success).new(1)
       end
 
@@ -168,7 +168,7 @@ module OpenApi
         channel
       end
 
-      def send_stream(request_info : RequestInfo, error_mappings : Hash(String, E.class)) : Channel(IO) forall E
+      def send_stream(request_info : RequestInfo, error_mappings : Hash(String, ErrorFactory)) : Channel(IO)
         channel = Channel(IO).new(1)
         spawn do
           begin
@@ -322,11 +322,11 @@ module OpenApi
         ct.try(&.starts_with?("text/plain")) || false
       end
 
-      private def resolve_error(status_code : Int32, error_mappings : Hash(String, E.class)) forall E
+      private def resolve_error(status_code : Int32, error_mappings : Hash(String, ErrorFactory)) : ErrorFactory?
         code_str = status_code.to_s
-        error_mappings.each do |pattern, type|
-          return type if pattern == code_str
-          return type if pattern.ends_with?("XX") && code_str[0] == pattern[0]
+        error_mappings.each do |pattern, factory|
+          return factory if pattern == code_str
+          return factory if pattern.ends_with?("XX") && code_str[0] == pattern[0]
         end
         nil
       end
@@ -335,15 +335,15 @@ module OpenApi
         raise ApiError.new("HTTP #{response.status_code}", status_code: response.status_code)
       end
 
-      private def raise_error_from_response(response : HTTP::Client::Response, error_mappings : Hash(String, E.class)) : Nil forall E
-        error_class = resolve_error(response.status_code, error_mappings)
-        if error_class
+      private def raise_error_from_response(response : HTTP::Client::Response, error_mappings : Hash(String, ErrorFactory)) : Nil
+        factory = resolve_error(response.status_code, error_mappings)
+        if factory
           begin
-            error_instance = E.from_json(response.body)
-            if error_instance.is_a?(ApiError)
-              error_instance.status_code = response.status_code
-              raise error_instance
-            end
+            error_instance = factory.call(response.body)
+            error_instance.status_code = response.status_code
+            raise error_instance
+          rescue ex : ApiError
+            raise ex
           rescue
           end
         end

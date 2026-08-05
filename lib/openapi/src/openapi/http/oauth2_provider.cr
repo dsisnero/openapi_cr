@@ -1,4 +1,5 @@
 require "http/client"
+require "http/server"
 require "json"
 
 module OpenApi
@@ -102,6 +103,10 @@ module OpenApi
       @refresh_token : String?
       @expires_at : Time?
       @token_store : TokenStore?
+      @authorization_url : String?
+      @redirect_port : Int32 = 0
+      @callback_server : HTTP::Server?
+      @auth_code : Channel(String)?
 
       def initialize(
         *,
@@ -112,11 +117,21 @@ module OpenApi
         allowed_hosts : Array(String)? = nil,
         @token_store : TokenStore? = nil,
         @device_authorization_url : String? = nil,
+        @authorization_url : String? = nil,
+        @redirect_port : Int32 = 0,
       )
         if hosts = allowed_hosts
           @allowed_hosts_validator = AllowedHostsValidator.new(hosts)
         end
         initialize_state_from_cache
+      end
+
+      def redirect_port : Int32
+        @redirect_port
+      end
+
+      def close
+        @callback_server.try(&.close)
       end
 
       def get_authorization_token(uri : URI, additional_auth_context : Hash(String, String)?) : String?
@@ -142,6 +157,8 @@ module OpenApi
       private def handle_unauthenticated : String?
         if @device_authorization_url
           fetch_device_code_token
+        elsif @authorization_url
+          fetch_authorization_code_token
         elsif response = request_token
           return nil unless response.success?
           parse_token_response(response.body)
@@ -221,6 +238,64 @@ module OpenApi
       end
 
       # --- Token acquisition ---
+
+      private def fetch_authorization_code_token : String?
+        return nil unless auth_url = @authorization_url
+
+        port = @redirect_port
+        if port == 0
+          server = HTTP::Server.new do |ctx|
+            if code = ctx.request.query_params["code"]?
+              @auth_code.try(&.send(code))
+              ctx.response.content_type = "text/html"
+              ctx.response.print "<html><body><h1>Authorized</h1></body></html>"
+            else
+              ctx.response.status_code = 400
+            end
+          end
+          addr = server.bind_unused_port
+          port = addr.port
+          @callback_server = server
+          @redirect_port = port
+          spawn { server.listen }
+        end
+
+        @auth_code = Channel(String).new(1)
+        ch = @auth_code.not_nil!
+
+        select
+        when code = ch.receive
+          response = exchange_code_for_token(code)
+          if response && response.success?
+            parse_token_response(response.body)
+          end
+        when timeout(120.seconds)
+          nil
+        end
+      rescue
+        nil
+      ensure
+        @callback_server.try(&.close)
+        @callback_server = nil
+      end
+
+      private def exchange_code_for_token(code : String) : HTTP::Client::Response?
+        uri = URI.parse(@token_url)
+        client = HTTP::Client.new(uri)
+        headers = HTTP::Headers{
+          "Content-Type" => "application/x-www-form-urlencoded",
+          "Accept"       => "application/json",
+        }
+        redirect_uri = "http://localhost:#{@redirect_port}/"
+        body = "grant_type=authorization_code" \
+               "&code=#{URI.encode_www_form(code)}" \
+               "&redirect_uri=#{URI.encode_www_form(redirect_uri)}" \
+               "&client_id=#{URI.encode_www_form(@client_id)}" \
+               "&client_secret=#{URI.encode_www_form(@client_secret)}"
+        client.post(uri.request_target, headers: headers, body: body)
+      rescue
+        nil
+      end
 
       private def fetch_device_code_token
         device_code = request_device_code

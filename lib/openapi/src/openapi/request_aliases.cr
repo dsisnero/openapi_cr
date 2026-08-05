@@ -8,7 +8,6 @@ module OpenApi
     alias RequestInfo = Http::RequestInfo
     alias RequestOption = Http::RequestOption
     alias RequestConfiguration = Http::RequestConfiguration
-    alias ErrorMappings = Http::ErrorMappings
     alias Parsable = Http::Parsable
     alias ParsableFactory = Http::ParsableFactory
     alias ParseNode = Http::ParseNode
@@ -24,6 +23,7 @@ module OpenApi
     alias BaseBearerTokenAuthenticationProvider = Http::BaseBearerTokenAuthenticationProvider
     alias OAuth2AccessTokenProvider = Http::OAuth2AccessTokenProvider
     alias TokenStore = Http::TokenStore
+    alias Success = Http::Success
     alias XdgTokenStore = Http::XdgTokenStore
   end
 end

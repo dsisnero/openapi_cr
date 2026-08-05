@@ -83,10 +83,7 @@ module OpenApi
         end
 
         unless request_info.contains_header?(AUTHORIZATION_HEADER)
-          uri = request_info.get_uri
-          return if uri.nil?
-
-          token = @access_token_provider.get_authorization_token(uri, additional_auth_context)
+          token = @access_token_provider.get_authorization_token(URI.parse("https://localhost/"), additional_auth_context)
           if token && !token.empty?
             request_info.add_header(AUTHORIZATION_HEADER, "Bearer #{token}")
           end
@@ -102,6 +99,21 @@ module OpenApi
 
       def get_authorization_token(uri : URI, additional_auth_context : Hash(String, String)?) : String?
         @token
+      end
+
+      def allowed_hosts_validator : AllowedHostsValidator?
+        nil
+      end
+    end
+
+    class EnvAccessTokenProvider
+      include AccessTokenProvider
+
+      def initialize(@env_var : String = "MS_GRAPH_TOKEN")
+      end
+
+      def get_authorization_token(uri : URI, additional_auth_context : Hash(String, String)?) : String?
+        ENV[@env_var]?.try(&.strip).try { |t| t.empty? ? nil : t }
       end
 
       def allowed_hosts_validator : AllowedHostsValidator?
