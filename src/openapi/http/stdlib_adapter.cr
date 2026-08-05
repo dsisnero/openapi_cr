@@ -8,7 +8,6 @@ module OpenApi
     class StdlibRequestAdapter
       include RequestAdapter
 
-      @client : HTTP::Client?
       @base_url : String
       @parse_node_factory : ParseNodeFactory?
       @serialization_writer_factory : SerializationWriterFactory?
@@ -32,7 +31,9 @@ module OpenApi
                      @serialization_writer_factory : SerializationWriterFactory? = nil,
                      @serde_registry : Serde::Registry? = nil,
                      @max_retries : Int32 = 3,
-                     @retry_delay : Float64 = 1.0)
+                     @retry_delay : Float64 = 1.0,
+                     @max_redirects : Int32 = 5,
+                     @telemetry : RequestTelemetry? = nil)
         @base_url = base_url
       end
 
@@ -200,35 +201,41 @@ module OpenApi
 
       def base_url=(value : String)
         @base_url = value
-        @client = nil
       end
 
       def enable_backing_store(backing_store_factory : BackingStoreFactoryProc)
         @backing_store_factory = backing_store_factory
       end
 
-      private def http_client : HTTP::Client
-        @client ||= begin
-          uri = URI.parse(@base_url)
-          host = uri.host || "localhost"
-          tls = uri.scheme == "https"
-          HTTP::Client.new(host, uri.port || (tls ? 443 : 80), tls: tls)
-        end
-      end
-
       private def execute(request_info : RequestInfo) : HTTP::Client::Response
         retries = 0
-        loop do
-          url = resolve_url(request_info)
-          STDERR.puts "HTTP #{request_info.http_method} #{url}"
-          response = http_client.exec(request_info.http_method, url, headers: request_info.headers || HTTP::Headers.new, body: request_info.body)
-          STDERR.puts "  → #{response.status_code} (#{response.body.size} bytes)"
+        redirects = 0
+        url = resolve_url(request_info)
+        @telemetry.try(&.request_started(request_info.http_method, url))
 
-          break response unless retryable?(response.status_code) && retries < @max_retries
+        begin
+          loop do
+            STDERR.puts "HTTP #{request_info.http_method} #{url}"
+            response = HTTP::Client.exec(request_info.http_method, url, headers: request_info.headers || HTTP::Headers.new, body: request_info.body)
+            STDERR.puts "  → #{response.status_code} (#{response.body.size} bytes)"
 
-          retries += 1
-          delay = retry_after(response) || (@retry_delay * (2 ** (retries - 1)))
-          sleep delay.seconds if delay > 0
+            if redirect?(response.status_code) && redirects < @max_redirects
+              if location = response.headers["Location"]?
+                redirects += 1
+                url = resolve_redirect_url(url, location)
+                next
+              end
+            end
+
+            break response unless retryable?(response.status_code) && retries < @max_retries
+
+            retries += 1
+            delay = retry_after(response) || (@retry_delay * (2 ** (retries - 1)))
+            sleep delay.seconds if delay > 0
+          end.tap { |response| @telemetry.try(&.response_received(response.status_code, response.body.size)) }
+        rescue ex
+          @telemetry.try(&.request_failed(ex))
+          raise ex
         end
       end
 
@@ -242,9 +249,29 @@ module OpenApi
         end
       end
 
+      private def redirect?(status_code : Int32) : Bool
+        {301, 302, 303, 307, 308}.includes?(status_code)
+      end
+
+      private def resolve_redirect_url(current_url : String, location : String) : String
+        return location if location.starts_with?("http://") || location.starts_with?("https://")
+
+        current_uri = URI.parse(current_url)
+        origin = String.build do |io|
+          io << current_uri.scheme << "://" << current_uri.host
+          if port = current_uri.port
+            io << ':' << port
+          end
+        end
+        location.starts_with?("/") ? "#{origin}#{location}" : "#{origin}/#{location}"
+      end
+
       private def resolve_url(request_info : RequestInfo) : String
         url = request_info.url_template
-        url = url.gsub(/\{\+(.+?)\}/) { |_match, regex_md| request_info.path_parameters[regex_md[1]]? || _match }
+        url = url.gsub(/\{\+(.+?)\}/) { |match, regex_md|
+          name = regex_md[1]
+          request_info.path_parameters[name]? || (name == "baseurl" ? @base_url : match)
+        }
         url = url.gsub(/\{\?([^}]*)\}/) { |_match, regex_md|
           params = regex_md[1].split(',')
           built = params.compact_map { |name|

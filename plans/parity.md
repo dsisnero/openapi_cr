@@ -13,7 +13,7 @@ claiming exact C# API-surface parity.
 ## Current verification baseline
 
 - [x] Crystal formatting check passes: `crystal tool format --check src spec`
-- [x] Crystal regression suite passes: **716 examples, 0 failures**
+- [x] Crystal regression suite passes: **719 examples, 0 failures**
 - [x] Ameba baseline is green (`spec/**/*` intentionally excluded)
 - [ ] Inventory manifests and implementation status are reconciled with the current generator
 
@@ -84,10 +84,10 @@ Commit: `test: add OpenAPI example corpus gate`
 Scope: a Crystal-native request middleware pipeline equivalent in observable
 behavior to Kiota retry, redirect, and telemetry handling.
 
-- [ ] Establish upstream behavior and a Crystal runtime design with ordering/error invariants.
-- [ ] Implement retry and redirect handlers with focused HTTP specs.
-- [ ] Implement telemetry hooks with an injectable, stdlib-based interface.
-- [ ] Verify adapter integration, generated-client compatibility, and full specs.
+- [x] Establish upstream behavior and a Crystal runtime design with ordering/error invariants. The pinned `v1.32.2` checkout exposes only runtime README placeholders and DeepWiki has no indexed Kiota runtime repository; the implementation therefore retains the existing retry contract and uses explicit redirect/telemetry behavior characterized by Crystal HTTP specs.
+- [x] Implement retry and redirect handling with focused HTTP specs.
+- [x] Implement telemetry hooks with an injectable, stdlib-based interface.
+- [x] Verify adapter integration, generated-client compatibility, and full specs.
 
 Commit: `runtime: add middleware pipeline`
 

@@ -155,7 +155,7 @@ implemented features; open work is sequenced in `parity.md`.
 | 98 | Schema-first naming (GetClassName / GetNavigationPropertyName) | [x] |
 | 99 | Paging | [x] |
 | 100 | Error mappings | [x] |
-| 101 | Middleware | [ ] |
+| 101 | Middleware (retry, redirect, injectable telemetry) | [x] |
 | 102 | **Streaming** | [x] |
 | 103 | Multipart | [x] |
 | 107 | Bounded OpenAPI corpus generation and compilation (Graph, GitHub, Petstore) | [x] |
