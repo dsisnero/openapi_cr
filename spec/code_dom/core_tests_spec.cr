@@ -105,6 +105,43 @@ describe CodeMethod do
       meth.parameters.size.should eq(1)
       meth.parameters.first.name.should eq("param1")
     end
+
+    it "retains the first parameter for a duplicate name" do
+      meth = CodeMethod.new(name: "method1")
+      first = CodeParameter.new(name: "value", kind: CodeParameterKind::Custom)
+      duplicate = CodeParameter.new(name: "value", kind: CodeParameterKind::RequestBody)
+
+      meth.add_parameter(first, duplicate)
+
+      meth.parameters.should eq([first])
+      duplicate.parent.should be(meth)
+    end
+
+    it "orders required parameters by Kiota parameter kind before optional parameters" do
+      meth = CodeMethod.new(name: "method1")
+      optional_custom = CodeParameter.new(name: "alpha", kind: CodeParameterKind::Custom)
+      optional_custom.optional = true
+      custom = CodeParameter.new(name: "zeta", kind: CodeParameterKind::Custom)
+      path_parameters = CodeParameter.new(name: "path", kind: CodeParameterKind::PathParameters)
+
+      meth.add_parameter(custom, optional_custom, path_parameters)
+
+      meth.parameters.should eq([path_parameters, custom, optional_custom])
+    end
+
+    it "removes parameter kinds, clears parameters, and owns its return type" do
+      meth = CodeMethod.new(name: "method1")
+      return_type = CodeType.new(name: "User")
+      meth.return_type = return_type
+      meth.add_parameter(CodeParameter.new(name: "body", kind: CodeParameterKind::RequestBody))
+      meth.add_parameter(CodeParameter.new(name: "adapter", kind: CodeParameterKind::RequestAdapter))
+
+      return_type.parent.should be(meth)
+      meth.remove_parameters_by_kind(CodeParameterKind::RequestBody)
+      meth.parameters.map(&.name).should eq(["adapter"])
+      meth.clear_parameters
+      meth.parameters.should be_empty
+    end
   end
 end
 

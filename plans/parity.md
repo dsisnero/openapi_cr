@@ -163,7 +163,19 @@ refinement and code generation.
 
 Commit: `port: preserve CodeDOM property cloning`
 
-### 11. Inventory reconciliation
+### 11. CodeMethod parameter collection semantics
+
+Scope: preserve Kiota `CodeMethod` parameter and return-type behavior that
+controls generated method signatures.
+
+- [x] Make assigned return types CodeDOM children.
+- [x] Preserve first-write-wins parameter insertion and Kiota's required/kind/name ordering.
+- [x] Support parameter removal by kind and complete clearing.
+- [x] Verify focused CodeDOM specs and the full Crystal suite.
+
+Commit: `port: align CodeMethod parameter collections`
+
+### 12. Inventory reconciliation
 
 Scope: make the current C# source/test inventories truthful after features 1–6
 land; this is deliberately a separate documentation and manifest review.

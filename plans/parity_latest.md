@@ -18,7 +18,7 @@ implemented features; open work is sequenced in `parity.md`.
 | 1 | CodeElement, CodeTerminal, CodeBlock | [x] |
 | 2 | CodeNamespace, find/add namespace | [x] |
 | 3 | CodeClass, CodeClassKind (Model, RequestBuilder) | [x] — includes wire-name indexing, collision disambiguation, and inherited property identity |
-| 4 | CodeMethod, CodeMethodKind (RequestExecutor, RequestGenerator, RawUrlBuilder, etc.) | [x] |
+| 4 | CodeMethod, CodeMethodKind (RequestExecutor, RequestGenerator, RawUrlBuilder, etc.) | [x] — return-type ownership plus first-write-wins parameter collection, Kiota ordering, removal, and clearing |
 | 5 | CodeProperty, CodePropertyKind (Custom, UrlTemplate, RequestAdapter, PathParameters, BackingStore) | [x] — type ownership and clone isolation |
 | 6 | CodeParameter, CodeParameterKind | [x] |
 | 7 | CodeEnum, CodeEnumOption | [x] |
