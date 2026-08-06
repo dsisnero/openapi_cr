@@ -4,12 +4,13 @@ module OpenApiGenerator
       include IDocumentedElement
       include IDeprecableElement
 
-      property type : CodeType?
       property default_value : String = ""
       property serialization_name : String = ""
       property access : AccessModifier = AccessModifier::Public
       property deprecation : DeprecationInformation? = nil
       property original_property_from_base_type : CodeProperty? = nil
+
+      @type : CodeType? = nil
 
       @required : Bool = false
 
@@ -32,6 +33,19 @@ module OpenApiGenerator
         @documentation
       end
 
+      def documentation=(value : CodeDocumentation)
+        @documentation = value
+      end
+
+      def type : CodeType?
+        @type
+      end
+
+      def type=(value : CodeType?)
+        ensure_elements_are_children(value)
+        @type = value
+      end
+
       def wire_name : String
         serialization_name.empty? ? name : serialization_name
       end
@@ -42,6 +56,20 @@ module OpenApiGenerator
 
       def exists_in_base_type? : Bool
         !original_property_from_base_type.nil?
+      end
+
+      def clone : CodeProperty
+        copy = CodeProperty.new(name: name, kind: kind)
+        copy.type = type.try(&.clone)
+        copy.default_value = default_value
+        copy.documentation = documentation.clone
+        copy.serialization_name = serialization_name
+        copy.access = access
+        copy.required = required?
+        copy.original_property_from_base_type = original_property_from_base_type.try(&.clone)
+        copy.deprecation = deprecation
+        copy.parent = parent
+        copy
       end
     end
   end

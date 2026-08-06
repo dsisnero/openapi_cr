@@ -44,6 +44,35 @@ describe CodeProperty do
       prop.of_kind?(CodePropertyKind::BackingStore).should be_false
     end
   end
+
+  describe "type ownership and cloning" do
+    it "owns its type and clones mutable property state" do
+      parent = CodeClass.new(name: "User")
+      original = CodeProperty.new(name: "display_name")
+      original.type = CodeType.new(name: "String")
+      original.type.not_nil!.add_generic_type_parameter_value(CodeType.new(name: "Locale"))
+      original.default_value = "unknown"
+      original.serialization_name = "displayName"
+      original.required = true
+      original.documentation.description_template = "The display name."
+      original.parent = parent
+
+      original.type.not_nil!.parent.should be(original)
+
+      clone = original.clone
+      clone.type.should_not be(original.type)
+      clone.type.not_nil!.parent.should be(clone)
+      clone.documentation.should_not be(original.documentation)
+      clone.documentation.description_template.should eq("The display name.")
+      clone.parent.should be(parent)
+      clone.default_value.should eq("unknown")
+      clone.serialization_name.should eq("displayName")
+      clone.required?.should be_true
+
+      clone.type.not_nil!.add_generic_type_parameter_value(CodeType.new(name: "Region"))
+      original.type.not_nil!.generic_type_parameter_values.map(&.name).should eq(["Locale"])
+    end
+  end
 end
 
 describe CodeMethod do

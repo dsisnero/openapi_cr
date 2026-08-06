@@ -151,7 +151,19 @@ the generator's emitted comments.
 
 Commit: `port: preserve CodeDOM documentation behavior`
 
-### 10. Inventory reconciliation
+### 10. CodeDOM property ownership and cloning
+
+Scope: preserve Kiota `CodeProperty` ownership and clone boundaries used during
+refinement and code generation.
+
+- [x] Ensure property types become CodeDOM children on assignment.
+- [x] Clone mutable type and documentation state without changing the source property.
+- [x] Preserve scalar metadata, original parent, and deprecation state on clones.
+- [x] Verify focused CodeDOM specs and the full Crystal suite.
+
+Commit: `port: preserve CodeDOM property cloning`
+
+### 11. Inventory reconciliation
 
 Scope: make the current C# source/test inventories truthful after features 1–6
 land; this is deliberately a separate documentation and manifest review.
