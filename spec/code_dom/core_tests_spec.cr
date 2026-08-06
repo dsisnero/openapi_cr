@@ -143,6 +143,68 @@ describe CodeMethod do
       meth.parameters.should be_empty
     end
   end
+
+  describe "error mappings" do
+    it "adds mappings once with case-insensitive error codes" do
+      meth = CodeMethod.new(name: "method1")
+      first = CodeType.new(name: "FirstError")
+      duplicate = CodeType.new(name: "DuplicateError")
+
+      meth.add_error_mapping("4XX", first)
+      meth.add_error_mapping("4xx", duplicate)
+
+      meth.has_error_mapping_code?("4xX").should be_true
+      meth.error_mappings.size.should eq(1)
+      meth.error_mappings["4XX"].should be(first)
+    end
+
+    it "validates error mapping codes and types" do
+      meth = CodeMethod.new(name: "method1")
+
+      expect_raises(ArgumentError) { meth.add_error_mapping("", CodeType.new(name: "Error")) }
+      expect_raises(ArgumentError) { meth.add_error_mapping("404", nil) }
+      expect_raises(ArgumentError) { meth.has_error_mapping_code?("") }
+    end
+
+    it "replaces every matching error type and deduplicates shared definitions" do
+      meth = CodeMethod.new(name: "method1")
+      shared_definition = CodeClass.new(name: "ApiError")
+      client = CodeType.new
+      client.type_definition = shared_definition
+      server = CodeType.new
+      server.type_definition = shared_definition
+      replacement = CodeType.new(name: "ReplacementError")
+
+      meth.add_error_mapping("400", client)
+      meth.add_error_mapping("4XX", client)
+      meth.replace_error_mapping(client, replacement)
+      meth.error_mappings["400"].should be(replacement)
+      meth.error_mappings["4XX"].should be(replacement)
+
+      meth = CodeMethod.new(name: "method2")
+      meth.add_error_mapping("4XX", client)
+      meth.add_error_mapping("5XX", server)
+      meth.deduplicate_error_mappings
+
+      meth.error_mappings.has_key?("4XX").should be_false
+      meth.error_mappings.has_key?("5XX").should be_false
+      meth.error_mappings["XXX"].should be(client)
+    end
+
+    it "keeps ranges when an all-error mapping already exists" do
+      meth = CodeMethod.new(name: "method1")
+      shared_error = CodeType.new(name: "ApiError")
+      meth.add_error_mapping("4XX", shared_error)
+      meth.add_error_mapping("5XX", shared_error)
+      meth.add_error_mapping("XXX", CodeType.new(name: "FallbackError"))
+
+      meth.deduplicate_error_mappings
+
+      meth.error_mappings.has_key?("4XX").should be_true
+      meth.error_mappings.has_key?("5XX").should be_true
+      meth.error_mappings["XXX"].not_nil!.name.should eq("FallbackError")
+    end
+  end
 end
 
 describe CodeNamespace do

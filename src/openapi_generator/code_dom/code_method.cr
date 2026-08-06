@@ -81,6 +81,26 @@ module OpenApiGenerator
         @parameters.clear
       end
 
+      def add_error_mapping(error_code : String?, type : CodeType?) : Nil
+        raise ArgumentError.new("error_code cannot be nil or empty") if error_code.nil? || error_code.empty?
+        raise ArgumentError.new("type cannot be nil") unless type
+        return if has_error_mapping_code?(error_code)
+
+        @error_mappings[error_code] = type
+      end
+
+      def has_error_mapping_code?(error_code : String?) : Bool
+        raise ArgumentError.new("error_code cannot be nil or empty") if error_code.nil? || error_code.empty?
+
+        !error_mapping_key(error_code).nil?
+      end
+
+      def replace_error_mapping(old_type : CodeType?, new_type : CodeType?) : Nil
+        @error_mappings.each do |code, type|
+          @error_mappings[code] = new_type if type == old_type
+        end
+      end
+
       ERROR_CLIENT_RANGE         = "4XX"
       ERROR_SERVER_RANGE         = "5XX"
       ERROR_ALL_RANGE            = "XXX"
@@ -101,14 +121,20 @@ module OpenApiGenerator
       }
 
       def deduplicate_error_mappings : Nil
-        client = @error_mappings[ERROR_CLIENT_RANGE]?
-        server = @error_mappings[ERROR_SERVER_RANGE]?
+        return if has_error_mapping_code?(ERROR_ALL_RANGE)
+
+        client_key = error_mapping_key(ERROR_CLIENT_RANGE)
+        server_key = error_mapping_key(ERROR_SERVER_RANGE)
+        return unless client_key && server_key
+
+        client = @error_mappings[client_key]?
+        server = @error_mappings[server_key]?
         return unless client && server
 
-        return unless client == server
+        return unless equivalent_error_mapping_types?(client, server)
 
-        @error_mappings.delete(ERROR_SERVER_RANGE)
-        @error_mappings.delete(ERROR_CLIENT_RANGE)
+        @error_mappings.delete(server_key)
+        @error_mappings.delete(client_key)
         @error_mappings[ERROR_ALL_RANGE] = client
       end
 
@@ -124,6 +150,17 @@ module OpenApiGenerator
 
       private def parameter_kind_order_hint(kind : CodeParameterKind) : Int32
         PARAMETER_KIND_ORDER_HINTS[kind]? || 14
+      end
+
+      private def error_mapping_key(error_code : String) : String?
+        @error_mappings.keys.find { |key| key.compare(error_code, case_insensitive: true) == 0 }
+      end
+
+      private def equivalent_error_mapping_types?(left : CodeType, right : CodeType) : Bool
+        return true if left == right
+
+        left_definition = left.type_definition
+        !left_definition.nil? && left_definition == right.type_definition
       end
     end
   end

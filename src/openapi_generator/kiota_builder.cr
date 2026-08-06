@@ -1109,7 +1109,7 @@ module OpenApiGenerator
         if definition = error_type.type_definition.as?(CodeDOM::CodeClass)
           definition.kind = CodeDOM::CodeClassKind::ErrorModel
         end
-        code_method.error_mappings[code.upcase] = error_type
+        code_method.add_error_mapping(code.upcase, error_type)
       end
     end
 

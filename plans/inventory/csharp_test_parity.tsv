@@ -5,7 +5,7 @@ tests/Kiota.Builder.Tests/CodeDOM/CodeElementTests.cs	ported	spec/code_dom/code_
 tests/Kiota.Builder.Tests/CodeDOM/CodeEnumTests.cs	ported	spec/code_dom/code_enum_spec.cr	flags?, add_option, namespace integration
 tests/Kiota.Builder.Tests/CodeDOM/CodeFunctionTests.cs	ported	spec/code_dom/advanced_tests_spec.cr	defensive, static method, parent class
 tests/Kiota.Builder.Tests/CodeDOM/CodeIndexerTests.cs	ported	spec/code_dom/advanced_tests_spec.cr	initialization with properties
-tests/Kiota.Builder.Tests/CodeDOM/CodeMethodTests.cs	partial	spec/code_dom/core_tests_spec.cr	of_kind?, return-type ownership, first-write-wins add_parameter, Kiota ordering, removal, and clearing; clone/error-mapping coverage remains inventory work
+tests/Kiota.Builder.Tests/CodeDOM/CodeMethodTests.cs	partial	spec/code_dom/core_tests_spec.cr	of_kind?, return-type ownership, parameter collection behavior, error mapping operations, and shared-definition deduplication; clone coverage remains inventory work
 tests/Kiota.Builder.Tests/CodeDOM/CodeNamespaceTests.cs	ported	spec/code_dom/core_tests_spec.cr	segments, find_by_name, parent_of?
 tests/Kiota.Builder.Tests/CodeDOM/CodeParameterTests.cs	ported	spec/code_dom/core_tests_spec.cr	of_kind?, defensive
 tests/Kiota.Builder.Tests/CodeDOM/CodePropertyTests.cs	partial	spec/code_dom/core_tests_spec.cr	of_kind?, defensive, type ownership, and clone behavior; upstream has no direct clone test

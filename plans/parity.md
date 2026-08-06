@@ -175,7 +175,19 @@ controls generated method signatures.
 
 Commit: `port: align CodeMethod parameter collections`
 
-### 12. Inventory reconciliation
+### 12. CodeMethod error mapping semantics
+
+Scope: preserve the Kiota error-mapping operations used to construct and
+refine generated request executors.
+
+- [x] Add validated, case-insensitive, first-write-wins mapping insertion and lookup.
+- [x] Replace every matching mapping type.
+- [x] Deduplicate 4XX/5XX mappings when distinct `CodeType` references share a type definition, while preserving an existing XXX mapping.
+- [x] Route builder-created mappings through the CodeMethod API and verify focused builder/CodeDOM specs plus the full Crystal suite.
+
+Commit: `port: align CodeMethod error mappings`
+
+### 13. Inventory reconciliation
 
 Scope: make the current C# source/test inventories truthful after features 1–6
 land; this is deliberately a separate documentation and manifest review.
