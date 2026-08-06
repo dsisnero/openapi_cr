@@ -39,10 +39,18 @@ module OpenApiGenerator
 
         @type_references.each do |key, value|
           resolved = resolve_type_reference(value, type_reference_resolver, type_reference_prefix, type_reference_suffix)
-          description = description.gsub("{#{key}}", resolved) unless resolved.empty?
+          description = description.gsub(Regex.new("\\{#{Regex.escape(key)}\\}", Regex::Options::IGNORE_CASE), resolved) unless resolved.empty?
         end
 
         description
+      end
+
+      def clone : CodeDocumentation
+        copy = CodeDocumentation.new(type_references: @type_references.dup)
+        copy.description_template = description_template
+        copy.documentation_link = documentation_link.try(&.dup)
+        copy.documentation_label = documentation_label
+        copy
       end
 
       private def resolve_type_reference(value : CodeTypeBase,
@@ -51,7 +59,8 @@ module OpenApiGenerator
                                          suffix : String?) : String
         case value
         when CodeComposedTypeBase
-          value.types.map { |type| "#{prefix}#{resolver.call(type)}#{suffix}" }.sort!.join(", ")
+          resolved = value.types.map { |type| "#{prefix}#{resolver.call(type)}#{suffix}" }.sort!.join(", ")
+          resolved.empty? ? resolver.call(value) : resolved
         else
           "#{prefix}#{resolver.call(value)}#{suffix}"
         end

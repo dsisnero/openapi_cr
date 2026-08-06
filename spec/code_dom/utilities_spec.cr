@@ -123,5 +123,41 @@ describe CodeDocumentation do
         type_reference_suffix: "`")
       result.should eq("Type is `String`")
     end
+
+    it "replaces type-reference tokens case-insensitively" do
+      refs = {"model" => CodeType.new(name: "User")} of String => CodeTypeBase
+      doc = CodeDocumentation.new(type_references: refs)
+      doc.description_template = "Returns {MODEL}."
+
+      doc.get_description(->(type : CodeTypeBase) : String { type.name }).should eq("Returns User.")
+    end
+
+    it "falls back to the resolver for an empty composed reference" do
+      union = CodeUnionType.new(name: "Result")
+      doc = CodeDocumentation.new(type_references: {"result" => union} of String => CodeTypeBase)
+      doc.description_template = "Returns {result}."
+
+      doc.get_description(->(type : CodeTypeBase) : String { type.name }).should eq("Returns Result.")
+    end
+  end
+
+  describe "#clone" do
+    it "copies documentation state and isolates the type-reference dictionary" do
+      model = CodeType.new(name: "User")
+      original = CodeDocumentation.new(type_references: {"model" => model} of String => CodeTypeBase)
+      original.description_template = "Returns {model}."
+      original.documentation_link = "https://example.com/docs"
+      original.documentation_label = "More details"
+
+      clone = original.clone
+      clone.type_references["other"] = CodeType.new(name: "Group")
+
+      clone.should_not be(original)
+      clone.description_template.should eq(original.description_template)
+      clone.documentation_link.should eq(original.documentation_link)
+      clone.documentation_label.should eq(original.documentation_label)
+      clone.type_references["model"].should be(model)
+      original.type_references.has_key?("other").should be_false
+    end
   end
 end

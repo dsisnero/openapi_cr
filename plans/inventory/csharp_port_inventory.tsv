@@ -12,7 +12,7 @@ src/Kiota.Builder/CodeDOM/ProprietableBlock.cs::class::ProprietableBlock	class	p
 src/Kiota.Builder/CodeDOM/CodeProperty.cs::class::CodeProperty	class	partial	src/openapi_cr/code_dom/code_property.cr	stub - CodePropertyKind enum, type, serialization name
 src/Kiota.Builder/CodeDOM/CodeMethod.cs::class::CodeMethod	class	partial	src/openapi_cr/code_dom/code_method.cr	stub - CodeMethodKind enum, return_type, async/static/abstract
 src/Kiota.Builder/CodeDOM/CodeClass.cs::class::CodeClass	class	partial	src/openapi_generator/code_dom/code_class.cr	CodeClassKind, wire-name property index, collision disambiguation, and inherited property identity; remaining API methods are tracked by inventory reconciliation
-src/Kiota.Builder/CodeDOM/CodeDocumentation.cs::class::CodeDocumentation	class	partial	src/openapi_cr/code_dom/code_documentation.cr	stub - DescriptionTemplate, TypeReferences
+src/Kiota.Builder/CodeDOM/CodeDocumentation.cs::class::CodeDocumentation	class	partial	src/openapi_generator/code_dom/code_documentation.cr	description rendering, case-insensitive type-reference tokens, composed fallback, and clone isolation; broader API inventory remains tracked separately
 src/Kiota.Builder/CodeDOM/CodeTypeBase.cs::class::CodeTypeBase	class	partial	src/openapi_cr/code_dom/code_type_base.cr	stub base for type references
 src/Kiota.Builder/CodeDOM/IDocumentedElement.cs::interface::IDocumentedElement	module	ported	src/openapi_cr/code_dom/i_documented_element.cr	documentation comments
 src/Kiota.Builder/CodeDOM/IProprietableBlock.cs::interface::IProprietableBlock	module	ported	src/openapi_cr/code_dom/proprietable_block.cr	marker for block with properties/methods

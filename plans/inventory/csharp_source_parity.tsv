@@ -22,7 +22,7 @@ src/Kiota.Builder/CodeDOM/CodeComposedTypeBase.cs::class::CodeComposedTypeBase	p
 src/Kiota.Builder/CodeDOM/CodeUnionType.cs::class::CodeUnionType	ported	src/openapi_cr/code_dom/code_composed_type.cr	union type (oneOf)
 src/Kiota.Builder/CodeDOM/CodeIntersectionType.cs::class::CodeIntersectionType	ported	src/openapi_cr/code_dom/code_composed_type.cr	intersection type (allOf)
 src/Kiota.Builder/CodeDOM/CodeUsing.cs::class::CodeUsing	partial	src/openapi_generator/code_dom/code_using.cr	import/using declaration ownership and clone behavior; broader method-level parity remains inventory work
-src/Kiota.Builder/CodeDOM/CodeDocumentation.cs::class::CodeDocumentation	ported	src/openapi_cr/code_dom/code_documentation.cr	doc comments
+src/Kiota.Builder/CodeDOM/CodeDocumentation.cs::class::CodeDocumentation	partial	src/openapi_generator/code_dom/code_documentation.cr	doc comments, token rendering, and clone behavior; broader method-level parity remains inventory work
 src/Kiota.Builder/CodeDOM/DiscriminatorInformation.cs::class::DiscriminatorInformation	ported	src/openapi_cr/code_dom/discriminator_information.cr	polymorphic discriminator
 src/Kiota.Builder/CodeDOM/DeprecationInformation.cs::class::DeprecationInformation	ported	src/openapi_cr/code_dom/deprecation_information.cr	deprecation metadata
 src/Kiota.Builder/CodeDOM/AccessModifier.cs::enum::AccessModifier	ported	src/openapi_cr/code_dom/access_modifier.cr	Public, Protected, Private

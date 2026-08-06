@@ -139,7 +139,19 @@ including the `CodeType` clone behavior it depends on.
 
 Commit: `port: clone CodeDOM using declarations`
 
-### 9. Inventory reconciliation
+### 9. CodeDOM documentation rendering
+
+Scope: preserve Kiota `CodeDocumentation` rendering and clone semantics used by
+the generator's emitted comments.
+
+- [x] Resolve type-reference placeholders case-insensitively.
+- [x] Fall back to the composed type resolver when there are no constituent types.
+- [x] Clone documentation fields and isolate the type-reference dictionary.
+- [x] Verify focused CodeDOM specs and the full Crystal suite.
+
+Commit: `port: preserve CodeDOM documentation behavior`
+
+### 10. Inventory reconciliation
 
 Scope: make the current C# source/test inventories truthful after features 1–6
 land; this is deliberately a separate documentation and manifest review.

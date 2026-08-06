@@ -25,7 +25,7 @@ implemented features; open work is sequenced in `parity.md`.
 | 8 | CodeIndexer | [x] |
 | 9 | CodeType, CodeTypeBase, CodeComposedTypeBase, CodeUnionType, CodeIntersectionType | [x] — includes clone isolation for generic-parameter collections |
 | 10 | CodeTypeCollectionKind (None, Array, Complex) | [x] |
-| 11 | CodeDocumentation, DiscriminatorInformation, DeprecationInformation | [x] |
+| 11 | CodeDocumentation, DiscriminatorInformation, DeprecationInformation | [x] — documentation token matching, composed fallback, and clone isolation |
 | 12 | CodeNamespace#update_references_to_renamed_classes | [x] |
 
 ## 2. OpenAPI Parser & URL Tree
