@@ -5,8 +5,8 @@ src/Kiota.Builder/CodeDOM/ICodeElement.cs::interface::ICodeElement	module	ported
 src/Kiota.Builder/CodeDOM/IBlock.cs::interface::IBlock	module	ported	src/openapi_cr/code_dom/i_block.cr	block structure
 src/Kiota.Builder/CodeDOM/AccessModifier.cs::enum::AccessModifier	enum	ported	src/openapi_cr/code_dom/access_modifier.cr	Public, Protected, Private
 src/Kiota.Builder/CodeDOM/CodeBlock.cs::class::CodeBlock	class	ported	src/openapi_cr/code_dom/code_block.cr	element with start/end blocks, includes BlockDeclaration and BlockEnd
-src/Kiota.Builder/CodeDOM/CodeUsing.cs::class::CodeUsing	class	partial	src/openapi_cr/code_dom/code_using.cr	initial stub - Declaration, Alias, IsErasable, IsExternal
-src/Kiota.Builder/CodeDOM/CodeType.cs::class::CodeType	class	partial	src/openapi_cr/code_dom/code_type.cr	initial stub
+src/Kiota.Builder/CodeDOM/CodeUsing.cs::class::CodeUsing	class	partial	src/openapi_generator/code_dom/code_using.cr	declaration ownership, alias/externality, and clone behavior; broader API inventory remains tracked separately
+src/Kiota.Builder/CodeDOM/CodeType.cs::class::CodeType	class	partial	src/openapi_generator/code_dom/code_type.cr	type definitions, generic values, and clone isolation; broader API inventory remains tracked separately
 src/Kiota.Builder/CodeDOM/CodeTerminalWithKind.cs::class::CodeTerminalWithKind	class	ported	src/openapi_cr/code_dom/code_terminal_with_kind.cr	terminal with enum kind discriminator
 src/Kiota.Builder/CodeDOM/ProprietableBlock.cs::class::ProprietableBlock	class	ported	src/openapi_cr/code_dom/proprietable_block.cr	block that can own properties and methods, includes ProprietableBlockDeclaration
 src/Kiota.Builder/CodeDOM/CodeProperty.cs::class::CodeProperty	class	partial	src/openapi_cr/code_dom/code_property.cr	stub - CodePropertyKind enum, type, serialization name

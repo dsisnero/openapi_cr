@@ -16,12 +16,12 @@ src/Kiota.Builder/CodeDOM/CodeInterface.cs::class::CodeInterface	ported	src/open
 src/Kiota.Builder/CodeDOM/CodeFunction.cs::class::CodeFunction	ported	src/openapi_cr/code_dom/code_function.cr	function definition
 src/Kiota.Builder/CodeDOM/CodeConstant.cs::class::CodeConstant	ported	src/openapi_cr/code_dom/code_constant.cr	constant definition
 src/Kiota.Builder/CodeDOM/CodeIndexer.cs::class::CodeIndexer	ported	src/openapi_cr/code_dom/code_indexer.cr	indexer definition
-src/Kiota.Builder/CodeDOM/CodeType.cs::class::CodeType	ported	src/openapi_cr/code_dom/code_type.cr	type reference
+src/Kiota.Builder/CodeDOM/CodeType.cs::class::CodeType	partial	src/openapi_generator/code_dom/code_type.cr	type reference and clone isolation; broader method-level parity remains inventory work
 src/Kiota.Builder/CodeDOM/CodeTypeBase.cs::class::CodeTypeBase	ported	src/openapi_cr/code_dom/code_type_base.cr	abstract type base
 src/Kiota.Builder/CodeDOM/CodeComposedTypeBase.cs::class::CodeComposedTypeBase	ported	src/openapi_cr/code_dom/code_composed_type.cr	abstract composed base
 src/Kiota.Builder/CodeDOM/CodeUnionType.cs::class::CodeUnionType	ported	src/openapi_cr/code_dom/code_composed_type.cr	union type (oneOf)
 src/Kiota.Builder/CodeDOM/CodeIntersectionType.cs::class::CodeIntersectionType	ported	src/openapi_cr/code_dom/code_composed_type.cr	intersection type (allOf)
-src/Kiota.Builder/CodeDOM/CodeUsing.cs::class::CodeUsing	ported	src/openapi_cr/code_dom/code_using.cr	import/using
+src/Kiota.Builder/CodeDOM/CodeUsing.cs::class::CodeUsing	partial	src/openapi_generator/code_dom/code_using.cr	import/using declaration ownership and clone behavior; broader method-level parity remains inventory work
 src/Kiota.Builder/CodeDOM/CodeDocumentation.cs::class::CodeDocumentation	ported	src/openapi_cr/code_dom/code_documentation.cr	doc comments
 src/Kiota.Builder/CodeDOM/DiscriminatorInformation.cs::class::DiscriminatorInformation	ported	src/openapi_cr/code_dom/discriminator_information.cr	polymorphic discriminator
 src/Kiota.Builder/CodeDOM/DeprecationInformation.cs::class::DeprecationInformation	ported	src/openapi_cr/code_dom/deprecation_information.cr	deprecation metadata

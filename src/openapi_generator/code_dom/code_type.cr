@@ -54,6 +54,25 @@ module OpenApiGenerator
           @generic_type_parameter_values << type
         end
       end
+
+      # Type definitions remain shared CodeDOM nodes; the generic-value
+      # collection itself is copied so later additions stay local to the clone.
+      def clone : CodeType
+        copy = CodeType.new(namespace_name: namespace_name)
+        copy.type_definition = type_definition
+        copy.external = external?
+        copy.replace_reference_name(@name)
+        copy.action_of = action_of
+        copy.nullable = nullable?
+        copy.collection_kind = collection_kind
+        copy.parent = parent
+        copy.generic_type_parameter_values = @generic_type_parameter_values.dup
+        copy
+      end
+
+      protected def generic_type_parameter_values=(values : Array(CodeType))
+        @generic_type_parameter_values = values
+      end
     end
   end
 end

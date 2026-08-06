@@ -23,7 +23,7 @@ implemented features; open work is sequenced in `parity.md`.
 | 6 | CodeParameter, CodeParameterKind | [x] |
 | 7 | CodeEnum, CodeEnumOption | [x] |
 | 8 | CodeIndexer | [x] |
-| 9 | CodeType, CodeTypeBase, CodeComposedTypeBase, CodeUnionType, CodeIntersectionType | [x] |
+| 9 | CodeType, CodeTypeBase, CodeComposedTypeBase, CodeUnionType, CodeIntersectionType | [x] — includes clone isolation for generic-parameter collections |
 | 10 | CodeTypeCollectionKind (None, Array, Complex) | [x] |
 | 11 | CodeDocumentation, DiscriminatorInformation, DeprecationInformation | [x] |
 | 12 | CodeNamespace#update_references_to_renamed_classes | [x] |
@@ -194,4 +194,4 @@ implemented features; open work is sequenced in `parity.md`.
 
 - Reconcile the strict API-level C# Builder inventory in bounded feature slices.
 
-Last updated: 2026-08-05
+Last updated: 2026-08-06

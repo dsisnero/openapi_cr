@@ -127,7 +127,19 @@ query-parameter generation.
 
 Commit: `port: preserve CodeDOM property identity`
 
-### 8. Inventory reconciliation
+### 8. CodeDOM using and type cloning
+
+Scope: preserve Kiota `CodeUsing` declaration ownership and clone isolation,
+including the `CodeType` clone behavior it depends on.
+
+- [x] Port focused parity specs for declaration ownership and externality.
+- [x] Clone a using's declaration while retaining its shared CodeDOM type definition.
+- [x] Copy generic-parameter collections so later clone mutations stay local.
+- [x] Verify focused CodeDOM specs and the full Crystal suite.
+
+Commit: `port: clone CodeDOM using declarations`
+
+### 9. Inventory reconciliation
 
 Scope: make the current C# source/test inventories truthful after features 1–6
 land; this is deliberately a separate documentation and manifest review.
@@ -146,4 +158,4 @@ Commit: `docs: reconcile Kiota parity inventory`
 - [ ] Keep completed features in their own commits with the matching inventory and checklist updates.
 - [ ] Run the full Crystal suite before closing a roadmap item.
 
-Last updated: 2026-08-05
+Last updated: 2026-08-06
