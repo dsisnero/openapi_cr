@@ -199,17 +199,75 @@ used by request information generation.
 
 Commit: `port: align CodeMethod response metadata`
 
-### 14. Inventory reconciliation
+## Remaining parity roadmap — feature-sized commits
 
-Scope: make the current C# source/test inventories truthful after features 1–6
-land; this is deliberately a separate documentation and manifest review.
+The strict tree-sitter pass identifies 481 API-level entries in the explicit
+Builder scope. The following items intentionally reconcile small, coherent
+slices rather than marking the entire generated inventory as ported at once.
+Every item must use one of `ported`, `partial`, `intentional_divergence`,
+`skipped`, or `missing`, with a concrete rationale and source/spec reference.
 
-- [ ] Review every `partial`/`missing` row in `csharp_port_inventory.tsv` against code and specs. The strict tree-sitter discovery pass identifies 481 API-level entries in the explicit Builder scope; split that work into bounded ledger slices rather than marking unreviewed methods as ported.
-- [ ] Use only `ported`, `partial`, `intentional_divergence`, `skipped`, or `missing` with a concrete rationale.
-- [ ] Refresh source/test manifests after recording the effective upstream scope and revision.
-- [ ] Run the parity drift scripts and record any remaining intentional divergence.
+### 14. Inventory: CodeDOM structural types
 
-Commit: `docs: reconcile Kiota parity inventory`
+Scope: reconcile the source and test rows for CodeElement, CodeBlock,
+CodeNamespace, CodeFile, CodeClass, CodeEnum, CodeProperty, CodeMethod,
+CodeParameter, CodeIndexer, CodeUsing, and CodeType families.
+
+- [x] Review `partial` and duplicate/missing CodeDOM ledger rows against the pinned C# API and Crystal implementation.
+- [x] Record missing clone, defensive, and child-ownership API slices as later implementation work instead of overstating parity.
+- [x] Reconcile matching CodeDOM test rows with the Crystal specs that characterize them.
+- [x] Run the three parity drift checks. The port ledger has no duplicate CodeDOM identifiers; source/test checks still report their legacy class-level manifest granularity and remain explicitly assigned to phases 17–18.
+
+Commit: `docs: reconcile CodeDOM inventory`
+
+### 15. Inventory: KiotaBuilder model pipeline
+
+Scope: reconcile `KiotaBuilder.cs` source rows covering URI space, request
+builders, operation methods, model declarations, response typing, and error
+mappings.
+
+- [ ] Compare each Builder pipeline row with the existing source and focused builder specs.
+- [ ] Split any mixed-status function into a precise `partial` note rather than a broad ported claim.
+- [ ] Record deliberate Crystal-only differences (for example, shared request configuration) in the ledger.
+- [ ] Run source and port inventory drift checks.
+
+Commit: `docs: reconcile KiotaBuilder inventory`
+
+### 16. Inventory: extensions and filtering
+
+Scope: reconcile URL-tree, schema, operation, string, and path-filter
+extension rows that bridge OpenAPI input to the CodeDOM.
+
+- [ ] Review extension API rows and nearest upstream extension tests.
+- [ ] Confirm include/exclude, operation-pattern, MIME-type, and reference-resolution coverage is linked to Crystal specs.
+- [ ] Mark unsupported extension APIs outside the Crystal generator scope explicitly.
+- [ ] Run source and test parity drift checks.
+
+Commit: `docs: reconcile extension inventory`
+
+### 17. Inventory: test-manifest evidence
+
+Scope: make `csharp_test_parity.tsv` an accurate evidence index for the
+implemented Builder/CodeDOM/extension behavior.
+
+- [ ] Reconcile every `ported` test row with a specific Crystal spec file and behavior note.
+- [ ] Downgrade rows whose upstream test coverage is only partial; link their next implementation slice in `parity.md`.
+- [ ] Record any intentionally unported upstream test suites and why they are outside scope.
+- [ ] Run the test parity drift check.
+
+Commit: `docs: reconcile Kiota test inventory`
+
+### 18. Inventory: manifest refresh and adversarial signoff
+
+Scope: record the final effective upstream scope/revision and independently
+verify the reconciled manifests without broadening implementation claims.
+
+- [ ] Refresh generated source/test manifests only after the prior curated ledger slices are complete.
+- [ ] Verify metadata records the effective source roots, exclusions, parser backend, and Kiota revision.
+- [ ] Run all inventory drift checks and the adversarial parity script; document remaining intentional divergences.
+- [ ] Keep any unresolved rows as concrete follow-up features, not silent omissions.
+
+Commit: `docs: sign off Kiota parity inventory`
 
 ## Update rules
 
@@ -218,4 +276,4 @@ Commit: `docs: reconcile Kiota parity inventory`
 - [ ] Keep completed features in their own commits with the matching inventory and checklist updates.
 - [ ] Run the full Crystal suite before closing a roadmap item.
 
-Last updated: 2026-08-06
+Last updated: 2026-08-08
