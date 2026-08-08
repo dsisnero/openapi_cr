@@ -17,5 +17,5 @@ tests/Kiota.Builder.Tests/Extensions/OpenApiUrlTreeNodeExtensionsTests.cs	ported
 tests/Kiota.Builder.Tests/Extensions/OpenApiSchemaExtensionsTests.cs	ported	spec/extensions/schema_extensions_spec.cr	schema_name, array?, enum?, defensive
 tests/Kiota.Builder.Tests/Extensions/OpenApiOperationExtensionsTests.cs	ported	spec/extensions/operation_extensions_spec.cr	response_schema, request_schema
 tests/Kiota.Builder.Tests/PathSegmenters/CommonPathSegmenterTests.cs	ported	spec/path_segmenters/common_path_segmenter_spec.cr	path generation from namespace
-tests/Kiota.Builder.Tests/KiotaBuilderTests.cs	partial	spec/extensions/kiota_builder_spec.cr	integration pipeline tests
+tests/Kiota.Builder.Tests/KiotaBuilderTests.cs	partial	spec/extensions/kiota_builder_spec.cr	URI space, models, request builders, response typing, filters, and error mappings; workspace/manifest/plugin lifecycle remains outside scope
 tests/Kiota.Builder.Tests/PathSegmenters/CommonPathSegmenterTests.cs	ported	spec/path_segmenters/common_path_segmenter_spec.cr	path generation from namespace

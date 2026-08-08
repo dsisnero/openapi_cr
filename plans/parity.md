@@ -226,10 +226,10 @@ Scope: reconcile `KiotaBuilder.cs` source rows covering URI space, request
 builders, operation methods, model declarations, response typing, and error
 mappings.
 
-- [ ] Compare each Builder pipeline row with the existing source and focused builder specs.
-- [ ] Split any mixed-status function into a precise `partial` note rather than a broad ported claim.
-- [ ] Record deliberate Crystal-only differences (for example, shared request configuration) in the ledger.
-- [ ] Run source and port inventory drift checks.
+- [x] Compare each Builder pipeline row with the existing source and focused builder specs.
+- [x] Split the mixed-status KiotaBuilder row into a precise `partial` note rather than a broad ported claim.
+- [x] Record deliberate Crystal-only differences: shared request configuration and the absence of workspace, manifest, plugin, and multi-language writer lifecycle.
+- [x] Run source and port inventory drift checks. Remaining class-level generated-manifest gaps are explicitly owned by phases 17–18.
 
 Commit: `docs: reconcile KiotaBuilder inventory`
 

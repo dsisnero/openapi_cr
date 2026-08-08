@@ -49,7 +49,7 @@ src/Kiota.Builder/Extensions/OpenApiSchemaExtensions.cs::class::OpenApiSchemaExt
 src/Kiota.Builder/Extensions/OpenApiDocumentExtensions.cs::class::OpenApiDocumentExtensions	ported	src/openapi_cr/extensions/document_extensions.cr	document utilities
 src/Kiota.Builder/Extensions/OpenApiOperationExtensions.cs::class::OpenApiOperationExtensions	ported	src/openapi_cr/extensions/operation_extensions.cr	response/request schema
 src/Kiota.Builder/Extensions/OpenApiSettingsExtensions.cs::class::OpenApiSettingsExtensions	intentional_divergence	-	Crystal uses JSON::Serializable instead of Microsoft.OpenApi.Reader extension parsers
-src/Kiota.Builder/KiotaBuilder.cs::class::KiotaBuilder	ported	src/openapi_cr/kiota_builder.cr	core pipeline
+src/Kiota.Builder/KiotaBuilder.cs::class::KiotaBuilder	partial	src/openapi_generator/kiota_builder.cr	URI space and Crystal generation pipeline; workspace, manifest, plugin, and multi-language writer lifecycle remains outside scope
 src/Kiota.Builder/OpenApiDocumentDownloadService.cs::class::OpenApiDocumentDownloadService	ported	src/openapi_cr/openapi_document_download_service.cr	document loading
 src/Kiota.Builder/PathSegmenters/IPathSegmenter.cs::interface::IPathSegmenter	ported	src/openapi_cr/path_segmenters/i_path_segmenter.cr	path segmenter interface
 src/Kiota.Builder/PathSegmenters/CommonPathSegmenter.cs::class::CommonPathSegmenter	ported	src/openapi_cr/path_segmenters/common_path_segmenter.cr	shared path segmentation

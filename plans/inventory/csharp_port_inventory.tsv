@@ -49,7 +49,7 @@ src/Kiota.Builder/Extensions/OpenApiSchemaExtensions.cs::class::OpenApiSchemaExt
 src/Kiota.Builder/Extensions/OpenApiDocumentExtensions.cs::class::OpenApiDocumentExtensions	module	missing	-	document-level utilities
 src/Kiota.Builder/Extensions/OpenApiOperationExtensions.cs::class::OpenApiOperationExtensions	module	missing	-	response/request schema extraction
 src/Kiota.Builder/Extensions/OpenApiSettingsExtensions.cs::class::OpenApiSettingsExtensions	module	missing	-	reader settings configuration
-src/Kiota.Builder/KiotaBuilder.cs::class::KiotaBuilder	class	missing	-	core pipeline
+src/Kiota.Builder/KiotaBuilder.cs::class::KiotaBuilder	class	partial	src/openapi_generator/kiota_builder.cr	URI space, source model, request builders, model declarations, response typing, filtering, and error mappings; workspace/manifest/plugin lifecycle remains outside Crystal generator scope
 src/Kiota.Builder/OpenApiDocumentDownloadService.cs::class::OpenApiDocumentDownloadService	class	missing	-	document loading
 src/Kiota.Builder/PathSegmenters/IPathSegmenter.cs::interface::IPathSegmenter	module	missing	-	path segmenter interface
 src/Kiota.Builder/PathSegmenters/CommonPathSegmenter.cs::class::CommonPathSegmenter	class	missing	-	shared path segmentation
