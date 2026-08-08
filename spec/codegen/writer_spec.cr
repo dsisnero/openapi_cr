@@ -99,6 +99,16 @@ describe MethodWriter do
     output.should contain("path_parameters: @path_parameters")
   end
 
+  it "uses all accepted response types for the Accept header" do
+    meth = CodeDOM::CodeMethod.new(name: "get", kind: CodeDOM::CodeMethodKind::RequestExecutor)
+    meth.return_type = CodeDOM::CodeType.new(name: "User")
+    meth.add_accepted_response_types(["application/json", "text/plain"])
+
+    output = write_to_string(meth)
+
+    output.should contain(%(request_info.add_header("Accept", "application/json, text/plain")))
+  end
+
   it "serializes request body onto RequestInfo" do
     meth = CodeDOM::CodeMethod.new(name: "post", kind: CodeDOM::CodeMethodKind::RequestExecutor)
     meth.return_type = CodeDOM::CodeType.new(name: "Nil")

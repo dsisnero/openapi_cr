@@ -9,7 +9,7 @@ src/Kiota.Builder/CodeDOM/CodeFile.cs::class::CodeFile	ported	src/openapi_cr/cod
 src/Kiota.Builder/CodeDOM/CodeClass.cs::class::CodeClass	partial	src/openapi_generator/code_dom/code_class.cr	class definition, property identity, and collision behavior; broader method-level parity remains inventory work
 src/Kiota.Builder/CodeDOM/CodeEnum.cs::class::CodeEnum	ported	src/openapi_cr/code_dom/code_enum.cr	enum definition
 src/Kiota.Builder/CodeDOM/CodeEnumOption.cs::class::CodeEnumOption	ported	src/openapi_cr/code_dom/code_enum_option.cr	enum member
-src/Kiota.Builder/CodeDOM/CodeMethod.cs::class::CodeMethod	partial	src/openapi_generator/code_dom/code_method.cr	return-type ownership, parameter collection, and error mapping semantics; broader API inventory remains tracked separately
+src/Kiota.Builder/CodeDOM/CodeMethod.cs::class::CodeMethod	partial	src/openapi_generator/code_dom/code_method.cr	return-type ownership, parameter/error mapping, and response metadata semantics; broader API inventory remains tracked separately
 src/Kiota.Builder/CodeDOM/CodeProperty.cs::class::CodeProperty	partial	src/openapi_generator/code_dom/code_property.cr	property definition, type ownership, and clone behavior; broader method-level parity remains inventory work
 src/Kiota.Builder/CodeDOM/CodeParameter.cs::class::CodeParameter	ported	src/openapi_cr/code_dom/code_parameter.cr	parameter definition
 src/Kiota.Builder/CodeDOM/CodeInterface.cs::class::CodeInterface	ported	src/openapi_cr/code_dom/code_interface.cr	interface definition

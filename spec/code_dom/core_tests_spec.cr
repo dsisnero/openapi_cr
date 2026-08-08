@@ -205,6 +205,34 @@ describe CodeMethod do
       meth.error_mappings["XXX"].not_nil!.name.should eq("FallbackError")
     end
   end
+
+  describe "response metadata" do
+    it "retains accepted response types in insertion order and builds the Accept value" do
+      meth = CodeMethod.new(name: "method1")
+
+      meth.should_add_accept_header?.should be_false
+      meth.accept_header_value.should be_empty
+      meth.add_accepted_response_types(["application/json", "text/plain", "application/json"])
+      meth.add_accepted_response_types(nil)
+
+      meth.accepted_response_types.should eq(["application/json", "text/plain", "application/json"])
+      meth.should_add_accept_header?.should be_true
+      meth.accept_header_value.should eq("application/json, text/plain, application/json")
+    end
+
+    it "identifies accessors and overloads" do
+      getter = CodeMethod.new(name: "get", kind: CodeMethodKind::Getter)
+      setter = CodeMethod.new(name: "set", kind: CodeMethodKind::Setter)
+      ordinary = CodeMethod.new(name: "custom", kind: CodeMethodKind::Custom)
+
+      getter.accessor?.should be_true
+      setter.accessor?.should be_true
+      ordinary.accessor?.should be_false
+      ordinary.overload?.should be_false
+      ordinary.original_method = getter
+      ordinary.overload?.should be_true
+    end
+  end
 end
 
 describe CodeNamespace do

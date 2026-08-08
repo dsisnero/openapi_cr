@@ -203,6 +203,8 @@ module OpenApiGenerator
       end
 
       private def accept_for(meth : CodeDOM::CodeMethod) : String
+        return meth.accept_header_value if meth.should_add_accept_header?
+
         ct = meth.response_content_type
         ct.empty? ? "application/json" : ct
       end

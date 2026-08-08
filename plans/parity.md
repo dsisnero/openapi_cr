@@ -187,7 +187,19 @@ refine generated request executors.
 
 Commit: `port: align CodeMethod error mappings`
 
-### 13. Inventory reconciliation
+### 13. CodeMethod response metadata
+
+Scope: preserve CodeMethod response-header and method-classification metadata
+used by request information generation.
+
+- [x] Append accepted response media types without reordering or deduplication.
+- [x] Expose Accept-header presence/value helpers and accessor/overload predicates.
+- [x] Populate generated methods with selected response media types and render the full Accept value.
+- [x] Verify focused CodeDOM, writer, and builder specs plus the full Crystal suite.
+
+Commit: `port: align CodeMethod response metadata`
+
+### 14. Inventory reconciliation
 
 Scope: make the current C# source/test inventories truthful after features 1–6
 land; this is deliberately a separate documentation and manifest review.

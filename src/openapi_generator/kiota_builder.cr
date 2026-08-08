@@ -455,6 +455,7 @@ module OpenApiGenerator
       end
 
       code_method.response_content_type = response_content_type
+      code_method.add_accepted_response_types([response_content_type])
 
       if body = operation.request_body_obj
         content_type = content_type_from_body(body)

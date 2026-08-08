@@ -11,8 +11,10 @@ module OpenApiGenerator
       property error_mappings : Hash(String, CodeType?) = {} of String => CodeType?
       property content_type : String = ""
       property response_content_type : String = ""
+      property original_method : CodeMethod?
       @documentation : CodeDocumentation
       @parameters : Hash(String, CodeParameter)
+      @accepted_response_types : Array(String)
 
       def initialize(name : String = "", kind : CodeMethodKind = CodeMethodKind::Custom)
         super(name: name, kind: kind)
@@ -21,10 +23,37 @@ module OpenApiGenerator
         @static = false
         @abstract = false
         @parameters = {} of String => CodeParameter
+        @accepted_response_types = [] of String
       end
 
       def documentation : CodeDocumentation
         @documentation
+      end
+
+      def accepted_response_types : Array(String)
+        @accepted_response_types
+      end
+
+      def add_accepted_response_types(types : Enumerable(String)?) : Nil
+        return unless types
+
+        @accepted_response_types.concat(types)
+      end
+
+      def should_add_accept_header? : Bool
+        !@accepted_response_types.empty?
+      end
+
+      def accept_header_value : String
+        @accepted_response_types.join(", ")
+      end
+
+      def accessor? : Bool
+        of_kind?(CodeMethodKind::Getter, CodeMethodKind::Setter)
+      end
+
+      def overload? : Bool
+        !original_method.nil?
       end
 
       def return_type : CodeType?
