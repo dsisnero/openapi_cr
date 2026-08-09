@@ -346,10 +346,15 @@ Commit: `docs: reconcile extension inventory`
 Scope: make `csharp_test_parity.tsv` an accurate evidence index for the
 implemented Builder/CodeDOM/extension behavior.
 
-- [ ] Reconcile every `ported` test row with a specific Crystal spec file and behavior note.
-- [ ] Downgrade rows whose upstream test coverage is only partial; link their next implementation slice in `parity.md`.
-- [ ] Record any intentionally unported upstream test suites and why they are outside scope.
-- [ ] Run the test parity drift check.
+- [x] Reconcile every `ported` test row with a specific Crystal spec file and behavior note.
+- [x] Downgrade rows whose upstream test coverage is only partial; link their next implementation slice in `parity.md`.
+- [x] Record any intentionally unported upstream test suites and why they are outside scope.
+- [x] Run the test parity drift check.
+
+The curated Builder manifest has 15 evidenced `ported` rows and five `partial`
+rows. Its paths are C# source-test identifiers, so the generic Crystal
+tree-sitter drift checker is not applicable; the manifest was reconciled by
+checking every row's local Crystal spec reference and source-test identifier.
 
 Commit: `docs: reconcile Kiota test inventory`
 
