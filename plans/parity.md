@@ -294,7 +294,42 @@ operation methods.
 
 Commit: `port: prefer operation descriptions in generated docs`
 
-### 21. Inventory: extensions and filtering
+### 21. Read-only model property metadata
+
+Scope: preserve OpenAPI `readOnly` through the model builder so refiners and
+Crystal writers can make the same downstream decision as Kiota.
+
+- [x] Port a focused model-property metadata spec from Kiota's `ReadOnly` behavior.
+- [x] Carry `readOnly` into `CodeProperty` with Crystal boolean accessor idioms.
+- [x] Run focused, format, lint, full-suite, and CLI-build checks.
+
+Commit: `port: preserve read-only model property metadata`
+
+### 22. Nullable and write-only model-property output
+
+Scope: make OpenAPI property nullability and write-only semantics observable in
+the generated Crystal model, not merely stored on the parsed schema.
+
+- [ ] Port upstream-focused specs for nullable and write-only properties.
+- [ ] Preserve the metadata in CodeDOM and render it using Crystal model conventions.
+- [ ] Compile a generated model with both property forms.
+- [ ] Run full gates and commit one complete output feature.
+
+Commit: `port: render nullable and write-only model properties`
+
+### 23. Operation external-documentation output
+
+Scope: carry OpenAPI operation external documentation URL and label into
+CodeMethod documentation and render it in generated Crystal comments.
+
+- [ ] Port the nearest KiotaBuilder documentation metadata test.
+- [ ] Parse external docs and populate CodeDOM description, label, and link.
+- [ ] Verify emitted comments and compile a generated client.
+- [ ] Run full gates and commit the complete feature.
+
+Commit: `port: render operation external documentation`
+
+### 24. Inventory: extensions and filtering
 
 Scope: reconcile URL-tree, schema, operation, string, and path-filter
 extension rows that bridge OpenAPI input to the CodeDOM.
@@ -306,7 +341,7 @@ extension rows that bridge OpenAPI input to the CodeDOM.
 
 Commit: `docs: reconcile extension inventory`
 
-### 22. Inventory: test-manifest evidence
+### 25. Inventory: test-manifest evidence
 
 Scope: make `csharp_test_parity.tsv` an accurate evidence index for the
 implemented Builder/CodeDOM/extension behavior.
@@ -318,7 +353,7 @@ implemented Builder/CodeDOM/extension behavior.
 
 Commit: `docs: reconcile Kiota test inventory`
 
-### 23. Inventory: manifest refresh and adversarial signoff
+### 26. Inventory: manifest refresh and adversarial signoff
 
 Scope: record the final effective upstream scope/revision and independently
 verify the reconciled manifests without broadening implementation claims.
@@ -332,9 +367,10 @@ Commit: `docs: sign off Kiota parity inventory`
 
 ## Update rules
 
-- [ ] Before starting a roadmap item, link its upstream source and nearest upstream test in the inventory or feature spec.
-- [ ] Mark `[x]` only after focused parity specs and the relevant generator/runtime smoke test pass.
-- [ ] Keep completed features in their own commits with the matching inventory and checklist updates.
-- [ ] Run the full Crystal suite before closing a roadmap item.
+- [ ] Every implementation phase must contain an observable input-to-generated-output behavior, not a lone helper or ledger edit.
+- [ ] Before editing implementation, add the full red-green checklist: upstream source/test, focused spec, output/compile smoke, full gates, and the planned commit.
+- [ ] Do not start the next phase until every checkbox in the current feature is `[x]` and its commit exists.
+- [ ] Keep documentation-only inventory reconciliation separate from implementation parity features; it may not substitute for one.
+- [ ] Mark `[x]` only after focused parity specs, generator/runtime smoke, full Crystal suite, format, lint, and CLI build pass.
 
 Last updated: 2026-08-08
