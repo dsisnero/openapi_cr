@@ -370,6 +370,53 @@ describe KiotaBuilder do
 end
 
 describe "Path filtering" do
+  it "distinguishes Kiota root-path selectors from a method-only selector" do
+    root_document = -> {
+      OpenAPI::OpenApiDocument.from_json(%({
+        "openapi": "3.0.1",
+        "info": {"title": "Test", "version": "1.0.0"},
+        "paths": {"/": {"get": {"responses": {"200": {"description": "OK"}}}}}
+      }))
+    }
+
+    method_only = root_document.call
+    KiotaBuilder.new.filter_paths(method_only, include_patterns: ["#GET"])
+    method_only.paths.not_nil!.should be_empty
+
+    root_path = root_document.call
+    KiotaBuilder.new.filter_paths(root_path, include_patterns: ["/#GET"])
+    root_path.paths.not_nil!.keys.should eq(["/"])
+  end
+
+  it "matches Kiota single- and recursive-wildcard operation selectors" do
+    doc = OpenAPI::OpenApiDocument.from_json(%({
+      "openapi": "3.0.1",
+      "info": {"title": "Test", "version": "1.0.0"},
+      "paths": {
+        "/users/{id}/messages": {
+          "get": {"responses": {"200": {"description": "OK"}}},
+          "patch": {"responses": {"204": {"description": "OK"}}},
+          "post": {"responses": {"201": {"description": "OK"}}},
+          "put": {"responses": {"204": {"description": "OK"}}}
+        },
+        "/users/{id}/mail/messages": {
+          "get": {"responses": {"200": {"description": "OK"}}},
+          "post": {"responses": {"201": {"description": "OK"}}}
+        },
+        "/groups": {"get": {"responses": {"200": {"description": "OK"}}}}
+      }
+    }))
+    builder = KiotaBuilder.new
+
+    builder.filter_paths(doc,
+      include_patterns: ["/users/*/messages*#get,PATCH", "/users/**#POST"])
+
+    paths = doc.paths.not_nil!
+    paths["/users/{id}/messages"].operations.keys.sort.should eq(["GET", "PATCH", "POST"])
+    paths["/users/{id}/mail/messages"].operations.keys.should eq(["POST"])
+    paths.has_key?("/groups").should be_false
+  end
+
   it "includes only paths matching include pattern" do
     json = %({
       "openapi": "3.0.1",

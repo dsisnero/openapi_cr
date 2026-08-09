@@ -245,7 +245,20 @@ Kiota's operation-driven model reachability and generated Crystal output.
 
 Commit: `port: lazily materialize reachable component models`
 
-### 17. Inventory: extensions and filtering
+### 17. Filtered OpenAPI output parity
+
+Scope: reproduce Kiota's include/exclude path selector behavior in generated
+Crystal output, including `*`, `**`, index wildcards, root paths, and
+operation selectors.
+
+- [x] Port focused red specs from `KiotaBuilderTests` include/exclude cases, including root and nested wildcard paths.
+- [x] Confirm selector parsing and include/exclude precedence match `FilterPathsByPatterns` using Crystal stdlib matching.
+- [x] Generate and compile filtered Graph and GitHub representative clients to prove output-level behavior.
+- [x] Run the full Crystal suite and code gates.
+
+Commit: `port: align Kiota path filter selectors`
+
+### 18. Inventory: extensions and filtering
 
 Scope: reconcile URL-tree, schema, operation, string, and path-filter
 extension rows that bridge OpenAPI input to the CodeDOM.
@@ -257,7 +270,7 @@ extension rows that bridge OpenAPI input to the CodeDOM.
 
 Commit: `docs: reconcile extension inventory`
 
-### 18. Inventory: test-manifest evidence
+### 19. Inventory: test-manifest evidence
 
 Scope: make `csharp_test_parity.tsv` an accurate evidence index for the
 implemented Builder/CodeDOM/extension behavior.
@@ -269,7 +282,7 @@ implemented Builder/CodeDOM/extension behavior.
 
 Commit: `docs: reconcile Kiota test inventory`
 
-### 19. Inventory: manifest refresh and adversarial signoff
+### 20. Inventory: manifest refresh and adversarial signoff
 
 Scope: record the final effective upstream scope/revision and independently
 verify the reconciled manifests without broadening implementation claims.
