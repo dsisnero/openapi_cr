@@ -11,6 +11,13 @@ module OpenApiGenerator
         if meth.documentation.description_available?
           meth.documentation.description_template.each_line { |line| writer.line("# #{line.strip}") }
         end
+        if meth.documentation.external_documentation_available?
+          label = meth.documentation.documentation_label.gsub(/\r?\n/, " ").strip
+          if documentation_link = meth.documentation.documentation_link
+            link = documentation_link.gsub(/\r?\n/, "").strip
+            writer.line("# [#{label}](#{link})") unless label.empty? || link.empty?
+          end
+        end
 
         case meth.kind
         when CodeDOM::CodeMethodKind::QueryParametersMapper

@@ -471,6 +471,10 @@ module OpenApiGenerator
       if documentation = operation.description || operation.summary
         code_method.documentation.description_template = documentation
       end
+      if external_docs = operation.external_docs
+        code_method.documentation.documentation_link = external_docs.url
+        code_method.documentation.documentation_label = external_docs.description || ""
+      end
 
       response_content_type = response_content_type_from_operation(operation)
       response_schema = Extensions::OpenApiOperationExtensions.response_schema(

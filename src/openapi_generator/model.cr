@@ -122,6 +122,13 @@ module OpenApiGenerator
       property operation_name : String = ""
     end
 
+    class OpenApiExternalDocumentation
+      include JSON::Serializable
+
+      property description : String?
+      property url : String = ""
+    end
+
     class OpenApiOperation
       include JSON::Serializable
 
@@ -132,6 +139,8 @@ module OpenApiGenerator
 
       property summary : String?
       property description : String?
+      @[JSON::Field(key: "externalDocs")]
+      property external_docs : OpenApiExternalDocumentation?
       property deprecated : Bool?
       property parameters : Array(OpenApiParameter)?
       property request_body : OpenApiRequestBody?

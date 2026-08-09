@@ -322,10 +322,10 @@ Commit: `port: render nullable and write-only model properties`
 Scope: carry OpenAPI operation external documentation URL and label into
 CodeMethod documentation and render it in generated Crystal comments.
 
-- [ ] Port the nearest KiotaBuilder documentation metadata test.
-- [ ] Parse external docs and populate CodeDOM description, label, and link.
-- [ ] Verify emitted comments and compile a generated client.
-- [ ] Run full gates and commit the complete feature.
+- [x] Port the nearest KiotaBuilder documentation metadata test.
+- [x] Parse external docs and populate CodeDOM description, label, and link.
+- [x] Verify emitted comments and compile a generated client.
+- [x] Run full gates and commit the complete feature.
 
 Commit: `port: render operation external documentation`
 

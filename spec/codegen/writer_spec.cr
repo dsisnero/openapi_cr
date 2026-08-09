@@ -61,6 +61,17 @@ describe PropertyWriter do
 end
 
 describe MethodWriter do
+  it "writes an operation external-documentation link as a Crystal comment" do
+    meth = CodeDOM::CodeMethod.new(name: "get", kind: CodeDOM::CodeMethodKind::RequestExecutor)
+    meth.return_type = CodeDOM::CodeType.new(name: "User")
+    meth.documentation.documentation_label = "API reference"
+    meth.documentation.documentation_link = "https://example.com/docs/users"
+
+    output = write_to_string(meth)
+
+    output.should contain("# [API reference](https://example.com/docs/users)")
+  end
+
   it "writes a Crystal deprecation annotation" do
     meth = CodeDOM::CodeMethod.new(name: "get", kind: CodeDOM::CodeMethodKind::RequestExecutor)
     meth.return_type = CodeDOM::CodeType.new(name: "User")
