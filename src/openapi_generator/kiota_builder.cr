@@ -798,6 +798,7 @@ module OpenApiGenerator
       klass
     end
 
+    # ameba:disable Metrics/CyclomaticComplexity
     private def create_property_for_schema(
       parent_class : CodeDOM::CodeClass,
       property_name : String,
@@ -823,7 +824,11 @@ module OpenApiGenerator
       prop = CodeDOM::CodeProperty.new(name: property_name)
       prop.kind = CodeDOM::CodePropertyKind::Custom
       prop.type = prop_type
+      # A non-required OpenAPI property can be absent from a payload, so it must
+      # remain nilable even if its schema itself is not nullable.
+      prop_type.try(&.nullable=(schema.nullable || !required))
       prop.read_only = schema.read_only || false
+      prop.write_only = schema.write_only || false
       prop.required = required
       if original_name && original_name != property_name
         prop.serialization_name = original_name
@@ -1287,8 +1292,8 @@ module OpenApiGenerator
         return unless klass.kind == CodeDOM::CodeClassKind::RequestBuilder
 
         klass.methods.each do |method|
-          next unless method.kind == CodeDOM::CodeMethodKind::RequestExecutor
-          collect_type_references(method.return_type, definitions, refs, queue)
+          next unless method.kind == CodeDOM::CodeMethodKind::RequestExecutor || method.kind == CodeDOM::CodeMethodKind::RequestGenerator
+          collect_type_references(method.return_type, definitions, refs, queue) if method.kind == CodeDOM::CodeMethodKind::RequestExecutor
           method.parameters.each do |parameter|
             case parameter.kind
             when CodeDOM::CodeParameterKind::RequestBody

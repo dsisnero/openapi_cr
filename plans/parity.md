@@ -310,10 +310,10 @@ Commit: `port: preserve read-only model property metadata`
 Scope: make OpenAPI property nullability and write-only semantics observable in
 the generated Crystal model, not merely stored on the parsed schema.
 
-- [ ] Port upstream-focused specs for nullable and write-only properties.
-- [ ] Preserve the metadata in CodeDOM and render it using Crystal model conventions.
-- [ ] Compile a generated model with both property forms.
-- [ ] Run full gates and commit one complete output feature.
+- [x] Port upstream-focused specs for nullable and write-only properties.
+- [x] Preserve the metadata in CodeDOM and render it using Crystal model conventions.
+- [x] Compile a generated model with both property forms.
+- [x] Run full gates and commit one complete output feature.
 
 Commit: `port: render nullable and write-only model properties`
 

@@ -14,7 +14,10 @@ private def intersection_fixture : OpenAPI::OpenApiDocument
       }}}}},
       "/submit": {"post": {"requestBody": {"content": {"application/json": {"schema": {"anyOf": [
         {"$ref": "#/components/schemas/Foo"}, {"$ref": "#/components/schemas/Bar"}
-      ]}}}}, "responses": {"204": {"description": "No content"}}}}
+      ]}}}}, "responses": {"204": {"description": "No content"}}}},
+      "/envelope": {"get": {"responses": {"200": {"description": "OK", "content": {
+        "application/json": {"schema": {"$ref": "#/components/schemas/Envelope"}}
+      }}}}}
     },
     "components": {"schemas": {
       "Foo": {"type": "object", "required": ["foo"], "properties": {"foo": {"type": "string"}}},
@@ -28,7 +31,12 @@ end
 
 private def intersection_builder : KiotaBuilder
   builder = KiotaBuilder.new("Client", "Models")
-  builder.create_source_model(builder.create_uri_space(intersection_fixture))
+  document = intersection_fixture
+  builder.create_source_model(builder.create_uri_space(document))
+  # Envelope is a direct model-construction fixture. Component declarations are
+  # otherwise materialized only when a generated operation reaches them.
+  envelope = document.components.not_nil!.schemas.not_nil!["Envelope"]
+  builder.create_model_class(builder.models_namespace.not_nil!, envelope, "Envelope")
   builder
 end
 

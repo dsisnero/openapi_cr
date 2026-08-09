@@ -228,7 +228,9 @@ module OpenApiGenerator
         props.each do |prop|
           type_str = crystal_type_for_property(prop)
           type_name = prop.type.try(&.name)
-          default = if type_name == "String"
+          default = if prop.type.try(&.nullable?) == false
+                      nil
+                    elsif type_name == "String"
                       "\"\""
                     elsif prop.type.try(&.collection?)
                       elem = prop.type.as(CodeDOM::CodeType).generic_type_parameter_values.first?
@@ -242,7 +244,8 @@ module OpenApiGenerator
             .gsub('-', "minus_")
             .gsub('.', '_')
           ivar_name = ivar_name[0].downcase + ivar_name[1..] unless ivar_name.empty?
-          writer.line("@#{ivar_name} : #{type_str} = #{default},")
+          initializer = default ? " = #{default}" : ""
+          writer.line("@#{ivar_name} : #{type_str}#{initializer},")
         end
         writer.line(")")
         writer.close_block
@@ -268,7 +271,7 @@ module OpenApiGenerator
                    CrystalConventions.crystal_type(t.name)
                  end
                end
-        "#{base} | Nil"
+        t.nullable? ? "#{base} | Nil" : base
       end
 
       private def crystal_type_name(name : String) : String

@@ -7,7 +7,9 @@ describe "Enum generation" do
     json = %({
       "openapi": "3.0.1",
       "info": {"title": "Test", "version": "1.0.0"},
-      "paths": {},
+      "paths": {"/colors": {"get": {"responses": {"200": {"description": "OK", "content": {
+        "application/json": {"schema": {"$ref": "#/components/schemas/Color"}}
+      }}}}}},
       "components": {
         "schemas": {
           "Color": {

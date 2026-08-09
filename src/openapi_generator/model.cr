@@ -28,6 +28,8 @@ module OpenApiGenerator
       property nullable : Bool?
       @[JSON::Field(key: "readOnly")]
       property read_only : Bool?
+      @[JSON::Field(key: "writeOnly")]
+      property write_only : Bool?
 
       property discriminator : OpenApiDiscriminator?
 

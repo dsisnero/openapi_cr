@@ -689,3 +689,13 @@ describe "Read-only schema properties" do
     user.properties.find!(&.name.==("id")).read_only?.should be_true
   end
 end
+
+describe "Write-only schema properties" do
+  it "preserves OpenAPI writeOnly on generated model properties" do
+    doc = OpenAPI::OpenApiDocument.from_json(%({"openapi":"3.0.1","info":{"title":"T","version":"1"},"paths":{"/users":{"get":{"responses":{"200":{"description":"OK","content":{"application/json":{"schema":{"$ref":"#/components/schemas/User"}}}}}}}},"components":{"schemas":{"User":{"type":"object","properties":{"password":{"type":"string","writeOnly":true}}}}}}))
+    builder = KiotaBuilder.new("Client", "Models")
+    builder.create_source_model(builder.create_uri_space(doc))
+    user = builder.models_namespace.not_nil!.find_child_by_name("User", find_in_child_elements: false).as(CodeDOM::CodeClass)
+    user.properties.find!(&.name.==("password")).write_only?.should be_true
+  end
+end

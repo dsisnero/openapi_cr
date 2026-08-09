@@ -7,7 +7,9 @@ describe "Union type generation" do
     json = %({
       "openapi": "3.0.1",
       "info": {"title": "Test", "version": "1.0.0"},
-      "paths": {},
+      "paths": {"/items": {"get": {"responses": {"200": {"description": "OK", "content": {
+        "application/json": {"schema": {"$ref": "#/components/schemas/Item"}}
+      }}}}}},
       "components": {
         "schemas": {
           "Item": {
@@ -47,7 +49,9 @@ describe "Union type generation" do
     json = %({
       "openapi": "3.0.1",
       "info": {"title": "Test", "version": "1.0.0"},
-      "paths": {},
+      "paths": {"/containers": {"get": {"responses": {"200": {"description": "OK", "content": {
+        "application/json": {"schema": {"$ref": "#/components/schemas/Container"}}
+      }}}}}},
       "components": {
         "schemas": {
           "Widget": {"type": "object", "properties": {"id": {"type": "string"}}},

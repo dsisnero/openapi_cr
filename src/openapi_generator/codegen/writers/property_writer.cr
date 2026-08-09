@@ -13,6 +13,9 @@ module OpenApiGenerator
           api_name = prop.serialization_name.empty? ? prop.name : prop.serialization_name
           writer.line("@[Serde::Field(key: \"#{api_name}\")]")
           writer.line("# query: #{api_name}")
+        elsif for_model && prop.write_only?
+          api_name = prop.serialization_name.empty? ? prop.name : prop.serialization_name
+          writer.line("@[Serde::Field(key: \"#{api_name}\", skip_deserialize: true)]")
         elsif for_model && (sn = prop.serialization_name) && !sn.empty? && sn != prop.name
           writer.line("@[Serde::Field(key: \"#{sn}\")]")
         end
@@ -54,7 +57,7 @@ module OpenApiGenerator
           write_backed_model_prop(writer, prop, prop_name)
         else
           type_name = resolve_type_name(prop.type, for_model)
-          suffix = for_model ? "?" : ""
+          suffix = for_model && prop.type.try(&.nullable?) ? "?" : ""
           writer.line("property #{prop_name} : #{type_name}#{suffix}")
         end
       end

@@ -8,6 +8,7 @@ module OpenApiGenerator
       property serialization_name : String = ""
       property access : AccessModifier = AccessModifier::Public
       property? read_only : Bool = false
+      property? write_only : Bool = false
       property deprecation : DeprecationInformation? = nil
       property original_property_from_base_type : CodeProperty? = nil
 
@@ -66,6 +67,8 @@ module OpenApiGenerator
         copy.documentation = documentation.clone
         copy.serialization_name = serialization_name
         copy.access = access
+        copy.read_only = read_only?
+        copy.write_only = write_only?
         copy.required = required?
         copy.original_property_from_base_type = original_property_from_base_type.try(&.clone)
         copy.deprecation = deprecation

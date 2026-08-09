@@ -136,7 +136,7 @@ module Serde
           __serde_pull.read_object do |key|
             {% for ivar in @type.instance_vars %}
               {% ann = ivar.annotation(Serde::Field) %}
-              {% unless ann && ann[:ignore] %}
+              {% unless ann && (ann[:ignore] || ann[:skip_deserialize]) %}
                 {% match_key = (ann && ann[:key]) ? ann[:key] : ivar.name.stringify %}
                 {% ivar_type = ivar.type.resolve %}
                 if key == {{match_key}}

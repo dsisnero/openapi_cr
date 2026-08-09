@@ -90,3 +90,27 @@ describe "Request Builder Class rendering" do
     output.should contain("http_method: \"POST\"")
   end
 end
+
+describe "Model property metadata rendering" do
+  it "renders nullable types and excludes write-only fields from deserialization" do
+    klass = CodeDOM::CodeClass.new(name: "Credentials")
+    klass.kind = CodeDOM::CodeClassKind::Model
+
+    nullable = CodeDOM::CodeProperty.new(name: "expires_at")
+    nullable.type = CodeDOM::CodeType.new(name: "string")
+    nullable.type.not_nil!.nullable = true
+    klass.add_property(nullable)
+
+    password = CodeDOM::CodeProperty.new(name: "password")
+    password.type = CodeDOM::CodeType.new(name: "string")
+    password.type.not_nil!.nullable = false
+    password.write_only = true
+    klass.add_property(password)
+
+    output = render_class(klass)
+
+    output.should contain("property expires_at : String?")
+    output.should contain("@[Serde::Field(key: \"password\", skip_deserialize: true)]")
+    output.should contain("property password : String")
+  end
+end
