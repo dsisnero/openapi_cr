@@ -605,3 +605,33 @@ describe "Model trimming" do
     root.should_not be_nil
   end
 end
+
+describe "Paging extensions" do
+  it "copies x-ms-pageable metadata to the request executor" do
+    doc = OpenAPI::OpenApiDocument.from_json(%({
+      "openapi": "3.0.1",
+      "info": {"title": "Test", "version": "1.0.0"},
+      "paths": {
+        "/answers": {
+          "get": {
+            "x-ms-pageable": {"itemName": "value", "nextLinkName": "nextLink", "operationName": "listAnswersNext"},
+            "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AnswerCollectionResponse"}}}}}
+          }
+        }
+      },
+      "components": {"schemas": {
+        "AnswerCollectionResponse": {"type": "object", "properties": {"value": {"type": "array", "items": {"type": "string"}}, "nextLink": {"type": "string"}}}
+      }}
+    }))
+    builder = KiotaBuilder.new("Client", "Models")
+    root = builder.create_source_model(builder.create_uri_space(doc))
+    answers = root.find_namespace_by_name("Client.answers").not_nil!
+    request_builder = answers.find_child_by_name("AnswersRequestBuilder", find_in_child_elements: false).as(CodeDOM::CodeClass)
+    method = request_builder.methods.find { |candidate| candidate.kind == CodeDOM::CodeMethodKind::RequestExecutor }.not_nil!
+
+    paging = method.paging_information.not_nil!
+    paging.item_name.should eq("value")
+    paging.next_link_name.should eq("nextLink")
+    paging.operation_name.should eq("listAnswersNext")
+  end
+end

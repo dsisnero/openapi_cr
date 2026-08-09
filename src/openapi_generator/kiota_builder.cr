@@ -490,6 +490,14 @@ module OpenApiGenerator
       code_method.response_content_type = response_content_type
       code_method.add_accepted_response_types([response_content_type])
 
+      if paging = operation.paging_extension
+        paging_information = CodeDOM::PagingInformation.new
+        paging_information.item_name = paging.item_name
+        paging_information.next_link_name = paging.next_link_name
+        paging_information.operation_name = paging.operation_name
+        code_method.paging_information = paging_information
+      end
+
       if body = operation.request_body_obj
         content_type = content_type_from_body(body)
         if content_type && (media = body.content[content_type]?)

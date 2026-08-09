@@ -102,8 +102,9 @@ module OpenApiGenerator
         if meth.response_content_type == "application/octet-stream"
           error_args = build_error_mappings_arg(meth, current_ns_name)
           writer.line("@request_adapter.send_stream(request_info#{error_args})")
-        elsif paging_prop = paging_next_link_property(meth.return_type)
+        elsif paging_prop = paging_next_link_property(meth)
           error_args = build_error_mappings_arg(meth, current_ns_name)
+          paging_item_prop = paging_item_property(meth)
           writer.line("channel = @request_adapter.send(request_info, #{type_name}#{error_args})")
           writer.line("result = Channel(#{type_name}).new(1)")
           writer.line("spawn do")
@@ -115,7 +116,7 @@ module OpenApiGenerator
           writer.line("        next_channel = @request_adapter.send(next_ri, #{type_name}#{error_args})")
           writer.line("        next_page = next_channel.receive?")
           writer.line("        break unless next_page")
-          writer.line("        first_page.value.try { |rv| next_page.value.try { |nv| rv.concat(nv) } }")
+          writer.line("        first_page.#{paging_item_prop}.try { |rv| next_page.#{paging_item_prop}.try { |nv| rv.concat(nv) } }")
           writer.line("        first_page.#{paging_prop} = next_page.#{paging_prop}")
           writer.close_block
           writer.line("      first_page.#{paging_prop} = nil")
@@ -334,22 +335,50 @@ module OpenApiGenerator
         str.split('_').map { |part| part.empty? ? part : part[0].upcase + part[1..] }.join
       end
 
-      private def paging_next_link_property(return_type : CodeDOM::CodeType?) : String?
+      private def paging_next_link_property(method : CodeDOM::CodeMethod) : String?
+        return_type = method.return_type
         return nil unless return_type
         return nil if return_type.name == "Nil" || return_type.name == "Success" || return_type.array?
         type_def = return_type.type_definition
         return nil unless type_def.is_a?(CodeDOM::CodeClass)
-        find_next_link_property(type_def)
+        find_next_link_property(type_def, method.paging_information.try(&.next_link_name))
       end
 
-      private def find_next_link_property(klass : CodeDOM::CodeClass) : String?
+      private def paging_item_property(method : CodeDOM::CodeMethod) : String
+        item_name = method.paging_information.try(&.item_name)
+        return "value" if item_name.nil? || item_name.empty?
+
+        return_type = method.return_type
+        return item_name unless return_type
+        type_def = return_type.type_definition
+        return item_name unless type_def.is_a?(CodeDOM::CodeClass)
+
+        find_property_by_wire_name(type_def, item_name) || item_name
+      end
+
+      private def find_next_link_property(klass : CodeDOM::CodeClass, configured_name : String? = nil) : String?
         klass.properties.each do |prop|
-          return prop.name if prop.name == "odata_next_link"
+          return prop.name if configured_name && !configured_name.empty? && prop.wire_name == configured_name
+          return prop.name if configured_name.nil? || configured_name.empty? ? prop.name == "odata_next_link" : false
         end
         if !klass.parent_class_name.empty? && (ns = klass.parent).is_a?(CodeDOM::CodeNamespace)
           if parent_klass = ns.find_child_by_name(klass.parent_class_name, find_in_child_elements: false)
             if parent_klass.is_a?(CodeDOM::CodeClass)
-              return find_next_link_property(parent_klass)
+              return find_next_link_property(parent_klass, configured_name)
+            end
+          end
+        end
+        nil
+      end
+
+      private def find_property_by_wire_name(klass : CodeDOM::CodeClass, wire_name : String) : String?
+        klass.properties.each do |prop|
+          return prop.name if prop.wire_name == wire_name
+        end
+        if !klass.parent_class_name.empty? && (ns = klass.parent).is_a?(CodeDOM::CodeNamespace)
+          if parent_klass = ns.find_child_by_name(klass.parent_class_name, find_in_child_elements: false)
+            if parent_klass.is_a?(CodeDOM::CodeClass)
+              return find_property_by_wire_name(parent_klass, wire_name)
             end
           end
         end

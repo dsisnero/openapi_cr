@@ -1,5 +1,19 @@
 module OpenApiGenerator
   module CodeDOM
+    class PagingInformation
+      property item_name : String = ""
+      property next_link_name : String = ""
+      property operation_name : String = ""
+
+      def clone : PagingInformation
+        result = PagingInformation.new
+        result.item_name = item_name
+        result.next_link_name = next_link_name
+        result.operation_name = operation_name
+        result
+      end
+    end
+
     class CodeMethod < CodeTerminalWithKind(CodeMethodKind)
       include IDocumentedElement
 
@@ -12,6 +26,7 @@ module OpenApiGenerator
       property content_type : String = ""
       property response_content_type : String = ""
       property original_method : CodeMethod?
+      property paging_information : PagingInformation?
       @documentation : CodeDocumentation
       @parameters : Hash(String, CodeParameter)
       @accepted_response_types : Array(String)

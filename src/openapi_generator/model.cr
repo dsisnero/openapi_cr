@@ -107,6 +107,19 @@ module OpenApiGenerator
       property ref : String?
     end
 
+    class OpenApiPagingExtension
+      include JSON::Serializable
+
+      @[JSON::Field(key: "itemName")]
+      property item_name : String = ""
+
+      @[JSON::Field(key: "nextLinkName")]
+      property next_link_name : String = ""
+
+      @[JSON::Field(key: "operationName")]
+      property operation_name : String = ""
+    end
+
     class OpenApiOperation
       include JSON::Serializable
 
@@ -125,6 +138,9 @@ module OpenApiGenerator
       property request_body_expanded : OpenApiRequestBody?
 
       property responses : Hash(String, OpenApiResponse)?
+
+      @[JSON::Field(key: "x-ms-pageable")]
+      property paging_extension : OpenApiPagingExtension?
 
       def operation_id : String?
         operation_id_expanded || @operation_id

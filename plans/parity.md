@@ -258,7 +258,20 @@ operation selectors.
 
 Commit: `port: align Kiota path filter selectors`
 
-### 18. Inventory: extensions and filtering
+### 18. Paging extension output parity
+
+Scope: carry Kiota's `x-ms-pageable` operation extension through the Crystal
+model and CodeDOM so generated paging loops use the declared item and next-link
+names.
+
+- [x] Port the `HandlesPagingExtension` CodeDOM metadata behavior from KiotaBuilder.
+- [x] Parse `x-ms-pageable` and preserve item, next-link, and operation names in `CodeMethod`.
+- [x] Render a paging loop using the configured names and Crystal-refined property spelling.
+- [x] Run focused paging specs, the full suite, code gates, and a generated-client compile.
+
+Commit: `port: preserve x-ms-pageable paging metadata`
+
+### 19. Inventory: extensions and filtering
 
 Scope: reconcile URL-tree, schema, operation, string, and path-filter
 extension rows that bridge OpenAPI input to the CodeDOM.
@@ -270,7 +283,7 @@ extension rows that bridge OpenAPI input to the CodeDOM.
 
 Commit: `docs: reconcile extension inventory`
 
-### 19. Inventory: test-manifest evidence
+### 20. Inventory: test-manifest evidence
 
 Scope: make `csharp_test_parity.tsv` an accurate evidence index for the
 implemented Builder/CodeDOM/extension behavior.
@@ -282,7 +295,7 @@ implemented Builder/CodeDOM/extension behavior.
 
 Commit: `docs: reconcile Kiota test inventory`
 
-### 20. Inventory: manifest refresh and adversarial signoff
+### 21. Inventory: manifest refresh and adversarial signoff
 
 Scope: record the final effective upstream scope/revision and independently
 verify the reconciled manifests without broadening implementation claims.
