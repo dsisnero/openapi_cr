@@ -44,11 +44,11 @@ src/Kiota.Builder/CodeDOM/IAlternativeName.cs::interface::IAlternativeName	modul
 src/Kiota.Builder/CodeDOM/ITypeDefinition.cs::interface::ITypeDefinition	module	ported	src/openapi_generator/code_dom/i_type_definition.cr	type definition protocol
 src/Kiota.Builder/CodeDOM/IDiscriminatorInformationHolder.cs::interface::IDiscriminatorInformationHolder	module	ported	src/openapi_generator/code_dom/code_composed_type.cr	discriminator holder
 src/Kiota.Builder/CodeDOM/NamespaceDifferentialTracker.cs::class::NamespaceDifferentialTracker	class	partial	src/openapi_generator/code_dom/namespace_differential_tracker.cr	namespace diff tracking; broader API parity remains inventory work
-src/Kiota.Builder/Extensions/OpenApiUrlTreeNodeExtensions.cs::class::OpenApiUrlTreeNodeExtensions	module	missing	-	URL tree node manipulation
-src/Kiota.Builder/Extensions/OpenApiSchemaExtensions.cs::class::OpenApiSchemaExtensions	module	missing	-	schema manipulation
-src/Kiota.Builder/Extensions/OpenApiDocumentExtensions.cs::class::OpenApiDocumentExtensions	module	missing	-	document-level utilities
-src/Kiota.Builder/Extensions/OpenApiOperationExtensions.cs::class::OpenApiOperationExtensions	module	missing	-	response/request schema extraction
-src/Kiota.Builder/Extensions/OpenApiSettingsExtensions.cs::class::OpenApiSettingsExtensions	module	missing	-	reader settings configuration
+src/Kiota.Builder/Extensions/OpenApiUrlTreeNodeExtensions.cs::class::OpenApiUrlTreeNodeExtensions	module	ported	src/openapi_generator/extensions/url_tree_node_extensions.cr;spec/remaining_tests_spec.cr	URL tree manipulation; include/exclude selectors covered by spec/extensions/kiota_builder_spec.cr
+src/Kiota.Builder/Extensions/OpenApiSchemaExtensions.cs::class::OpenApiSchemaExtensions	module	ported	src/openapi_generator/extensions/schema_extensions.cr;spec/extensions/schema_extensions_spec.cr	schema manipulation and reference resolution
+src/Kiota.Builder/Extensions/OpenApiDocumentExtensions.cs::class::OpenApiDocumentExtensions	module	ported	src/openapi_generator/extensions/document_extensions.cr;spec/extensions/document_extensions_spec.cr	document utilities and server URL selection
+src/Kiota.Builder/Extensions/OpenApiOperationExtensions.cs::class::OpenApiOperationExtensions	module	ported	src/openapi_generator/extensions/operation_extensions.cr;spec/extensions/operation_extensions_spec.cr	response/request schema extraction and MIME-type selection
+src/Kiota.Builder/Extensions/OpenApiSettingsExtensions.cs::class::OpenApiSettingsExtensions	module	intentional_divergence	-	Crystal uses JSON::Serializable/YAML parsing rather than Microsoft.OpenApi reader settings
 src/Kiota.Builder/KiotaBuilder.cs::class::KiotaBuilder	class	partial	src/openapi_generator/kiota_builder.cr	URI space, source model, request builders, model declarations, response typing, filtering, and error mappings; workspace/manifest/plugin lifecycle remains outside Crystal generator scope
 src/Kiota.Builder/OpenApiDocumentDownloadService.cs::class::OpenApiDocumentDownloadService	class	missing	-	document loading
 src/Kiota.Builder/PathSegmenters/IPathSegmenter.cs::interface::IPathSegmenter	module	missing	-	path segmenter interface

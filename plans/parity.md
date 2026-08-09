@@ -334,10 +334,10 @@ Commit: `port: render operation external documentation`
 Scope: reconcile URL-tree, schema, operation, string, and path-filter
 extension rows that bridge OpenAPI input to the CodeDOM.
 
-- [ ] Review extension API rows and nearest upstream extension tests.
-- [ ] Confirm include/exclude, operation-pattern, MIME-type, and reference-resolution coverage is linked to Crystal specs.
-- [ ] Mark unsupported extension APIs outside the Crystal generator scope explicitly.
-- [ ] Run source and test parity drift checks.
+- [x] Review extension API rows and nearest upstream extension tests.
+- [x] Confirm include/exclude, operation-pattern, MIME-type, and reference-resolution coverage is linked to Crystal specs.
+- [x] Mark unsupported extension APIs outside the Crystal generator scope explicitly.
+- [x] Run source and test parity drift checks.
 
 Commit: `docs: reconcile extension inventory`
 
