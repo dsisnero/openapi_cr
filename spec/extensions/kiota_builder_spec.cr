@@ -635,3 +635,28 @@ describe "Paging extensions" do
     paging.operation_name.should eq("listAnswersNext")
   end
 end
+
+describe "Operation deprecation" do
+  it "marks executor and request-generator methods for deprecated operations" do
+    doc = OpenAPI::OpenApiDocument.from_json(%({
+      "openapi": "3.0.1",
+      "info": {"title": "Test", "version": "1.0.0"},
+      "paths": {
+        "/legacy": {
+          "post": {
+            "deprecated": true,
+            "responses": {"204": {"description": "No content"}}
+          }
+        }
+      }
+    }))
+    builder = KiotaBuilder.new("Client", "Models")
+    root = builder.create_source_model(builder.create_uri_space(doc))
+    legacy = root.find_namespace_by_name("Client.legacy").not_nil!
+    request_builder = legacy.find_child_by_name("LegacyRequestBuilder", find_in_child_elements: false).as(CodeDOM::CodeClass)
+
+    request_builder.methods.select { |method| method.name == "Post" }.each do |method|
+      method.deprecation.not_nil!.is_deprecated?.should be_true
+    end
+  end
+end

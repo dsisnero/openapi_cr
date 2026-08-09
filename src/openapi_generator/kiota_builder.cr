@@ -458,6 +458,13 @@ module OpenApiGenerator
       code_method.kind = method_kind_for_http_method(http_method)
       code_method.http_method = http_method_enum(http_method)
 
+      if operation.deprecated
+        deprecation = CodeDOM::DeprecationInformation.new
+        deprecation.is_deprecated = true
+        deprecation.description = "This operation is deprecated."
+        code_method.deprecation = deprecation
+      end
+
       url_path = current_node.path.gsub('\\', '/')
       code_method.path_segment = url_path
 

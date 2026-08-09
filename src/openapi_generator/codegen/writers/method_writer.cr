@@ -2,6 +2,12 @@ module OpenApiGenerator
   module Codegen
     class MethodWriter
       def write(writer : LanguageWriter, meth : CodeDOM::CodeMethod, *, current_ns_name : String = "") : Nil
+        if deprecation = meth.deprecation
+          if deprecation.is_deprecated?
+            message = deprecation.description.empty? ? "This method is deprecated." : deprecation.description
+            writer.line(%(@[Deprecated("#{message}")]))
+          end
+        end
         if meth.documentation.description_available?
           meth.documentation.description_template.each_line { |line| writer.line("# #{line.strip}") }
         end

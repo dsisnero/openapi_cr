@@ -61,6 +61,18 @@ describe PropertyWriter do
 end
 
 describe MethodWriter do
+  it "writes a Crystal deprecation annotation" do
+    meth = CodeDOM::CodeMethod.new(name: "get", kind: CodeDOM::CodeMethodKind::RequestExecutor)
+    meth.return_type = CodeDOM::CodeType.new(name: "User")
+    deprecation = CodeDOM::DeprecationInformation.new
+    deprecation.is_deprecated = true
+    deprecation.description = "Use the replacement endpoint."
+    meth.deprecation = deprecation
+
+    output = write_to_string(meth)
+    output.should start_with(%(@[Deprecated("Use the replacement endpoint.")]))
+  end
+
   it "writes a method with Channel return type" do
     meth = CodeDOM::CodeMethod.new(name: "get", kind: CodeDOM::CodeMethodKind::RequestExecutor)
     meth.return_type = CodeDOM::CodeType.new(name: "User")

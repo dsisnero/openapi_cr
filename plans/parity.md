@@ -271,7 +271,19 @@ names.
 
 Commit: `port: preserve x-ms-pageable paging metadata`
 
-### 19. Inventory: extensions and filtering
+### 19. Deprecated-operation output parity
+
+Scope: preserve Kiota's deprecated-operation metadata and emit Crystal's
+deprecation annotation for generated request methods.
+
+- [x] Port the deprecated operation metadata behavior from `KiotaBuilder.CreateOperationMethods`.
+- [x] Add Crystal-native boolean deprecation state to `DeprecationInformation` and attach it to generated methods.
+- [x] Render `@[Deprecated]` with the operation deprecation message and verify the CodeDOM plus writer output.
+- [x] Run full format, lint, spec, and CLI build gates.
+
+Commit: `port: emit deprecated operation metadata`
+
+### 20. Inventory: extensions and filtering
 
 Scope: reconcile URL-tree, schema, operation, string, and path-filter
 extension rows that bridge OpenAPI input to the CodeDOM.
@@ -283,7 +295,7 @@ extension rows that bridge OpenAPI input to the CodeDOM.
 
 Commit: `docs: reconcile extension inventory`
 
-### 20. Inventory: test-manifest evidence
+### 21. Inventory: test-manifest evidence
 
 Scope: make `csharp_test_parity.tsv` an accurate evidence index for the
 implemented Builder/CodeDOM/extension behavior.
@@ -295,7 +307,7 @@ implemented Builder/CodeDOM/extension behavior.
 
 Commit: `docs: reconcile Kiota test inventory`
 
-### 21. Inventory: manifest refresh and adversarial signoff
+### 22. Inventory: manifest refresh and adversarial signoff
 
 Scope: record the final effective upstream scope/revision and independently
 verify the reconciled manifests without broadening implementation claims.

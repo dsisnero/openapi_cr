@@ -16,6 +16,7 @@ module OpenApiGenerator
 
     class CodeMethod < CodeTerminalWithKind(CodeMethodKind)
       include IDocumentedElement
+      include IDeprecableElement
 
       @return_type : CodeType?
       property accessed_property : CodeProperty?
@@ -27,6 +28,7 @@ module OpenApiGenerator
       property response_content_type : String = ""
       property original_method : CodeMethod?
       property paging_information : PagingInformation?
+      property deprecation : DeprecationInformation? = nil
       @documentation : CodeDocumentation
       @parameters : Hash(String, CodeParameter)
       @accepted_response_types : Array(String)
