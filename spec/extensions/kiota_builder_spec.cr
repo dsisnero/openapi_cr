@@ -660,3 +660,22 @@ describe "Operation deprecation" do
     end
   end
 end
+
+describe "Operation documentation" do
+  it "prefers an operation description over its summary" do
+    doc = OpenAPI::OpenApiDocument.from_json(%({
+      "openapi": "3.0.1", "info": {"title": "Test", "version": "1.0.0"},
+      "paths": {"/users": {"get": {
+        "summary": "Short summary", "description": "Detailed description",
+        "responses": {"204": {"description": "No content"}}
+      }}}
+    }))
+    builder = KiotaBuilder.new("Client", "Models")
+    root = builder.create_source_model(builder.create_uri_space(doc))
+    users = root.find_namespace_by_name("Client.users").not_nil!
+    request_builder = users.find_child_by_name("UsersRequestBuilder", find_in_child_elements: false).as(CodeDOM::CodeClass)
+    method = request_builder.methods.find { |candidate| candidate.name == "Get" }.not_nil!
+
+    method.documentation.description_template.should eq("Detailed description")
+  end
+end

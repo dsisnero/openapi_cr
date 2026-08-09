@@ -283,7 +283,18 @@ deprecation annotation for generated request methods.
 
 Commit: `port: emit deprecated operation metadata`
 
-### 20. Inventory: extensions and filtering
+### 20. Operation documentation precedence
+
+Scope: match Kiota's description-first documentation selection for generated
+operation methods.
+
+- [x] Port a red spec for description overriding summary.
+- [x] Align `KiotaBuilder` with `CreateOperationMethods` description-first behavior.
+- [x] Run focused and full quality gates.
+
+Commit: `port: prefer operation descriptions in generated docs`
+
+### 21. Inventory: extensions and filtering
 
 Scope: reconcile URL-tree, schema, operation, string, and path-filter
 extension rows that bridge OpenAPI input to the CodeDOM.
@@ -295,7 +306,7 @@ extension rows that bridge OpenAPI input to the CodeDOM.
 
 Commit: `docs: reconcile extension inventory`
 
-### 21. Inventory: test-manifest evidence
+### 22. Inventory: test-manifest evidence
 
 Scope: make `csharp_test_parity.tsv` an accurate evidence index for the
 implemented Builder/CodeDOM/extension behavior.
@@ -307,7 +318,7 @@ implemented Builder/CodeDOM/extension behavior.
 
 Commit: `docs: reconcile Kiota test inventory`
 
-### 22. Inventory: manifest refresh and adversarial signoff
+### 23. Inventory: manifest refresh and adversarial signoff
 
 Scope: record the final effective upstream scope/revision and independently
 verify the reconciled manifests without broadening implementation claims.

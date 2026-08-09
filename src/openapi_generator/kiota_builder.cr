@@ -468,8 +468,8 @@ module OpenApiGenerator
       url_path = current_node.path.gsub('\\', '/')
       code_method.path_segment = url_path
 
-      if summary = operation.summary
-        code_method.documentation.description_template = summary
+      if documentation = operation.description || operation.summary
+        code_method.documentation.description_template = documentation
       end
 
       response_content_type = response_content_type_from_operation(operation)
