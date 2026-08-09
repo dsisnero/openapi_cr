@@ -363,10 +363,16 @@ Commit: `docs: reconcile Kiota test inventory`
 Scope: record the final effective upstream scope/revision and independently
 verify the reconciled manifests without broadening implementation claims.
 
-- [ ] Refresh generated source/test manifests only after the prior curated ledger slices are complete.
-- [ ] Verify metadata records the effective source roots, exclusions, parser backend, and Kiota revision.
-- [ ] Run all inventory drift checks and the adversarial parity script; document remaining intentional divergences.
-- [ ] Keep any unresolved rows as concrete follow-up features, not silent omissions.
+- [x] Refresh generated source/test manifests only after the prior curated ledger slices are complete.
+- [x] Verify metadata records the effective source roots, exclusions, parser backend, and Kiota revision.
+- [x] Run all inventory drift checks and the adversarial parity script; document remaining intentional divergences.
+- [x] Keep any unresolved rows as concrete follow-up features, not silent omissions.
+
+Signoff: `vendor/kiota` is pinned to `v1.32.2`; the effective implementation
+root is `src/openapi_generator`; JSON uses `JSON::Serializable` and YAML is
+converted through the configured YAML parser. Microsoft.OpenApi reader settings,
+plugin/manifest lifecycle, and non-Crystal language writers remain intentional
+out-of-scope divergences recorded in the inventories.
 
 Commit: `docs: sign off Kiota parity inventory`
 
