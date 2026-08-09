@@ -679,3 +679,13 @@ describe "Operation documentation" do
     method.documentation.description_template.should eq("Detailed description")
   end
 end
+
+describe "Read-only schema properties" do
+  it "preserves OpenAPI readOnly on generated model properties" do
+    doc = OpenAPI::OpenApiDocument.from_json(%({"openapi":"3.0.1","info":{"title":"T","version":"1"},"paths":{"/users":{"get":{"responses":{"200":{"description":"OK","content":{"application/json":{"schema":{"$ref":"#/components/schemas/User"}}}}}}}},"components":{"schemas":{"User":{"type":"object","properties":{"id":{"type":"string","readOnly":true}}}}}}))
+    builder = KiotaBuilder.new("Client", "Models")
+    builder.create_source_model(builder.create_uri_space(doc))
+    user = builder.models_namespace.not_nil!.find_child_by_name("User", find_in_child_elements: false).as(CodeDOM::CodeClass)
+    user.properties.find!(&.name.==("id")).read_only?.should be_true
+  end
+end

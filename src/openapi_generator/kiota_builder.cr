@@ -823,6 +823,7 @@ module OpenApiGenerator
       prop = CodeDOM::CodeProperty.new(name: property_name)
       prop.kind = CodeDOM::CodePropertyKind::Custom
       prop.type = prop_type
+      prop.read_only = schema.read_only || false
       prop.required = required
       if original_name && original_name != property_name
         prop.serialization_name = original_name

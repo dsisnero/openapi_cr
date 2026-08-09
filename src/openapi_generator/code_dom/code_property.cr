@@ -7,6 +7,7 @@ module OpenApiGenerator
       property default_value : String = ""
       property serialization_name : String = ""
       property access : AccessModifier = AccessModifier::Public
+      property? read_only : Bool = false
       property deprecation : DeprecationInformation? = nil
       property original_property_from_base_type : CodeProperty? = nil
 
