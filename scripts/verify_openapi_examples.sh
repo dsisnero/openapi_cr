@@ -41,7 +41,11 @@ generate_and_compile() {
   "$generator" generate -d "$spec" -o "$output" --client-name "$client_name" --models-name Models "$@" >/dev/null
 
   local entrypoint
-  entrypoint=$(find "$output" -maxdepth 1 -type f -name '*.cr' | head -n 1)
+  # `find | head` fails under pipefail once more than one root file exists:
+  # head closes its input, then find exits on SIGPIPE. Ask find for its first
+  # match directly so a multi-file generated client still exercises the rest
+  # of the corpus.
+  entrypoint=$(find "$output" -maxdepth 1 -type f -name '*.cr' -print -quit)
   if [[ -z "$entrypoint" ]]; then
     echo "$name did not produce a root Crystal file" >&2
     exit 1

@@ -7,7 +7,7 @@ describe "Generated code compiles" do
     json = %({
       "openapi": "3.0.1",
       "info": {"title": "Test", "version": "1.0.0"},
-      "paths": {},
+      "paths": {"/customers": {"get": {"operationId": "getCustomer", "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Customer"}}}}}}}},
       "components": {
         "schemas": {
           "Customer": {
@@ -49,7 +49,7 @@ describe "Generated code compiles" do
     json = %({
       "openapi": "3.0.1",
       "info": {"title": "Test", "version": "1.0.0"},
-      "paths": {},
+      "paths": {"/customers": {"get": {"operationId": "getCustomer", "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Customer"}}}}}}}},
       "components": {
         "schemas": {
           "Customer": {

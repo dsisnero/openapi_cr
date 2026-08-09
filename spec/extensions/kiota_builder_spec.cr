@@ -136,7 +136,7 @@ describe KiotaBuilder do
     json = %({
       "openapi": "3.0.1",
       "info": {"title": "Test", "version": "1.0.0"},
-      "paths": {},
+      "paths": {"/customers": {"get": {"operationId": "getCustomer", "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Customer"}}}}}}}},
       "components": {
         "schemas": {
           "Customer": {
@@ -448,7 +448,7 @@ describe "Path filtering" do
       json = %({
         "openapi": "3.0.1",
         "info": {"title": "Test", "version": "1.0.0"},
-        "paths": {},
+        "paths": {"/entities": {"get": {"operationId": "getEntity", "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Entity"}}}}}}}},
         "components": {
           "schemas": {
             "Entity": {
@@ -509,6 +509,27 @@ describe "Path filtering" do
 end
 
 describe "Model trimming" do
+  it "materializes only component models reached from operations" do
+    doc = OpenAPI::OpenApiDocument.from_json(%({
+      "openapi": "3.0.1",
+      "info": {"title": "Test", "version": "1.0.0"},
+      "paths": {
+        "/users": {"get": {"operationId": "getUsers", "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/User"}}}}}}},
+        "/health": {"get": {"operationId": "getHealth", "responses": {"204": {"description": "OK"}}}}
+      },
+      "components": {"schemas": {
+        "User": {"type": "object", "properties": {"id": {"type": "string"}}},
+        "Unused": {"type": "object", "properties": {"value": {"type": "string"}}}
+      }}
+    }))
+    builder = KiotaBuilder.new("Client", "Models")
+    builder.create_source_model(builder.create_uri_space(doc))
+    models = builder.models_namespace.not_nil!
+
+    models.find_child_by_name("User", find_in_child_elements: false).should_not be_nil
+    models.find_child_by_name("Unused", find_in_child_elements: false).should be_nil
+  end
+
   it "keeps models reachable from retained operations and removes unrelated components" do
     doc = OpenAPI::OpenApiDocument.from_json(%({
       "openapi": "3.0.1",

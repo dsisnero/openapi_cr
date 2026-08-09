@@ -233,7 +233,19 @@ mappings.
 
 Commit: `docs: reconcile KiotaBuilder inventory`
 
-### 16. Inventory: extensions and filtering
+### 16. Bounded OpenAPI output generation
+
+Scope: keep large, selectively generated descriptions bounded while preserving
+Kiota's operation-driven model reachability and generated Crystal output.
+
+- [x] Reproduce the large Microsoft Graph operation slice from the example corpus.
+- [x] Port Kiota's component/inheritance indexing separately from declaration creation, so only schemas reached from operations are materialized.
+- [x] Preserve recursive schema references and derived models with Crystal Hash/Array indexes.
+- [x] Prove the behavior with a red-green model-reachability spec, compile the Graph client, and run the Graph corpus selector.
+
+Commit: `port: lazily materialize reachable component models`
+
+### 17. Inventory: extensions and filtering
 
 Scope: reconcile URL-tree, schema, operation, string, and path-filter
 extension rows that bridge OpenAPI input to the CodeDOM.
@@ -245,7 +257,7 @@ extension rows that bridge OpenAPI input to the CodeDOM.
 
 Commit: `docs: reconcile extension inventory`
 
-### 17. Inventory: test-manifest evidence
+### 18. Inventory: test-manifest evidence
 
 Scope: make `csharp_test_parity.tsv` an accurate evidence index for the
 implemented Builder/CodeDOM/extension behavior.
@@ -257,7 +269,7 @@ implemented Builder/CodeDOM/extension behavior.
 
 Commit: `docs: reconcile Kiota test inventory`
 
-### 18. Inventory: manifest refresh and adversarial signoff
+### 19. Inventory: manifest refresh and adversarial signoff
 
 Scope: record the final effective upstream scope/revision and independently
 verify the reconciled manifests without broadening implementation claims.

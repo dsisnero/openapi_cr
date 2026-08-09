@@ -11,11 +11,14 @@ module OpenApiGenerator
     @models_namespace_name : String
     @doc : OpenAPI::OpenApiDocument?
     @class_map : Hash(String, CodeDOM::CodeClass)
+    @component_schemas : Hash(String, OpenAPI::OpenApiSchema)
+    @derived_schema_names : Hash(String, Array(String))
 
     def initialize(@client_namespace_name : String = "ApiClient", @models_namespace_name : String = "Models",
                    @structured_mime_types : Array(String) = ["application/json", "text/plain", "application/x-www-form-urlencoded", "multipart/form-data"])
       @class_map = {} of String => CodeDOM::CodeClass
-      @paths_filtered = false
+      @component_schemas = {} of String => OpenAPI::OpenApiSchema
+      @derived_schema_names = Hash(String, Array(String)).new { |hash, key| hash[key] = [] of String }
     end
 
     def create_uri_space(doc : OpenAPI::OpenApiDocument) : OpenAPI::OpenApiUrlTreeNode
@@ -30,8 +33,6 @@ module OpenApiGenerator
     def filter_paths(doc : OpenAPI::OpenApiDocument, *, include_patterns : Array(String) = [] of String, exclude_patterns : Array(String) = [] of String) : Nil
       return unless paths = doc.paths
       return if include_patterns.empty? && exclude_patterns.empty?
-
-      @paths_filtered = true
 
       includes = parse_filter_patterns(include_patterns)
       excludes = parse_filter_patterns(exclude_patterns)
@@ -109,40 +110,72 @@ module OpenApiGenerator
       if rn = @root_namespace
         code_namespace = rn.add_namespace(@client_namespace_name)
         @models_namespace = rn.add_namespace(@models_namespace_name)
-        create_models_from_components
+        initialize_component_indexes
         create_request_builder_class(code_namespace, root, root)
         map_type_definitions(rn)
-        trim_unused_models(rn) if @paths_filtered
+        trim_unused_models(rn)
         rn
       else
         raise "failed to initialize root namespace"
       end
     end
 
-    private def create_models_from_components
-      return unless (doc = @doc) && (mn = @models_namespace)
+    # Kiota indexes inheritance before walking the URL tree, but creates a
+    # component declaration only when an operation reaches its schema. Keeping
+    # this index separate from declarations prevents a filtered Graph document
+    # from constructing every component model.
+    private def initialize_component_indexes : Nil
+      @component_schemas.clear
+      @derived_schema_names.clear
+      return unless doc = @doc
 
-      if components = doc.components
-        if schemas = components.schemas
-          schemas.each do |schema_name, schema|
-            short_name = schema_name.split('.').last
-            class_name = to_pascal_case(short_name)
-            if Extensions::OpenApiSchemaExtensions.enum?(schema) && !Extensions::OpenApiSchemaExtensions.has_any_property?(schema)
-              create_model_enum(mn, schema, class_name)
-            else
-              create_model_class(mn, schema, class_name)
-            end
+      schemas = doc.components.try(&.schemas) || doc.definitions
+      return unless schemas
+
+      schemas.each do |schema_name, schema|
+        @component_schemas[schema_name] = schema
+        @component_schemas[schema_name.split('.').last] ||= schema
+      end
+      schemas.each do |schema_name, schema|
+        schema.all_of.try do |members|
+          members.each do |member|
+            next unless reference = member.ref
+            parent_name = to_pascal_case(reference.split('/').last.split('.').last)
+            @derived_schema_names[parent_name] << schema_name unless @derived_schema_names[parent_name].includes?(schema_name)
           end
         end
-      elsif definitions = doc.definitions
-        definitions.each do |schema_name, schema|
-          short_name = schema_name.split('.').last
-          class_name = to_pascal_case(short_name)
-          if Extensions::OpenApiSchemaExtensions.enum?(schema) && !Extensions::OpenApiSchemaExtensions.has_any_property?(schema)
-            create_model_enum(mn, schema, class_name)
-          else
-            create_model_class(mn, schema, class_name)
-          end
+      end
+    end
+
+    private def materialize_referenced_model(schema : OpenAPI::OpenApiSchema) : Nil
+      reference = schema.ref
+      return unless reference
+      materialize_component_by_reference(reference)
+    end
+
+    private def materialize_component_by_reference(reference : String) : Nil
+      models = @models_namespace
+      return unless models
+
+      schema_name = reference.split('/').last
+      component_schema = @component_schemas[schema_name]? || @component_schemas[schema_name.split('.').last]?
+      return unless component_schema
+
+      class_name = to_pascal_case(schema_name.split('.').last)
+      unless models.find_child_by_name(class_name, find_in_child_elements: false)
+        if Extensions::OpenApiSchemaExtensions.enum?(component_schema) && !Extensions::OpenApiSchemaExtensions.has_any_property?(component_schema)
+          create_model_enum(models, component_schema, class_name)
+        else
+          create_model_class(models, component_schema, class_name)
+        end
+      end
+      materialize_derived_models(class_name)
+    end
+
+    private def materialize_derived_models(parent_name : String) : Nil
+      @derived_schema_names[parent_name]?.try do |schema_names|
+        schema_names.each do |schema_name|
+          materialize_component_by_reference("#/components/schemas/#{schema_name}") if @component_schemas.has_key?(schema_name)
         end
       end
     end
@@ -678,8 +711,16 @@ module OpenApiGenerator
       schema : OpenAPI::OpenApiSchema,
       class_name : String,
     ) : CodeDOM::CodeClass
+      if existing = ns.find_child_by_name(class_name, find_in_child_elements: false)
+        return existing.as(CodeDOM::CodeClass) if existing.is_a?(CodeDOM::CodeClass)
+      end
+
       klass = CodeDOM::CodeClass.new(name: class_name)
       klass.kind = CodeDOM::CodeClassKind::Model
+      # Register the declaration before resolving its members. Referenced
+      # component schemas may be recursive, and Kiota's lifecycle does the
+      # equivalent before it descends into properties.
+      ns.add_class(klass)
 
       if desc = schema.description
         klass.documentation.description_template = desc
@@ -693,6 +734,7 @@ module OpenApiGenerator
           parent_ref = ref_members.first.ref || ""
           parent_name = parent_ref.to_s.split('/').last.split('.').last
           klass.parent_class_name = to_pascal_case(parent_name)
+          materialize_referenced_model(ref_members.first)
         end
       end
 
@@ -702,6 +744,7 @@ module OpenApiGenerator
           mapping.each do |key, ref|
             class_ref = ref.split('/').last.split('.').last
             klass.discriminator_mapping[key.gsub("#", "")] = to_pascal_case(class_ref)
+            materialize_component_by_reference(ref)
           end
         end
       end
@@ -737,7 +780,6 @@ module OpenApiGenerator
           end
         end
       end
-      ns.add_class(klass)
       klass
     end
 
@@ -799,6 +841,7 @@ module OpenApiGenerator
         variant_prop = CodeDOM::CodeProperty.new(name: variant_name)
         variant_prop.kind = CodeDOM::CodePropertyKind::Custom
         if member_ref = member.ref
+          materialize_referenced_model(member)
           variant_prop.type = CodeDOM::CodeType.new(
             name: to_pascal_case(member_ref.split('/').last.split('.').last),
             namespace_name: @models_namespace_name
@@ -967,6 +1010,7 @@ module OpenApiGenerator
         end
         ct
       elsif name = Extensions::OpenApiSchemaExtensions.class_name(schema)
+        materialize_referenced_model(schema)
         ct = CodeDOM::CodeType.new(name: to_pascal_case(name), namespace_name: @models_namespace_name)
         if mn = @models_namespace
           ct.type_definition = mn.find_child_by_name(ct.name, find_in_child_elements: false)
