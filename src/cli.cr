@@ -157,7 +157,7 @@ module OpenApiGenerator
     private def load_document(input : String) : OpenAPI::OpenApiDocument
       ext = File.extname(input).downcase
       case ext
-      when ".json"         then OpenAPI::OpenApiDocument.from_json_file_for_paths(input, @include_paths)
+      when ".json"         then OpenAPI::OpenApiDocument.from_json_file(input)
       when ".yaml", ".yml" then OpenAPI::OpenApiDocument.from_yaml_file(input)
       else                      OpenAPI::OpenApiDocument.from_json_file(input)
       end

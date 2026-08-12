@@ -4,7 +4,7 @@ require "../src/cli"
 
 describe "CLI" do
   describe "generate command" do
-    it "prefilters JSON paths with Kiota-compatible operation selectors" do
+    it "loads the complete JSON document before Kiota path filtering" do
       document_path = File.tempname("cli_prefilter", ".json")
       File.write(document_path, <<-JSON)
         {
@@ -30,13 +30,13 @@ describe "CLI" do
         JSON
 
       begin
-        document = OpenApiGenerator::OpenAPI::OpenApiDocument.from_json_file_for_paths(document_path, ["/keep*#GET"])
+        document = OpenApiGenerator::OpenAPI::OpenApiDocument.from_json_file(document_path)
         paths = document.paths.not_nil!
-        paths.keys.should eq(["/keep"])
+        paths.keys.sort.should eq(["/drop", "/keep"])
         paths["/keep"].get.should_not be_nil
-        paths["/keep"].post.should be_nil
+        paths["/keep"].post.should_not be_nil
         schemas = document.components.not_nil!.schemas.not_nil!
-        schemas.keys.sort.should eq(["Child", "Kept"])
+        schemas.keys.sort.should eq(["Child", "Dropped", "Kept"])
       ensure
         File.delete(document_path) if File.exists?(document_path)
       end
