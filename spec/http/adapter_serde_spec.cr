@@ -65,6 +65,31 @@ describe "StdlibRequestAdapter with serde registry" do
     end
   end
 
+  it "deserializes a collection passed to send when a serde registry is configured" do
+    server = HTTP::Server.new do |context|
+      context.response.content_type = "application/json"
+      context.response.print(%([{"name":"Alice","email":"alice@example.com"}]))
+    end
+
+    addr = server.bind_unused_port
+    spawn { server.listen }
+
+    begin
+      registry = Serde::Registry.new
+      registry.register_deserializer("application/json",
+        ->(bytes : Bytes) : Serde::Deserializer { Serde::JsonDeserializer.new(bytes) })
+      adapter = StdlibRequestAdapter.new("http://#{addr}", serde_registry: registry)
+      request = RequestInfo.new(http_method: "GET", url_template: "http://#{addr}/users",
+        path_parameters: {} of String => String)
+
+      users = adapter.send(request, Array(SerdeUser)).receive
+
+      users.map(&.name).should eq(["Alice"])
+    ensure
+      server.close
+    end
+  end
+
   it "falls back to from_json when no serde registry configured" do
     json = %({"name":"Bob","email":"bob@example.com"})
 

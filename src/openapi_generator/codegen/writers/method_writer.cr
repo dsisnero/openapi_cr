@@ -145,6 +145,9 @@ module OpenApiGenerator
         elsif type_name == "Nil" || type_name == "Success"
           error_args = build_error_mappings_arg(meth, current_ns_name)
           writer.line("@request_adapter.send_no_content(request_info#{error_args})")
+        elsif collection_element_type = collection_element_type(meth.return_type, current_ns_name)
+          error_args = build_error_mappings_arg(meth, current_ns_name)
+          writer.line("@request_adapter.send_collection(request_info, #{collection_element_type}#{error_args})")
         else
           error_args = build_error_mappings_arg(meth, current_ns_name)
           writer.line("@request_adapter.send(request_info, #{type_name}#{error_args})")
@@ -282,9 +285,22 @@ module OpenApiGenerator
       private def build_return_type(meth : CodeDOM::CodeMethod, current_ns_name : String = "") : String
         if (rt = meth.return_type) && !rt.name.empty?
           resolved = resolve_method_type(rt, current_ns_name)
-          "Channel(#{resolved})"
+          # `send_no_content` reports the transport-level success sentinel. Keep
+          # the CodeDOM's Nil type (which mirrors an OpenAPI operation with no
+          # response schema), but expose the runtime type returned by the adapter.
+          resolved == "Nil" ? "Channel(Success)" : "Channel(#{resolved})"
         else
           "Channel(Success)"
+        end
+      end
+
+      private def collection_element_type(type : CodeDOM::CodeType?, current_ns_name : String) : String?
+        return nil unless type && type.collection?
+
+        if element_type = type.generic_type_parameter_values.first?
+          resolve_method_type(element_type, current_ns_name)
+        else
+          "JSON::Any"
         end
       end
 

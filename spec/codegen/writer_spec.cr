@@ -94,6 +94,16 @@ describe MethodWriter do
     output.should contain("end")
   end
 
+  it "uses the adapter's Success result for no-content operations" do
+    meth = CodeDOM::CodeMethod.new(name: "delete", kind: CodeDOM::CodeMethodKind::RequestExecutor)
+    meth.return_type = CodeDOM::CodeType.new(name: "Nil")
+
+    output = write_to_string(meth)
+
+    output.should contain("def delete(request_configuration : RequestConfiguration? = nil) : Channel(Success)")
+    output.should contain("@request_adapter.send_no_content(request_info)")
+  end
+
   it "writes a method with parameters" do
     meth = CodeDOM::CodeMethod.new(name: "post", kind: CodeDOM::CodeMethodKind::RequestGenerator)
     meth.return_type = CodeDOM::CodeType.new(name: "User")
@@ -373,7 +383,7 @@ describe ConstructorWriter do
 
     output = write_to_string(meth)
     output.should contain("Channel(Array(Pet))")
-    output.should contain("@request_adapter.send(request_info, Array(Pet))")
+    output.should contain("@request_adapter.send_collection(request_info, Pet)")
   end
 
   it "writes model property with Complex collection type as Array(Element)" do

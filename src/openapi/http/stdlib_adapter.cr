@@ -299,6 +299,13 @@ module OpenApi
         end
       end
 
+      # Older generated clients pass Array(T) to `send` directly. Arrays do not
+      # implement Serde::Auto.deserialize, so preserve that public API while
+      # parsing their elements through Crystal's JSON support.
+      private def parse_response(response : HTTP::Client::Response, type : Array(T).class) : Array(T) forall T
+        Array(T).from_json(response.body)
+      end
+
       private def parse_response(response : HTTP::Client::Response, type : T.class) : T forall T
         ct = response.content_type
         if ct && ct.starts_with?("text/plain")
