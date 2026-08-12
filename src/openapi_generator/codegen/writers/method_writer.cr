@@ -43,7 +43,7 @@ module OpenApiGenerator
                        parent_class.name
                      end
 
-        writer.start_block("def #{method_name}(#{param_name} : String)")
+        writer.start_block("def #{method_name}(#{param_name} : String) : #{class_name}")
         writer.line("raise ArgumentError.new(\"#{param_name} cannot be nil\") if #{param_name}.nil?")
         writer.line("#{class_name}.new(#{param_name}, @request_adapter)")
         writer.close_block("end")

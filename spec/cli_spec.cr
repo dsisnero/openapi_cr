@@ -124,6 +124,11 @@ describe "CLI" do
       content = File.read(model_files.first)
       content.should contain("include Serde::Auto")
       content.should contain("class ")
+
+      File.read(File.join(tmpdir, "todo_client.cr")).should contain("def todos : Todos::TodosRequestBuilder")
+      todos_builder = File.read(File.join(tmpdir, "todos", "todos_request_builder.cr"))
+      todos_builder.should contain("def [](todoId : String) : Item::TodoIdItemRequestBuilder")
+      todos_builder.should contain("def with_url(raw_url : String) : TodosRequestBuilder")
     end
 
     it "generates from ModelWithDefaultValues.json" do

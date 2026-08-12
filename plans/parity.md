@@ -244,8 +244,9 @@ Kiota's operation-driven model reachability and generated Crystal output.
 - [x] Prove the behavior with a red-green model-reachability spec, compile the Graph client, and run the Graph corpus selector.
 - [x] Keep Kiota's full-document parse followed by path/operation filtering; preserve all components while exposing opt-in `tracing.cr` phase timings for bounded generation.
 - [x] Reuse a workspace-local release CLI through Makefile source prerequisites so large corpus generation does not recompile unchanged sources.
+- [x] Render typed Crystal navigation methods for request-builder properties and raw-URL builders; lock the fluent root → resource → item surface with the ToDo fixture.
 
-Commits: `port: lazily materialize reachable component models`; `perf: bound Graph JSON generation`; `fix: preserve Kiota document filtering semantics`
+Commits: `port: lazily materialize reachable component models`; `perf: bound Graph JSON generation`; `fix: preserve Kiota document filtering semantics`; `port: type request builder navigation surface`
 
 ### 17. Filtered OpenAPI output parity
 

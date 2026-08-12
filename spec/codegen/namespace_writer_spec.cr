@@ -141,6 +141,7 @@ describe "Namespace-aware CodeWriter" do
     path = renderer.render_to_file(client_class, client_ns)
     content = File.read(path)
 
+    content.should contain("def user : Me::UserRequestBuilder")
     content.should contain("Me::UserRequestBuilder.new(@path_parameters, @request_adapter)")
   end
 end

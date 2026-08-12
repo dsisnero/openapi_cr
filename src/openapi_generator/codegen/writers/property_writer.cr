@@ -47,7 +47,7 @@ module OpenApiGenerator
         if (pt = prop.type) && !pt.namespace_name.empty? && !current_ns_name.empty?
           type_name = qualified_type_name(pt, current_ns_name)
         end
-        writer.start_block("def #{prop_name}")
+        writer.start_block("def #{prop_name} : #{type_name}")
         writer.line("#{type_name}.new(@path_parameters, @request_adapter)")
         writer.close_block("end")
       end

@@ -48,7 +48,7 @@ describe PropertyWriter do
 
   it "writes a request builder property as lazy method" do
     output = write_property("users", "UsersRequestBuilder", CodeDOM::CodePropertyKind::RequestBuilder)
-    output.should contain("def users")
+    output.should contain("def users : UsersRequestBuilder")
     output.should contain("UsersRequestBuilder.new(@path_parameters, @request_adapter)")
   end
 
@@ -454,7 +454,7 @@ describe ConstructorWriter do
     meth.parent = klass
 
     output = write_to_string(meth)
-    output.should contain("def with_url(raw_url : String)")
+    output.should contain("def with_url(raw_url : String) : UsersRequestBuilder")
     output.should contain("raise ArgumentError.new(\"raw_url cannot be nil\") if raw_url.nil?")
     output.should contain("UsersRequestBuilder.new(raw_url, @request_adapter)")
   end
