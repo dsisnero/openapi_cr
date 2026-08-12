@@ -13,6 +13,8 @@ crystal: '>= 1.20.2'
 dependencies:
   clip:
     github: erdnaxeli/clip
+  tracing:
+    github: dsisnero/tracing.cr
 
 development_dependencies:
   ameba:

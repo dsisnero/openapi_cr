@@ -3,6 +3,7 @@ require "file_utils"
 require "http/client"
 require "digest/sha256"
 require "json"
+require "tracing"
 require "./openapi"
 require "./openapi_generator"
 
@@ -104,26 +105,42 @@ module OpenApiGenerator
         Dir.mkdir(dir_path)
       end
 
-      doc = load_document(@input)
+      doc = trace("load document") { load_document(@input) }
       builder = KiotaBuilder.new(@client_name, @models_name, structured_mime_types: @structured_mime_types.flat_map(&.split(/\s+/)))
-      builder.filter_paths(doc, include_patterns: @include_paths, exclude_patterns: @exclude_paths)
-      tree = builder.create_uri_space(doc)
-      builder.create_source_model(tree)
+      trace("filter paths") { builder.filter_paths(doc, include_patterns: @include_paths, exclude_patterns: @exclude_paths) }
+      tree = trace("create URI space") { builder.create_uri_space(doc) }
+      trace("create source model") { builder.create_source_model(tree) }
 
       if rn = builder.root_namespace
         Refiners::CrystalRefiner.uses_backing_store = @enable_backing_store
-        Refiners::CrystalRefiner.refine(rn)
+        trace("refine CodeDOM") { Refiners::CrystalRefiner.refine(rn) }
       end
 
       renderer = Codegen::CodeRenderer.new(dir_path, @client_name)
       if rn = builder.root_namespace
-        paths = renderer.render_namespace(rn)
+        paths = trace("render namespace") { renderer.render_namespace(rn) }
         puts "Generated #{paths.size} files in #{dir_path}"
         paths.each { |path| puts "  #{path}" }
       end
 
       write_lock_file(dir_path)
     end
+
+    private def trace(label : String, & : -> T) : T forall T
+      return yield unless ENV["OPENAPI_TRACE"]? == "1"
+      setup_tracing
+      span!(Tracing::Level::INFO, label).in_scope { yield }
+    end
+
+    private def setup_tracing : Nil
+      return if @@tracing_configured
+      Tracing::Subscriber.set_global_default(
+        Tracing::Registry.default.with(Tracing::FmtLayer.new(STDERR).compact)
+      )
+      @@tracing_configured = true
+    end
+
+    @@tracing_configured = false
 
     private def write_lock_file(dir_path : String) : Nil
       hash = Digest::SHA256.hexdigest(File.read(@input))
@@ -140,7 +157,7 @@ module OpenApiGenerator
     private def load_document(input : String) : OpenAPI::OpenApiDocument
       ext = File.extname(input).downcase
       case ext
-      when ".json"         then OpenAPI::OpenApiDocument.from_json_file(input)
+      when ".json"         then OpenAPI::OpenApiDocument.from_json_file_for_paths(input, @include_paths)
       when ".yaml", ".yml" then OpenAPI::OpenApiDocument.from_yaml_file(input)
       else                      OpenAPI::OpenApiDocument.from_json_file(input)
       end

@@ -1,5 +1,7 @@
 .PHONY: install update format lint test build clean clean-temp generate compare examples example-corpus hooks
 
+OPENAPI_SOURCES := $(shell find src -type f -name '*.cr')
+
 install:
 	shards install
 
@@ -19,8 +21,13 @@ lint:
 test:
 	crystal spec
 
-build:
-	shards build
+build: bin/openapi
+
+# Rebuild the release CLI only when its Crystal sources change. Generation of
+# large descriptions (such as Microsoft Graph) then reuses the optimized binary.
+bin/openapi: $(OPENAPI_SOURCES) shard.yml shard.lock
+	@mkdir -p bin
+	CRYSTAL_CACHE_DIR=$(CURDIR)/.crystal-cache crystal build src/cli.cr -o $@ --release
 
 clean:
 	rm -rf .crystal-cache
@@ -41,7 +48,7 @@ generate:
 	@echo "=== Generating from: $(SPEC) ==="
 	@echo "=== Output dir: $(GEN_DIR) ==="
 	@mkdir -p "$(GEN_DIR)/crystal"
-	crystal build src/cli.cr -o bin/openapi --release 2>/dev/null
+	$(MAKE) bin/openapi
 	./bin/openapi generate -d "$(SPEC)" -o "$(GEN_DIR)/crystal" --client-name "$(CLIENT)" --models-name "$(MODELS)"
 	@echo "Crystal code generated in $(GEN_DIR)/crystal"
 	@if command -v kiota >/dev/null 2>&1; then \
@@ -98,7 +105,7 @@ examples:
 	echo "==> current worktree : $$cur"; \
 	echo "==> openapi_examples : $$ex"; \
 	echo "==> build generator from current worktree (release)"; \
-	crystal build src/cli.cr -o bin/openapi --release; \
+	$(MAKE) bin/openapi; \
 	echo "==> point shard.yml + lib/openapi at $$cur"; \
 	sed 's|^\([[:space:]]*path:\).*|\1 '"$$cur"'|' "$$ex/shard.yml" > "$$ex/shard.yml.tmp" && mv "$$ex/shard.yml.tmp" "$$ex/shard.yml"; \
 	mkdir -p "$$ex/lib"; rm -rf "$$ex/lib/openapi"; ln -sfn "$$cur" "$$ex/lib/openapi"; \

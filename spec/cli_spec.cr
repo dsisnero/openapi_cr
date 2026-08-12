@@ -4,6 +4,44 @@ require "../src/cli"
 
 describe "CLI" do
   describe "generate command" do
+    it "prefilters JSON paths with Kiota-compatible operation selectors" do
+      document_path = File.tempname("cli_prefilter", ".json")
+      File.write(document_path, <<-JSON)
+        {
+          "openapi": "3.0.0",
+          "info": {"title": "filter", "version": "1.0"},
+          "paths": {
+            "/keep": {
+              "get": {"responses": {"200": {"description": "ok", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Kept"}}}}}},
+              "post": {"responses": {"200": {"description": "ok"}}}
+            },
+            "/drop": {
+              "get": {"responses": {"200": {"description": "ok"}}}
+            }
+          },
+          "components": {
+            "schemas": {
+              "Kept": {"type": "object", "properties": {"child": {"$ref": "#/components/schemas/Child"}}},
+              "Child": {"type": "object"},
+              "Dropped": {"type": "object"}
+            }
+          }
+        }
+        JSON
+
+      begin
+        document = OpenApiGenerator::OpenAPI::OpenApiDocument.from_json_file_for_paths(document_path, ["/keep*#GET"])
+        paths = document.paths.not_nil!
+        paths.keys.should eq(["/keep"])
+        paths["/keep"].get.should_not be_nil
+        paths["/keep"].post.should be_nil
+        schemas = document.components.not_nil!.schemas.not_nil!
+        schemas.keys.sort.should eq(["Child", "Kept"])
+      ensure
+        File.delete(document_path) if File.exists?(document_path)
+      end
+    end
+
     it "parses --output / -o" do
       result = OpenApiCLI.parse(["generate", "-o", "/tmp/out"])
       if cmd = result.as?(OpenApiGenerator::GenerateCommand)

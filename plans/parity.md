@@ -242,8 +242,10 @@ Kiota's operation-driven model reachability and generated Crystal output.
 - [x] Port Kiota's component/inheritance indexing separately from declaration creation, so only schemas reached from operations are materialized.
 - [x] Preserve recursive schema references and derived models with Crystal Hash/Array indexes.
 - [x] Prove the behavior with a red-green model-reachability spec, compile the Graph client, and run the Graph corpus selector.
+- [x] Pre-filter large JSON descriptions before typed decoding with Kiota-compatible operation selectors; retain recursively referenced schemas and expose opt-in `tracing.cr` phase timings for bounded generation.
+- [x] Reuse a workspace-local release CLI through Makefile source prerequisites so large corpus generation does not recompile unchanged sources.
 
-Commit: `port: lazily materialize reachable component models`
+Commits: `port: lazily materialize reachable component models`; `perf: bound Graph JSON generation`
 
 ### 17. Filtered OpenAPI output parity
 

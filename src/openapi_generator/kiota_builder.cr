@@ -1,3 +1,5 @@
+require "tracing"
+
 module OpenApiGenerator
   class KiotaBuilder
     getter root_namespace : CodeDOM::CodeNamespace?
@@ -110,13 +112,24 @@ module OpenApiGenerator
       if rn = @root_namespace
         code_namespace = rn.add_namespace(@client_namespace_name)
         @models_namespace = rn.add_namespace(@models_namespace_name)
-        initialize_component_indexes
-        create_request_builder_class(code_namespace, root, root)
-        map_type_definitions(rn)
-        trim_unused_models(rn)
+        trace_source_model_phase("initialize component indexes") { initialize_component_indexes }
+        trace_source_model_phase("create request builders") { create_request_builder_class(code_namespace, root, root) }
+        trace_source_model_phase("map type definitions") { map_type_definitions(rn) }
+        trace_source_model_phase("trim unused models") { trim_unused_models(rn) }
         rn
       else
         raise "failed to initialize root namespace"
+      end
+    end
+
+    private def trace_source_model_phase(label : String, & : -> T) : T forall T
+      return yield unless ENV["OPENAPI_TRACE"]? == "1"
+
+      started = Time.instant
+      span!(Tracing::Level::INFO, label).in_scope do
+        result = yield
+        info!("source model phase completed", phase: label, elapsed_ms: (Time.instant - started).total_milliseconds)
+        result
       end
     end
 
