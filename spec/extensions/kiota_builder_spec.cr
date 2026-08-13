@@ -500,7 +500,10 @@ describe "Path filtering" do
           "schemas": {
             "Entity": {
               "type": "object",
-              "discriminator": {"propertyName": "@odata.type"},
+              "discriminator": {
+                "propertyName": "@odata.type",
+                "mapping": {"#microsoft.graph.accessPackage": "#/components/schemas/AccessPackage"}
+              },
               "required": ["@odata.type"],
               "properties": {
                 "@odata.type": {"type": "string"},
@@ -539,6 +542,7 @@ describe "Path filtering" do
           e_props = e_klass.properties.map(&.name)
           e_props.should contain("odata_type")
           e_props.should contain("id")
+          e_klass.discriminator_mapping.should eq({"microsoft.graph.accessPackage" => "AccessPackage"})
         end
 
         access = models.find_child_by_name("AccessPackage", find_in_child_elements: false)
@@ -603,6 +607,29 @@ describe "Model trimming" do
     models.find_child_by_name("Detail", find_in_child_elements: false).should_not be_nil
     models.find_child_by_name("Unused", find_in_child_elements: false).should be_nil
     root.should_not be_nil
+  end
+
+  it "removes sibling discriminator mappings not reachable from the retained model" do
+    doc = OpenAPI::OpenApiDocument.from_json(%({
+      "openapi": "3.0.1",
+      "info": {"title": "Test", "version": "1.0.0"},
+      "paths": {
+        "/users": {"get": {"responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/User"}}}}}}}
+      },
+      "components": {"schemas": {
+        "DirectoryObject": {"type": "object", "discriminator": {"propertyName": "@type", "mapping": {"#user": "#/components/schemas/User", "#group": "#/components/schemas/Group"}}},
+        "User": {"allOf": [{"$ref": "#/components/schemas/DirectoryObject"}, {"type": "object"}]},
+        "Group": {"allOf": [{"$ref": "#/components/schemas/DirectoryObject"}, {"type": "object"}]}
+      }}
+    }))
+    builder = KiotaBuilder.new("Client", "Models")
+    builder.create_source_model(builder.create_uri_space(doc))
+    models = builder.models_namespace.not_nil!
+
+    directory_object = models.find_child_by_name("DirectoryObject", find_in_child_elements: false).as(CodeDOM::CodeClass)
+    models.find_child_by_name("User", find_in_child_elements: false).should_not be_nil
+    models.find_child_by_name("Group", find_in_child_elements: false).should be_nil
+    directory_object.discriminator_mapping.should eq({"user" => "User"})
   end
 end
 

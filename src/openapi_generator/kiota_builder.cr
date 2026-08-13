@@ -15,12 +15,14 @@ module OpenApiGenerator
     @class_map : Hash(String, CodeDOM::CodeClass)
     @component_schemas : Hash(String, OpenAPI::OpenApiSchema)
     @derived_schema_names : Hash(String, Array(String))
+    @models_being_materialized : Set(String)
 
     def initialize(@client_namespace_name : String = "ApiClient", @models_namespace_name : String = "Models",
                    @structured_mime_types : Array(String) = ["application/json", "text/plain", "application/x-www-form-urlencoded", "multipart/form-data"])
       @class_map = {} of String => CodeDOM::CodeClass
       @component_schemas = {} of String => OpenAPI::OpenApiSchema
       @derived_schema_names = Hash(String, Array(String)).new { |hash, key| hash[key] = [] of String }
+      @models_being_materialized = Set(String).new
     end
 
     def create_uri_space(doc : OpenAPI::OpenApiDocument) : OpenAPI::OpenApiUrlTreeNode
@@ -160,13 +162,13 @@ module OpenApiGenerator
       end
     end
 
-    private def materialize_referenced_model(schema : OpenAPI::OpenApiSchema) : Nil
+    private def materialize_referenced_model(schema : OpenAPI::OpenApiSchema, *, include_derived : Bool = true) : Nil
       reference = schema.ref
       return unless reference
-      materialize_component_by_reference(reference)
+      materialize_component_by_reference(reference, include_derived: include_derived)
     end
 
-    private def materialize_component_by_reference(reference : String) : Nil
+    private def materialize_component_by_reference(reference : String, *, include_derived : Bool = true) : Nil
       models = @models_namespace
       return unless models
 
@@ -175,14 +177,28 @@ module OpenApiGenerator
       return unless component_schema
 
       class_name = to_pascal_case(schema_name.split('.').last)
-      unless models.find_child_by_name(class_name, find_in_child_elements: false)
-        if Extensions::OpenApiSchemaExtensions.enum?(component_schema) && !Extensions::OpenApiSchemaExtensions.has_any_property?(component_schema)
-          create_model_enum(models, component_schema, class_name)
-        else
-          create_model_class(models, component_schema, class_name)
+      # A discriminator mapping and allOf inheritance can immediately lead
+      # back to the class currently being built (DirectoryObject → User →
+      # DirectoryObject in Microsoft Graph). Kiota uses a per-thread
+      # discriminator lifecycle guard for this same re-entrant traversal.
+      # The declaration is already registered before its members are walked,
+      # so returning here preserves the eventual model closure while avoiding
+      # repeatedly expanding an in-progress inheritance tree.
+      return if @models_being_materialized.includes?(class_name)
+
+      @models_being_materialized << class_name
+      begin
+        unless models.find_child_by_name(class_name, find_in_child_elements: false)
+          if Extensions::OpenApiSchemaExtensions.enum?(component_schema) && !Extensions::OpenApiSchemaExtensions.has_any_property?(component_schema)
+            create_model_enum(models, component_schema, class_name)
+          else
+            create_model_class(models, component_schema, class_name)
+          end
         end
+        materialize_derived_models(class_name) if include_derived
+      ensure
+        @models_being_materialized.delete(class_name)
       end
-      materialize_derived_models(class_name)
     end
 
     private def materialize_derived_models(parent_name : String) : Nil
@@ -766,7 +782,7 @@ module OpenApiGenerator
           parent_ref = ref_members.first.ref || ""
           parent_name = parent_ref.to_s.split('/').last.split('.').last
           klass.parent_class_name = to_pascal_case(parent_name)
-          materialize_referenced_model(ref_members.first)
+          materialize_referenced_model(ref_members.first, include_derived: false)
         end
       end
 
@@ -776,7 +792,6 @@ module OpenApiGenerator
           mapping.each do |key, ref|
             class_ref = ref.split('/').last.split('.').last
             klass.discriminator_mapping[key.gsub("#", "")] = to_pascal_case(class_ref)
-            materialize_component_by_reference(ref)
           end
         end
       end
@@ -1288,7 +1303,6 @@ module OpenApiGenerator
 
         if klass = definition.as?(CodeDOM::CodeClass)
           add_model_reference(klass.parent_class_name, model_definitions, in_use, queue)
-          klass.discriminator_mapping.each_value { |mapped_name| add_model_reference(mapped_name, model_definitions, in_use, queue) }
           collect_class_type_references(klass, model_definitions, in_use, queue)
           models_ns.classes.each do |candidate|
             add_model_reference(candidate.name, model_definitions, in_use, queue) if candidate.parent_class_name == klass.name
@@ -1298,6 +1312,9 @@ module OpenApiGenerator
 
       (models_ns.classes + models_ns.enums).each do |model_definition|
         models_ns.remove_child_element(model_definition) unless in_use.includes?(model_definition.name)
+      end
+      models_ns.classes.each do |model_class|
+        model_class.discriminator_mapping.reject! { |_, mapped_name| !in_use.includes?(mapped_name) }
       end
     end
 
