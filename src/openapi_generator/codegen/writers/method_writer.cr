@@ -283,6 +283,10 @@ module OpenApiGenerator
       end
 
       private def build_return_type(meth : CodeDOM::CodeMethod, current_ns_name : String = "") : String
+        # The stdlib adapter streams binary responses as IO instances. Model the
+        # runtime contract rather than the OpenAPI `binary` schema marker.
+        return "Channel(IO)" if meth.response_content_type == "application/octet-stream"
+
         if (rt = meth.return_type) && !rt.name.empty?
           resolved = resolve_method_type(rt, current_ns_name)
           # `send_no_content` reports the transport-level success sentinel. Keep

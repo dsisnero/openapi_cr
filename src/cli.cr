@@ -108,6 +108,9 @@ module OpenApiGenerator
       doc = trace("load document") { load_document(@input) }
       builder = KiotaBuilder.new(@client_name, @models_name, structured_mime_types: @structured_mime_types.flat_map(&.split(/\s+/)))
       trace("filter paths") { builder.filter_paths(doc, include_patterns: @include_paths, exclude_patterns: @exclude_paths) }
+      if doc.paths.try(&.empty?)
+        raise ArgumentError.new("No paths found in the OpenAPI document.")
+      end
       tree = trace("create URI space") { builder.create_uri_space(doc) }
       trace("create source model") { builder.create_source_model(tree) }
 

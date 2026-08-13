@@ -49,6 +49,28 @@ describe "CLI" do
       end
     end
 
+    it "rejects a filter that leaves no operations, as Kiota does" do
+      document_path = File.tempname("cli_empty_filter", ".json")
+      output_path = File.tempname("cli_empty_filter_output", "")
+      File.write(document_path, <<-JSON)
+        {
+          "openapi": "3.0.0",
+          "info": {"title": "filter", "version": "1.0"},
+          "paths": {"/users": {"get": {"responses": {"200": {"description": "ok"}}}}}
+        }
+        JSON
+
+      begin
+        cmd = OpenApiGenerator::GenerateCommand.new([
+          "generate", "-d", document_path, "-o", output_path, "--include-path", "/missing",
+        ])
+        expect_raises(ArgumentError, "No paths found in the OpenAPI document.") { cmd.run }
+      ensure
+        File.delete(document_path) if File.exists?(document_path)
+        FileUtils.rm_rf(output_path)
+      end
+    end
+
     it "parses --client-name / -c" do
       result = OpenApiCLI.parse(["generate", "-c", "MyClient", "-d", "api.json"])
       if cmd = result.as?(OpenApiGenerator::GenerateCommand)

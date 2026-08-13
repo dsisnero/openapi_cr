@@ -43,6 +43,7 @@ describe "Streaming generation" do
         content_file.should_not be_nil
         content = File.read(content_file.not_nil!)
         content.should contain("send_stream")
+        content.should contain("Channel(IO)")
       end
     end
   end
