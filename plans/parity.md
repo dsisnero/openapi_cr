@@ -392,6 +392,18 @@ request methods, including the OpenAPI `default` fallback.
 
 Commit: `port: preserve operation error mappings`
 
+### 28. Vendor structured-MIME output parity
+
+Scope: match Kiota's structured MIME matching for vendor and problem JSON types
+so generated success and error methods retain their schemas.
+
+- [x] Verify `OpenApiOperationExtensions.GetValidSchemas` and its vendor MIME cleanup against pinned Kiota source.
+- [x] Add red-green response and error-mapping coverage for `application/problem+json` selected by `application/json`.
+- [x] Render and compile the generated client using the selected error model.
+- [x] Run format, lint, full suite, and release CLI build; update the parity plan and commit the complete feature.
+
+Commit: `port: normalize vendor structured MIME types`
+
 ## Update rules
 
 - [ ] Every implementation phase must contain an observable input-to-generated-output behavior, not a lone helper or ledger edit.

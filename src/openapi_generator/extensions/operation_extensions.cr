@@ -43,12 +43,23 @@ module OpenApiGenerator
       def self.valid_schema(content : Hash(String, OpenAPI::OpenApiMediaType), mime_types : Array(String)) : OpenAPI::OpenApiSchema?
         content.each do |mime, media_type|
           next unless media_type.schema
-          clean_mime = mime.split(';')[0].strip
-          if mime_types.any? { |mime_type| clean_mime == mime_type || clean_mime.includes?(mime_type) }
+          clean_mime = mime.split(';', 2).first.strip.downcase
+          normalized_mime = vendor_specific_mime_type(clean_mime)
+          if mime_types.any? do |mime_type|
+               configured_mime = mime_type.split(';', 2).first.strip.downcase
+               clean_mime == configured_mime || normalized_mime == configured_mime
+             end
             return media_type.schema
           end
         end
         nil
+      end
+
+      # Kiota treats vendor-specific JSON types (for example
+      # application/problem+json and application/vnd.github+json) as their
+      # base structured media type when matching configured MIME types.
+      private def self.vendor_specific_mime_type(mime_type : String) : String
+        mime_type.gsub(/[^\/+]+\+/i, "")
       end
     end
   end

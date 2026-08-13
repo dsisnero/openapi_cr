@@ -58,6 +58,23 @@ describe OpenApiGenerator::Extensions::OpenApiOperationExtensions do
     result.should be_nil
   end
 
+  it "matches vendor JSON media types against application/json" do
+    operation = OpenAPI::OpenApiOperation.from_json(%({
+      "responses": {
+        "200": {
+          "description": "OK",
+          "content": {
+            "application/vnd.github+json; charset=utf-8": {
+              "schema": {"type": "string"}
+            }
+          }
+        }
+      }
+    }))
+
+    Extensions::OpenApiOperationExtensions.response_schema(operation).not_nil!.type.should eq("string")
+  end
+
   it "gets request schema" do
     operation = OpenAPI::OpenApiOperation.from_json(%({
       "operationId": "create",

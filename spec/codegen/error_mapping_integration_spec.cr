@@ -14,7 +14,7 @@ describe "Error mapping generation" do
         "default": {"$ref": "#/components/responses/ErrorResponse"}
       }}}},
       "components": {
-        "responses": {"ErrorResponse": {"description": "Error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}}},
+        "responses": {"ErrorResponse": {"description": "Error", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Error"}}}}},
         "schemas": {"Error": {"type": "object", "properties": {"message": {"type": "string"}}}}
       }
     }))
