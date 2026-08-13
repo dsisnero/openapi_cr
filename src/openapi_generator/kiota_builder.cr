@@ -1197,33 +1197,40 @@ module OpenApiGenerator
       return if responses.empty?
 
       responses.each do |code, response|
-        next if code.starts_with?('2') || code == "default"
+        next unless error_response_code?(code)
         next unless schema = error_schema_from_response(response)
 
         error_type = resolve_type_for_schema(schema)
-        next unless error_type
-        next if error_type.name == "object" || error_type.name == "Nil"
+        add_error_mapping(code_method, code.upcase, error_type)
+      end
 
-        if definition = error_type.type_definition.as?(CodeDOM::CodeClass)
-          definition.kind = CodeDOM::CodeClassKind::ErrorModel
+      if default_response = responses["default"]?
+        if schema = error_schema_from_response(default_response)
+          error_type = resolve_type_for_schema(schema)
+          add_error_mapping(code_method, "4XX", error_type) unless code_method.has_error_mapping_code?("4XX")
+          add_error_mapping(code_method, "5XX", error_type) unless code_method.has_error_mapping_code?("5XX")
         end
-        code_method.add_error_mapping(code.upcase, error_type)
       end
     end
 
-    private def error_schema_from_response(response : OpenAPI::OpenApiResponse) : OpenAPI::OpenApiSchema?
-      resp = response
-      if (ref_id = resp.ref) && !ref_id.empty?
-        if components = @doc.try(&.components)
-          if (responses = components.responses) && (r = responses[ref_id.sub("#/components/responses/", "")]?)
-            resp = r
-          end
-        end
+    private def error_response_code?(code : String) : Bool
+      code.matches?(/^[45]\d\d$/i) || code.matches?(/^[45]XX$/i)
+    end
+
+    private def add_error_mapping(code_method : CodeDOM::CodeMethod, code : String, error_type : CodeDOM::CodeType?) : Nil
+      return unless error_type
+      return if error_type.name == "object" || error_type.name == "Nil"
+
+      if definition = error_type.type_definition.as?(CodeDOM::CodeClass)
+        definition.kind = CodeDOM::CodeClassKind::ErrorModel
       end
+      code_method.add_error_mapping(code, error_type)
+    end
+
+    private def error_schema_from_response(response : OpenAPI::OpenApiResponse) : OpenAPI::OpenApiSchema?
+      resp = Extensions::OpenApiOperationExtensions.resolve_response_ref(response, @doc.try(&.components))
       if content = resp.content
-        if media = content["application/json"]?
-          return media.schema
-        end
+        return Extensions::OpenApiOperationExtensions.valid_schema(content, @structured_mime_types)
       end
       resp.schema
     end

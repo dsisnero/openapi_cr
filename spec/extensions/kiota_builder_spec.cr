@@ -633,6 +633,35 @@ describe "Model trimming" do
   end
 end
 
+describe "Operation error mappings" do
+  it "uses the default error response for absent client and server ranges" do
+    doc = OpenAPI::OpenApiDocument.from_json(%({
+      "openapi": "3.0.1",
+      "info": {"title": "Test", "version": "1.0.0"},
+      "paths": {
+        "/tasks": {"get": {"responses": {
+          "200": {"description": "OK"},
+          "401": {"$ref": "#/components/responses/ErrorResponse"},
+          "default": {"$ref": "#/components/responses/ErrorResponse"}
+        }}}
+      },
+      "components": {
+        "responses": {"ErrorResponse": {"description": "Error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}}},
+        "schemas": {"Error": {"type": "object", "properties": {"message": {"type": "string"}}}}
+      }
+    }))
+    builder = KiotaBuilder.new("Client", "Models", ["application/json"])
+    root = builder.create_source_model(builder.create_uri_space(doc))
+    tasks = root.find_namespace_by_name("Client.tasks").not_nil!
+    request_builder = tasks.find_child_by_name("TasksRequestBuilder", find_in_child_elements: false).as(CodeDOM::CodeClass)
+    method = request_builder.methods.find { |candidate| candidate.kind == CodeDOM::CodeMethodKind::RequestExecutor }.not_nil!
+
+    method.error_mappings.keys.sort.should eq(["401", "4XX", "5XX"])
+    method.error_mappings.each_value { |type| type.not_nil!.name.should eq("Error") }
+    builder.models_namespace.not_nil!.find_child_by_name("Error", find_in_child_elements: false).as(CodeDOM::CodeClass).kind.should eq(CodeDOM::CodeClassKind::ErrorModel)
+  end
+end
+
 describe "Paging extensions" do
   it "copies x-ms-pageable metadata to the request executor" do
     doc = OpenAPI::OpenApiDocument.from_json(%({

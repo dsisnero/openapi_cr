@@ -380,6 +380,18 @@ out-of-scope divergences recorded in the inventories.
 
 Commit: `docs: sign off Kiota parity inventory`
 
+### 27. Operation error-mapping output parity
+
+Scope: preserve Kiota's concrete and range error mappings in generated Crystal
+request methods, including the OpenAPI `default` fallback.
+
+- [x] Read `KiotaBuilder.AddErrorMappingsForExecutorMethod` and port its default-response fallback behavior.
+- [x] Add a red-green Builder spec covering referenced error responses, a concrete status, and `default` becoming absent `4XX` and `5XX` mappings.
+- [x] Render and compile the generated client with those mappings.
+- [x] Run format, lint, full suite, and release CLI build; update inventory evidence and commit the complete feature.
+
+Commit: `port: preserve operation error mappings`
+
 ## Update rules
 
 - [ ] Every implementation phase must contain an observable input-to-generated-output behavior, not a lone helper or ledger edit.
@@ -388,4 +400,4 @@ Commit: `docs: sign off Kiota parity inventory`
 - [ ] Keep documentation-only inventory reconciliation separate from implementation parity features; it may not substitute for one.
 - [ ] Mark `[x]` only after focused parity specs, generator/runtime smoke, full Crystal suite, format, lint, and CLI build pass.
 
-Last updated: 2026-08-08
+Last updated: 2026-08-12
