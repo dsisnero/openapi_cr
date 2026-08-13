@@ -27,8 +27,12 @@ stdlib_path=$(crystal env CRYSTAL_PATH)
 export CRYSTAL_CACHE_DIR="$cache_dir"
 export CRYSTAL_PATH="$repo_root/src:$stdlib_path"
 
-generator="$tmp_dir/openapi"
-crystal build "$repo_root/src/cli.cr" -o "$generator"
+# Keep corpus runs on the same Makefile-managed release binary as normal CLI
+# generation. Make's source prerequisites rebuild only when necessary, so
+# large example verification does not pay a debug compiler startup on every
+# invocation.
+make -C "$repo_root" bin/openapi >/dev/null
+generator="$repo_root/bin/openapi"
 
 generate_and_compile() {
   local name=$1
