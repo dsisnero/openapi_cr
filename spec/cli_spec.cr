@@ -4,6 +4,31 @@ require "../src/cli"
 
 describe "CLI" do
   describe "generate command" do
+    it "generates from a remote OpenAPI URL through the shared document loader" do
+      document = %({
+        "openapi": "3.0.0",
+        "info": {"title": "Remote CLI", "version": "1.0"},
+        "paths": {"/users": {"get": {"operationId": "listUsers", "responses": {"200": {"description": "ok"}}}}}
+      })
+      server = HTTP::Server.new do |context|
+        context.response.content_type = "application/json"
+        context.response.print document
+      end
+      address = server.bind_unused_port
+      output_path = File.tempname("cli_remote_output", "")
+      spawn { server.listen }
+
+      begin
+        OpenApiGenerator::GenerateCommand.new([
+          "generate", "-d", "http://#{address}/openapi.json", "-o", output_path,
+        ]).run
+        File.exists?(File.join(output_path, "api_client.cr")).should be_true
+      ensure
+        server.close
+        FileUtils.rm_rf(output_path)
+      end
+    end
+
     it "loads the complete JSON document before Kiota path filtering" do
       document_path = File.tempname("cli_prefilter", ".json")
       File.write(document_path, <<-JSON)

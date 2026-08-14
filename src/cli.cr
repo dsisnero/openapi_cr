@@ -30,7 +30,6 @@ module OpenApiGenerator
 
     def run
       raise "input file is required (use -d or --openapi)" if @input.empty?
-      raise "input file not found: #{@input}" unless File.exists?(@input)
 
       doc = load_document(@input)
       builder = KiotaBuilder.new("ApiClient", "Models")
@@ -41,12 +40,7 @@ module OpenApiGenerator
     end
 
     private def load_document(input : String) : OpenAPI::OpenApiDocument
-      ext = File.extname(input).downcase
-      case ext
-      when ".json"         then OpenAPI::OpenApiDocument.from_json_file(input)
-      when ".yaml", ".yml" then OpenAPI::OpenApiDocument.from_yaml_file(input)
-      else                      OpenAPI::OpenApiDocument.from_json_file(input)
-      end
+      OpenApiDocumentDownloadService.new.load(input)
     end
   end
 
@@ -96,7 +90,6 @@ module OpenApiGenerator
 
     def run
       raise "input file is required (use -d or --openapi)" if @input.empty?
-      raise "input file not found: #{@input}" unless File.exists?(@input)
 
       dir_path = File.expand_path(@output)
       Dir.mkdir_p(dir_path)
@@ -146,9 +139,9 @@ module OpenApiGenerator
     @@tracing_configured = false
 
     private def write_lock_file(dir_path : String) : Nil
-      hash = Digest::SHA256.hexdigest(File.read(@input))
+      hash = Digest::SHA256.hexdigest(OpenApiDocumentDownloadService.new.read(@input))
       lock = {
-        "openapi"     => File.expand_path(@input),
+        "openapi"     => remote_input?(@input) ? @input : File.expand_path(@input),
         "output"      => File.expand_path(@output),
         "client_name" => @client_name,
         "models_name" => @models_name,
@@ -158,12 +151,14 @@ module OpenApiGenerator
     end
 
     private def load_document(input : String) : OpenAPI::OpenApiDocument
-      ext = File.extname(input).downcase
-      case ext
-      when ".json"         then OpenAPI::OpenApiDocument.from_json_file(input)
-      when ".yaml", ".yml" then OpenAPI::OpenApiDocument.from_yaml_file(input)
-      else                      OpenAPI::OpenApiDocument.from_json_file(input)
-      end
+      OpenApiDocumentDownloadService.new.load(input)
+    end
+
+    private def remote_input?(input : String) : Bool
+      uri = URI.parse(input)
+      uri.scheme == "http" || uri.scheme == "https"
+    rescue URI::Error
+      false
     end
 
     private def clean_directory(dir : String)
@@ -399,8 +394,8 @@ module OpenApiGenerator
       models_name = lock["models_name"].as_s
       old_hash = lock["hash"].as_s
 
-      raise "Spec file not found: #{spec_path}" unless File.exists?(spec_path)
-      new_hash = Digest::SHA256.hexdigest(File.read(spec_path))
+      loader = OpenApiDocumentDownloadService.new
+      new_hash = Digest::SHA256.hexdigest(loader.read(spec_path))
 
       if new_hash == old_hash
         puts "No changes detected — client is up to date."
@@ -436,12 +431,7 @@ module OpenApiGenerator
     end
 
     private def load_document(input : String) : OpenAPI::OpenApiDocument
-      ext = File.extname(input).downcase
-      case ext
-      when ".json"         then OpenAPI::OpenApiDocument.from_json_file(input)
-      when ".yaml", ".yml" then OpenAPI::OpenApiDocument.from_yaml_file(input)
-      else                      OpenAPI::OpenApiDocument.from_json_file(input)
-      end
+      OpenApiDocumentDownloadService.new.load(input)
     end
   end
 end

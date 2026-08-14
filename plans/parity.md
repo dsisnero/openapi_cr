@@ -3,17 +3,17 @@
 Upstream: [`vendor/kiota`](../vendor/kiota) at `v1.32.2` (C# Kiota Builder)
 Target: Crystal generator and runtime under [`src/`](../src/)
 Working ledger: [`plans/inventory/csharp_port_inventory.tsv`](inventory/csharp_port_inventory.tsv)
-Detailed implementation checklist: [`plans/parity_latest.md`](parity_latest.md)
+Historical detailed checklist: [`plans/parity_latest.md`](parity_latest.md)
 
-This is the authoritative, curated roadmap. `parity_latest.md` is the linked
-feature-level ledger: update both documents when a feature changes state. The
+This is the authoritative, curated roadmap. `parity_latest.md` records the
+earlier implementation checklist; open and future work is planned here. The
 TSV manifests remain the source-level inventory and must be reconciled before
 claiming exact C# API-surface parity.
 
 ## Current verification baseline
 
 - [x] Crystal formatting check passes: `crystal tool format --check src spec`
-- [x] Crystal regression suite passes: **724 examples, 0 failures**
+- [x] Crystal regression suite passes: **768 examples, 0 failures**
 - [x] Ameba baseline is green (`spec/**/*` intentionally excluded)
 - [ ] Inventory manifests and implementation status are reconciled with the current generator
 
@@ -73,7 +73,8 @@ Scope: make the checked-in OpenAPI corpus a reproducible generator and compile
 smoke-test gate, including the external `../openapi_examples` project.
 
 - [x] Define bounded include patterns for large specifications and record expected generated output/compile checks (`/admin/configurationManagement/configurationDrifts/$count#GET` for Graph and `/zen#GET` for GitHub).
-- [x] Generate and compile Graph, GitHub, Petstore, and every supported external example.
+- [x] Generate and compile the bounded Graph, GitHub, and Petstore corpus selectors.
+- [ ] Regenerate or separately migrate the legacy full `../openapi_examples/msgraph` tree; it predates current require/name resolution and is not a passing corpus gate.
 - [x] Turn each discovered generator failure into a focused red–green spec before fixing it.
 - [x] Add a repeatable command or Make target that runs the corpus without leaving generated noise in the repository.
 
@@ -404,6 +405,79 @@ so generated success and error methods retain their schemas.
 
 Commit: `port: normalize vendor structured MIME types`
 
+### 29. Remote OpenAPI input parity
+
+Scope: accept the same practical OpenAPI description inputs as Kiota's document
+download service: local paths and HTTP(S) URLs, with explicit failure diagnostics.
+
+- [x] Characterize the pinned `OpenApiDocumentDownloadService` local/remote input behavior and add red specs for a local file, a URL-served JSON document, and unsuccessful HTTP responses.
+- [x] Route `generate -d` through one document-loading boundary so URL handling is not duplicated in the CLI.
+- [x] Preserve Crystal stdlib HTTP and URI idioms while reporting source location and HTTP failure context deterministically.
+- [x] Verify generated-client compilation from both inputs, the full corpus, format, lint, full suite, and release CLI build.
+
+Commit: `port: load remote OpenAPI descriptions`
+
+### 30. External-reference document closure
+
+Scope: resolve external local and remote `$ref` targets before URL-tree and
+CodeDOM construction, while preserving reference identity and preventing cycles.
+
+- [ ] Add red-green fixtures for a split local document, nested relative references, remote component references, and a cyclic reference graph.
+- [ ] Implement URI-relative reference resolution and a per-generation document cache using Crystal stdlib collections.
+- [ ] Preserve current internal component references and make unresolved-reference errors name the referring document and reference.
+- [ ] Generate and compile a client whose request, response, error, and inherited model schemas span documents; run full gates and corpus verification.
+
+Commit: `port: resolve external OpenAPI references`
+
+### 31. Reader validation and diagnostics parity
+
+Scope: turn parser validation from an implicit parse outcome into an explicit,
+testable contract comparable to Kiota reader diagnostics.
+
+- [ ] Characterize Kiota reader settings and diagnostic severity for unsupported versions, malformed references, invalid path templates, and invalid schemas.
+- [ ] Add a Crystal diagnostic result type with source location, severity, and message; keep successful local parsing API-compatible.
+- [ ] Make `--disable-validation-rules` affect only validation-rule reporting, never reference loading or structural parse errors.
+- [ ] Add CLI exit/output specs and malformed-document fixtures; run generated-client smoke, full gates, and release build.
+
+Commit: `port: report OpenAPI validation diagnostics`
+
+### 32. OpenAPI 3.1 semantic coverage
+
+Scope: close the highest-impact native-model differences needed to faithfully
+generate from OpenAPI 3.1 descriptions rather than only the current corpus.
+
+- [ ] Inventory parser/model support against the pinned Microsoft.OpenApi behaviors used by Kiota, prioritizing JSON Schema type unions, `const`, 3.1 nullable forms, examples, links, callbacks, security alternatives, and composition/discriminator interactions.
+- [ ] Select one coherent, generator-observable subset based on failing fixtures; do not claim blanket 3.1 support from parser acceptance alone.
+- [ ] Add red-green parse-to-generated-output specs and compile smoke clients for every selected construct.
+- [ ] Reconcile relevant model/extension inventory rows and run corpus plus full gates.
+
+Commit: `port: support OpenAPI 3.1 <selected semantic slice>`
+
+### 33. Large-schema reachability and bounded generation
+
+Scope: make operation-scoped generation robust for broad real-world schemas,
+with Microsoft Graph `/me` as the regression target and Kiota reachability as
+the behavioral contract.
+
+- [ ] Record a reproducible `/me` failure baseline with tracing and a bounded resource budget; compare its reachable operation/schema closure to Kiota.
+- [ ] Add red specs for recursive, discriminator-derived, and shared response-model closure without sibling over-expansion.
+- [ ] Remove the measured allocation or traversal bottleneck while preserving generated navigation, discriminator cleanup, and public type reachability.
+- [ ] Generate and compile the `/me` slice within the recorded budget; run the bounded corpus, full gates, and release CLI build.
+
+Commit: `perf: bound broad Graph operation generation`
+
+### 34. Example-repository regeneration and compatibility gate
+
+Scope: make the separately checked-out examples a trustworthy compatibility
+signal rather than a mixture of current bounded output and stale generated code.
+
+- [ ] Classify every `../openapi_examples` project as generated-current, manually maintained, unsupported, or stale; record the command and expected compile/run gate.
+- [ ] Regenerate the stale full Graph project into an isolated target or migrate its require/name layout without overwriting unrelated example work.
+- [ ] Add a repeatable Make target that verifies every supported example and reports excluded projects with a reason.
+- [ ] Run all supported example builds/runs, the Crystal suite, format, lint, and release CLI build.
+
+Commit: `test: verify regenerated OpenAPI examples`
+
 ## Update rules
 
 - [ ] Every implementation phase must contain an observable input-to-generated-output behavior, not a lone helper or ledger edit.
@@ -412,4 +486,4 @@ Commit: `port: normalize vendor structured MIME types`
 - [ ] Keep documentation-only inventory reconciliation separate from implementation parity features; it may not substitute for one.
 - [ ] Mark `[x]` only after focused parity specs, generator/runtime smoke, full Crystal suite, format, lint, and CLI build pass.
 
-Last updated: 2026-08-12
+Last updated: 2026-08-14

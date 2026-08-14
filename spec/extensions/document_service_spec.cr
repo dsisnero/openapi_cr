@@ -2,6 +2,12 @@ require "../spec_helper"
 
 include OpenApiGenerator
 
+REMOTE_OPENAPI_JSON = %({
+  "openapi": "3.0.0",
+  "info": {"title": "Remote Test", "version": "1.0.0"},
+  "paths": {"/users": {"get": {"responses": {"200": {"description": "OK"}}}}}
+})
+
 describe OpenApiDocumentDownloadService do
   describe "#load_from_file" do
     it "loads a JSON OpenAPI file" do
@@ -24,6 +30,44 @@ describe OpenApiDocumentDownloadService do
         doc.openapi.should eq("3.0.0")
       ensure
         File.delete(path) if File.exists?(path)
+      end
+    end
+  end
+
+  describe "#load" do
+    it "loads a JSON OpenAPI document from an HTTP URL" do
+      server = HTTP::Server.new do |context|
+        context.response.content_type = "application/json"
+        context.response.print REMOTE_OPENAPI_JSON
+      end
+      address = server.bind_unused_port
+      spawn { server.listen }
+
+      begin
+        service = OpenApiDocumentDownloadService.new
+        document = service.load("http://#{address}/openapi.json")
+        document.info.not_nil!.title.should eq("Remote Test")
+      ensure
+        server.close
+      end
+    end
+
+    it "reports the source URL and status when a remote document cannot be downloaded" do
+      server = HTTP::Server.new do |context|
+        context.response.status_code = 404
+        context.response.print "not found"
+      end
+      address = server.bind_unused_port
+      spawn { server.listen }
+      url = "http://#{address}/missing.json"
+
+      begin
+        service = OpenApiDocumentDownloadService.new
+        expect_raises(ArgumentError, "Could not download the file at #{url}, reason: HTTP 404") do
+          service.load(url)
+        end
+      ensure
+        server.close
       end
     end
   end
