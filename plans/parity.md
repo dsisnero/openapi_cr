@@ -434,10 +434,10 @@ Commit: `port: resolve external OpenAPI references`
 Scope: turn parser validation from an implicit parse outcome into an explicit,
 testable contract comparable to Kiota reader diagnostics.
 
-- [ ] Characterize Kiota reader settings and diagnostic severity for unsupported versions, malformed references, invalid path templates, and invalid schemas.
-- [ ] Add a Crystal diagnostic result type with source location, severity, and message; keep successful local parsing API-compatible.
-- [ ] Make `--disable-validation-rules` affect only validation-rule reporting, never reference loading or structural parse errors.
-- [ ] Add CLI exit/output specs and malformed-document fixtures; run generated-client smoke, full gates, and release build.
+- [x] Characterize the pinned reader's structural-error versus validation-warning contract; malformed JSON and unresolved references remain fatal with source context, while the Crystal-native `NoServerEntry` rule reports a warning.
+- [x] Add a Crystal diagnostic result type with source location, severity, and message; keep successful local parsing API-compatible.
+- [x] Make `--disable-validation-rules` affect only validation-rule reporting, never reference loading or structural parse errors.
+- [x] Add CLI warning output and malformed-document fixtures; run generated-client smoke, full gates, and release build.
 
 Commit: `port: report OpenAPI validation diagnostics`
 

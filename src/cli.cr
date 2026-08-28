@@ -151,7 +151,12 @@ module OpenApiGenerator
     end
 
     private def load_document(input : String) : OpenAPI::OpenApiDocument
-      OpenApiDocumentDownloadService.new.load(input)
+      result = OpenApiDocumentDownloadService.new.load_with_diagnostics(input, @disabled_validation_rules)
+      result.diagnostics.each do |diagnostic|
+        next unless diagnostic.severity == OpenApiDiagnosticSeverity::Warning
+        STDERR.puts "OpenAPI warning: #{diagnostic.pointer} - #{diagnostic.message}"
+      end
+      result.document
     end
 
     private def remote_input?(input : String) : Bool

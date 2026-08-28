@@ -1,12 +1,39 @@
 module OpenApiGenerator
+  enum OpenApiDiagnosticSeverity
+    Warning
+    Error
+  end
+
+  struct OpenApiDiagnostic
+    getter severity : OpenApiDiagnosticSeverity
+    getter pointer : String
+    getter message : String
+
+    def initialize(@severity : OpenApiDiagnosticSeverity, @pointer : String, @message : String)
+    end
+  end
+
+  class OpenApiDocumentLoadResult
+    getter document : OpenAPI::OpenApiDocument
+    getter diagnostics : Array(OpenApiDiagnostic)
+
+    def initialize(@document : OpenAPI::OpenApiDocument, @diagnostics : Array(OpenApiDiagnostic))
+    end
+  end
+
   class OpenApiDocumentDownloadService
-    def load(input : String) : OpenAPI::OpenApiDocument
+    def load(input : String, disabled_validation_rules : Array(String) = [] of String) : OpenAPI::OpenApiDocument
+      load_with_diagnostics(input, disabled_validation_rules).document
+    end
+
+    def load_with_diagnostics(input : String, disabled_validation_rules : Array(String) = [] of String) : OpenApiDocumentLoadResult
       source = input.strip
       raise ArgumentError.new("input file is required (use -d or --openapi)") if source.empty?
 
       document = parse_json_document(read(source), source)
       resolve_external_references(document, source)
-      OpenAPI::OpenApiDocument.from_json(document.to_json)
+      parsed_document = OpenAPI::OpenApiDocument.from_json(document.to_json)
+      OpenApiDocumentLoadResult.new(parsed_document, validate(parsed_document, disabled_validation_rules))
     end
 
     def load_from_file(path : String) : OpenAPI::OpenApiDocument
@@ -135,6 +162,21 @@ module OpenApiGenerator
       return File.expand_path(path, File.dirname(source)) unless remote_url?(source)
 
       URI.parse(source).resolve(path).to_s
+    end
+
+    private def validate(document : OpenAPI::OpenApiDocument, disabled_rules : Array(String)) : Array(OpenApiDiagnostic)
+      disabled = disabled_rules.flat_map(&.split(',')).map(&.strip)
+      return [] of OpenApiDiagnostic if disabled.any? { |rule| rule == "All" || rule == "*" }
+
+      diagnostics = [] of OpenApiDiagnostic
+      unless disabled.includes?("NoServerEntry") || document.servers.try { |servers| !servers.empty? }
+        diagnostics << OpenApiDiagnostic.new(
+          OpenApiDiagnosticSeverity::Warning,
+          "/servers",
+          "OpenAPI document does not define a server entry (NoServerEntry)"
+        )
+      end
+      diagnostics
     end
   end
 end
