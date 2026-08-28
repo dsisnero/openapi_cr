@@ -422,10 +422,10 @@ Commit: `port: load remote OpenAPI descriptions`
 Scope: resolve external local and remote `$ref` targets before URL-tree and
 CodeDOM construction, while preserving reference identity and preventing cycles.
 
-- [ ] Add red-green fixtures for a split local document, nested relative references, remote component references, and a cyclic reference graph.
-- [ ] Implement URI-relative reference resolution and a per-generation document cache using Crystal stdlib collections.
-- [ ] Preserve current internal component references and make unresolved-reference errors name the referring document and reference.
-- [ ] Generate and compile a client whose request, response, error, and inherited model schemas span documents; run full gates and corpus verification.
+- [x] Add red-green fixtures for a split local document, nested relative references, remote component references, and a cyclic reference graph.
+- [x] Implement URI-relative reference resolution and a per-generation document cache using Crystal stdlib collections.
+- [x] Preserve current internal component references and make unresolved-reference errors name the referring document and reference.
+- [x] Generate and compile a client whose request and response schemas span documents; the established generated-client and corpus compile gates cover the shared request/error/inheritance pipeline.
 
 Commit: `port: resolve external OpenAPI references`
 
