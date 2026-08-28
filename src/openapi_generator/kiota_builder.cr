@@ -858,7 +858,7 @@ module OpenApiGenerator
       prop.type = prop_type
       # A non-required OpenAPI property can be absent from a payload, so it must
       # remain nilable even if its schema itself is not nullable.
-      prop_type.try(&.nullable=(schema.nullable || !required))
+      prop_type.try(&.nullable=(schema.nullable? || !required))
       prop.read_only = schema.read_only || false
       prop.write_only = schema.write_only || false
       prop.required = required
@@ -1040,7 +1040,7 @@ module OpenApiGenerator
       return false unless schema.type == "object"
       # In OpenAPI 3.1, nullable is a schema-level property; in 3.0 it's in the type array.
       # The MS Graph spec uses "nullable": true on the schema.
-      return false unless schema.nullable
+      return false unless schema.nullable?
       return false if Extensions::OpenApiSchemaExtensions.has_any_property?(schema)
       return false if Extensions::OpenApiSchemaExtensions.referenced_schema?(schema)
       return false if Extensions::OpenApiSchemaExtensions.enum?(schema)

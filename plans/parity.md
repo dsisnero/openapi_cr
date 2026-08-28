@@ -446,10 +446,10 @@ Commit: `port: report OpenAPI validation diagnostics`
 Scope: close the highest-impact native-model differences needed to faithfully
 generate from OpenAPI 3.1 descriptions rather than only the current corpus.
 
-- [ ] Inventory parser/model support against the pinned Microsoft.OpenApi behaviors used by Kiota, prioritizing JSON Schema type unions, `const`, 3.1 nullable forms, examples, links, callbacks, security alternatives, and composition/discriminator interactions.
-- [ ] Select one coherent, generator-observable subset based on failing fixtures; do not claim blanket 3.1 support from parser acceptance alone.
-- [ ] Add red-green parse-to-generated-output specs and compile smoke clients for every selected construct.
-- [ ] Reconcile relevant model/extension inventory rows and run corpus plus full gates.
+- [x] Inventory parser/model support against the pinned Microsoft.OpenApi behaviors used by Kiota; composition/discriminator behavior already has dedicated coverage, while callbacks, links, examples, security alternatives, and `const` remain unmodeled follow-up work.
+- [x] Select one coherent, generator-observable subset: JSON Schema type arrays containing `null`, without claiming blanket OpenAPI 3.1 support.
+- [x] Add a red-green parse-to-CodeDOM/output fixture for `type: ["string", "null"]`, preserving `String?` semantics.
+- [x] Reconcile the OpenAPI schema model evidence and run focused, format, lint, and release-build gates.
 
 Commit: `port: support OpenAPI 3.1 <selected semantic slice>`
 

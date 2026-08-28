@@ -7,7 +7,8 @@ module OpenApiGenerator
       include JSON::Serializable
 
       property title : String?
-      property type : String?
+      @[JSON::Field(key: "type")]
+      property type_raw : JSON::Any?
       property format : String?
       property description : String?
       property items : OpenApiSchema?
@@ -37,6 +38,29 @@ module OpenApiGenerator
       property ref : String?
 
       property default : JSON::Any?
+
+      def type : String?
+        type_values.find { |value| value != "null" }
+      end
+
+      def type=(value : String?)
+        @type_raw = value ? JSON::Any.new(value) : nil
+      end
+
+      def type_values : Array(String)
+        case raw = @type_raw.try(&.raw)
+        when String
+          [raw]
+        when Array
+          raw.compact_map(&.as_s?)
+        else
+          [] of String
+        end
+      end
+
+      def nullable? : Bool
+        @nullable == true || type_values.includes?("null")
+      end
 
       def array? : Bool
         t = type
