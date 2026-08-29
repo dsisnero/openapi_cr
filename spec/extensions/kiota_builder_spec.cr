@@ -560,6 +560,49 @@ describe "Path filtering" do
 end
 
 describe "Model trimming" do
+  it "stops recursive property creation at Kiota's model depth limit" do
+    schemas = (0...51).map do |index|
+      next_property = if index < 50
+                        %({"next":{"$ref":"#/components/schemas/Node#{index + 1}"}})
+                      else
+                        %({"value":{"type":"string"}})
+                      end
+      %("Node#{index}":{"type":"object","properties":#{next_property}})
+    end.join(",")
+    doc = OpenAPI::OpenApiDocument.from_json(%({
+      "openapi":"3.0.1", "info":{"title":"Depth","version":"1"},
+      "paths":{"/nodes":{"get":{"responses":{"200":{"description":"OK","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Node0"}}}}}}}},
+      "components":{"schemas":{#{schemas}}}
+    }))
+
+    builder = KiotaBuilder.new("Client", "Models")
+    builder.create_source_model(builder.create_uri_space(doc))
+    terminal = builder.models_namespace.not_nil!.find_child_by_name("Node50", find_in_child_elements: false).as(CodeDOM::CodeClass)
+
+    terminal.properties.should be_empty
+  end
+
+  it "rebuilds component declarations for each source model" do
+    first = OpenAPI::OpenApiDocument.from_json(%({
+      "openapi": "3.0.1", "info": {"title": "First", "version": "1"},
+      "paths": {"/first": {"get": {"responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/FirstModel"}}}}}}}},
+      "components": {"schemas": {"FirstModel": {"type": "object"}}}
+    }))
+    second = OpenAPI::OpenApiDocument.from_json(%({
+      "openapi": "3.0.1", "info": {"title": "Second", "version": "1"},
+      "paths": {"/second": {"get": {"responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SecondModel"}}}}}}}},
+      "components": {"schemas": {"SecondModel": {"type": "object"}}}
+    }))
+    builder = KiotaBuilder.new("Client", "Models")
+
+    builder.create_source_model(builder.create_uri_space(first))
+    builder.create_source_model(builder.create_uri_space(second))
+    models = builder.models_namespace.not_nil!
+
+    models.find_child_by_name("FirstModel", find_in_child_elements: false).should be_nil
+    models.find_child_by_name("SecondModel", find_in_child_elements: false).should_not be_nil
+  end
+
   it "materializes only component models reached from operations" do
     doc = OpenAPI::OpenApiDocument.from_json(%({
       "openapi": "3.0.1",

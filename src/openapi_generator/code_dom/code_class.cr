@@ -12,6 +12,7 @@ module OpenApiGenerator
       include ITypeDefinition
 
       @properties_by_wire_name : Hash(String, CodeProperty)
+      @property_names : Set(String)
 
       property discriminator_property_name : String? = nil
       property discriminator_mapping : Hash(String, String) = {} of String => String
@@ -23,6 +24,7 @@ module OpenApiGenerator
       def initialize(name : String = "")
         super(name)
         @properties_by_wire_name = {} of String => CodeProperty
+        @property_names = Set(String).new
       end
 
       # Kiota identifies Custom and QueryParameter properties by their wire
@@ -36,6 +38,7 @@ module OpenApiGenerator
         added = super(property1, *properties)
         added.each do |property|
           @properties_by_wire_name[property.wire_name.downcase] ||= property
+          @property_names << property.name.downcase
         end
         added
       end
@@ -47,14 +50,17 @@ module OpenApiGenerator
       def rename_child_element(old_name : String, new_name : String)
         property = find_child_by_name(old_name, find_in_child_elements: false).as?(CodeProperty)
         @properties_by_wire_name.delete(property.wire_name.downcase) if property
+        @property_names.delete(property.name.downcase) if property
         super
         @properties_by_wire_name[property.wire_name.downcase] ||= property if property
+        @property_names << property.name.downcase if property
       end
 
       def remove_child_element_by_name(*names : String)
         names.each do |name|
           if property = find_child_by_name(name, find_in_child_elements: false).as?(CodeProperty)
             @properties_by_wire_name.delete(property.wire_name.downcase)
+            @property_names.delete(property.name.downcase)
           end
         end
         super
@@ -98,8 +104,7 @@ module OpenApiGenerator
       end
 
       private def property_named?(name : String) : Bool
-        normalized_name = name.downcase
-        unordered_properties.any? { |property| property.name.downcase == normalized_name }
+        @property_names.includes?(name.downcase)
       end
 
       protected def original_property_defined_from_base_type(wire_name : String) : CodeProperty?

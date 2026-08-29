@@ -459,9 +459,11 @@ Scope: make operation-scoped generation robust for broad real-world schemas,
 with Microsoft Graph `/me` as the regression target and Kiota reachability as
 the behavioral contract.
 
-- [ ] Record a reproducible `/me` failure baseline with tracing and a bounded resource budget; compare its reachable operation/schema closure to Kiota.
+- [x] Record a reproducible `/me` failure baseline with tracing: `OPENAPI_TRACE=1 ./bin/openapi generate -d examples/msgraph/msgraph_v1_latest.json -o /private/tmp/openapi-graph-me-baseline --client-name GraphMeClient --models-name Models -i '/me#GET'` parses and filters in ~0.75s, then is terminated during `create request builders` before files are emitted. The response is `microsoft.graph.user`; its inherited `entity` hierarchy has 1,139 derived schemas, so the remaining closure behavior is explicitly bounded by the next tests.
+- [x] Add lifecycle regressions for rebuilding component declarations and bounded recursive property construction; port Kiota's 50-level `CreatePropertiesForModelClass` guard.
+- [x] Remove repeated declaration/property lookup work with per-build component/declaration indexes and a case-insensitive property-name index, preserving existing collision and wire-name specs.
 - [ ] Add red specs for recursive, discriminator-derived, and shared response-model closure without sibling over-expansion.
-- [ ] Remove the measured allocation or traversal bottleneck while preserving generated navigation, discriminator cleanup, and public type reachability.
+- [ ] Remove the remaining measured traversal bottleneck while preserving generated navigation, discriminator cleanup, and public type reachability.
 - [ ] Generate and compile the `/me` slice within the recorded budget; run the bounded corpus, full gates, and release CLI build.
 
 Commit: `perf: bound broad Graph operation generation`

@@ -15,6 +15,12 @@ module OpenApiGenerator
     @class_map : Hash(String, CodeDOM::CodeClass)
     @component_schemas : Hash(String, OpenAPI::OpenApiSchema)
     @derived_schema_names : Hash(String, Array(String))
+    # Kiota keeps its declarations in indexed namespaces. Keep the equivalent
+    # index here: repeatedly scanning the Models namespace turns a reachable
+    # Graph model closure into quadratic work as declarations accumulate.
+    @model_definitions : Hash(String, CodeDOM::CodeElement)
+    @model_creation_depth : Int32
+    @materialized_component_names : Set(String)
     @models_being_materialized : Set(String)
 
     def initialize(@client_namespace_name : String = "ApiClient", @models_namespace_name : String = "Models",
@@ -22,6 +28,9 @@ module OpenApiGenerator
       @class_map = {} of String => CodeDOM::CodeClass
       @component_schemas = {} of String => OpenAPI::OpenApiSchema
       @derived_schema_names = Hash(String, Array(String)).new { |hash, key| hash[key] = [] of String }
+      @model_definitions = {} of String => CodeDOM::CodeElement
+      @model_creation_depth = 0
+      @materialized_component_names = Set(String).new
       @models_being_materialized = Set(String).new
     end
 
@@ -111,6 +120,9 @@ module OpenApiGenerator
 
     def create_source_model(root : OpenAPI::OpenApiUrlTreeNode) : CodeDOM::CodeNamespace
       @root_namespace = CodeDOM::CodeNamespace.init_root_namespace
+      @model_definitions.clear
+      @model_creation_depth = 0
+      @materialized_component_names.clear
       if rn = @root_namespace
         code_namespace = rn.add_namespace(@client_namespace_name)
         @models_namespace = rn.add_namespace(@models_namespace_name)
@@ -177,6 +189,7 @@ module OpenApiGenerator
       return unless component_schema
 
       class_name = to_pascal_case(schema_name.split('.').last)
+      return if include_derived && @materialized_component_names.includes?(class_name)
       # A discriminator mapping and allOf inheritance can immediately lead
       # back to the class currently being built (DirectoryObject → User →
       # DirectoryObject in Microsoft Graph). Kiota uses a per-thread
@@ -188,14 +201,17 @@ module OpenApiGenerator
 
       @models_being_materialized << class_name
       begin
-        unless models.find_child_by_name(class_name, find_in_child_elements: false)
+        unless model_definition(class_name)
+          trace_model_materialization(class_name)
           if Extensions::OpenApiSchemaExtensions.enum?(component_schema) && !Extensions::OpenApiSchemaExtensions.has_any_property?(component_schema)
-            create_model_enum(models, component_schema, class_name)
+            remember_model_definition(create_model_enum(models, component_schema, class_name))
           else
-            create_model_class(models, component_schema, class_name)
+            remember_model_definition(create_model_class(models, component_schema, class_name))
           end
+          trace_model_materialization_progress
         end
         materialize_derived_models(class_name) if include_derived
+        @materialized_component_names << class_name if include_derived
       ensure
         @models_being_materialized.delete(class_name)
       end
@@ -207,6 +223,36 @@ module OpenApiGenerator
           materialize_component_by_reference("#/components/schemas/#{schema_name}") if @component_schemas.has_key?(schema_name)
         end
       end
+    end
+
+    private def model_definition(name : String) : CodeDOM::CodeElement?
+      if definition = @model_definitions[name]?
+        return definition
+      end
+      models = @models_namespace
+      return unless models
+      definition = models.find_child_by_name(name, find_in_child_elements: false)
+      @model_definitions[name] = definition if definition
+      definition
+    end
+
+    private def remember_model_definition(definition : CodeDOM::CodeElement) : CodeDOM::CodeElement
+      @model_definitions[definition.name] = definition
+      definition
+    end
+
+    private def trace_model_materialization_progress : Nil
+      return unless ENV["OPENAPI_TRACE"]? == "1"
+      count = @model_definitions.size
+      return unless count % 100 == 0
+
+      info!("component model materialization progress", model_count: count)
+    end
+
+    private def trace_model_materialization(class_name : String) : Nil
+      return unless ENV["OPENAPI_TRACE_VERBOSE"]? == "1"
+
+      info!("materializing component model", model_name: class_name, model_count: @model_definitions.size)
     end
 
     private def create_model_enum(
@@ -517,8 +563,8 @@ module OpenApiGenerator
                                   inline_response_enum_type(response_schema, parent_class, http_method) ||
                                   inline_response_type(response_schema, parent_class, http_method) ||
                                   resolve_type_for_schema(response_schema)
-        if (rt = code_method.return_type) && (mn = @models_namespace) && !rt.type_definition
-          rt.type_definition = mn.find_child_by_name(rt.name, find_in_child_elements: false)
+        if (rt = code_method.return_type) && !rt.type_definition
+          rt.type_definition = model_definition(rt.name)
         end
       else
         # A successful response without a schema is Kiota's void result. Crystal
@@ -594,11 +640,11 @@ module OpenApiGenerator
 
       base_name = parent_class.name.gsub(ITEM_REQUEST_BUILDER_SUFFIX, "").gsub(REQUEST_BUILDER_SUFFIX, "")
       class_name = "#{base_name}#{http_method.downcase.capitalize}Response"
-      definition = models.find_child_by_name(class_name, find_in_child_elements: false)
+      definition = model_definition(class_name)
       model = if definition.is_a?(CodeDOM::CodeClass)
                 definition
               else
-                create_model_class(models, schema, class_name)
+                remember_model_definition(create_model_class(models, schema, class_name)).as(CodeDOM::CodeClass)
               end
       type = CodeDOM::CodeType.new(name: class_name, namespace_name: @models_namespace_name)
       type.type_definition = model
@@ -616,11 +662,11 @@ module OpenApiGenerator
 
       base_name = parent_class.name.gsub(ITEM_REQUEST_BUILDER_SUFFIX, "").gsub(REQUEST_BUILDER_SUFFIX, "")
       enum_name = "#{base_name}#{http_method.downcase.capitalize}Response"
-      definition = models.find_child_by_name(enum_name, find_in_child_elements: false)
+      definition = model_definition(enum_name)
       enum_definition = if definition.is_a?(CodeDOM::CodeEnum)
                           definition
                         else
-                          create_model_enum(models, schema, enum_name)
+                          remember_model_definition(create_model_enum(models, schema, enum_name)).as(CodeDOM::CodeEnum)
                         end
       type = CodeDOM::CodeType.new(name: enum_name, namespace_name: @models_namespace_name)
       type.type_definition = enum_definition
@@ -641,11 +687,11 @@ module OpenApiGenerator
 
       base_name = parent_class.name.gsub(ITEM_REQUEST_BUILDER_SUFFIX, "").gsub(REQUEST_BUILDER_SUFFIX, "")
       class_name = "#{base_name}#{http_method.downcase.capitalize}Response#{intersection_schema?(schema) ? "Intersection" : "Union"}"
-      definition = models.find_child_by_name(class_name, find_in_child_elements: false)
+      definition = model_definition(class_name)
       union_class = if definition.is_a?(CodeDOM::CodeClass)
                       definition
                     else
-                      create_composed_class(models, schema, class_name, parent_class.name)
+                      remember_model_definition(create_composed_class(models, schema, class_name, parent_class.name)).as(CodeDOM::CodeClass)
                     end
       type = CodeDOM::CodeType.new(name: class_name, namespace_name: @models_namespace_name)
       type.type_definition = union_class
@@ -796,36 +842,46 @@ module OpenApiGenerator
         end
       end
 
-      required_names = if (req = schema.required) && req.is_a?(Array)
-                         req.map(&.to_s).to_set
-                       else
-                         Set(String).new
-                       end
+      # Port of Kiota's CreatePropertiesForModelClass depth guard. The class
+      # stays declared so references remain valid; only its recursive member
+      # expansion stops at the documented limit.
+      return klass if @model_creation_depth >= 50
 
-      has_parent = !klass.parent_class_name.empty?
-      if props = schema.properties
-        props.each do |prop_name, prop_schema|
-          next if has_parent && prop_name.starts_with?('@')
-          sanitized = sanitize_property_name(prop_name)
-          create_property_for_schema(klass, sanitized, prop_schema, original_name: prop_name, required: required_names.includes?(prop_name))
+      @model_creation_depth += 1
+      begin
+        required_names = if (req = schema.required) && req.is_a?(Array)
+                           req.map(&.to_s).to_set
+                         else
+                           Set(String).new
+                         end
+
+        has_parent = !klass.parent_class_name.empty?
+        if props = schema.properties
+          props.each do |prop_name, prop_schema|
+            next if has_parent && prop_name.starts_with?('@')
+            sanitized = sanitize_property_name(prop_name)
+            create_property_for_schema(klass, sanitized, prop_schema, original_name: prop_name, required: required_names.includes?(prop_name))
+          end
         end
-      end
 
-      if intersection_schema?(schema)
-        add_intersection_properties(klass, schema)
-      end
+        if intersection_schema?(schema)
+          add_intersection_properties(klass, schema)
+        end
 
-      if all_of = schema.all_of
-        all_of.each do |member|
-          if member_props = member.properties
-            member_props.each do |prop_name, prop_schema|
-              next if has_parent && prop_name.starts_with?('@')
-              sanitized = sanitize_property_name(prop_name)
-              next if klass.properties.any? { |property| property.name == sanitized }
-              create_property_for_schema(klass, sanitized, prop_schema, original_name: prop_name, required: required_names.includes?(prop_name))
+        if all_of = schema.all_of
+          all_of.each do |member|
+            if member_props = member.properties
+              member_props.each do |prop_name, prop_schema|
+                next if has_parent && prop_name.starts_with?('@')
+                sanitized = sanitize_property_name(prop_name)
+                next if klass.properties.any? { |property| property.name == sanitized }
+                create_property_for_schema(klass, sanitized, prop_schema, original_name: prop_name, required: required_names.includes?(prop_name))
+              end
             end
           end
         end
+      ensure
+        @model_creation_depth -= 1
       end
       klass
     end
@@ -1065,9 +1121,7 @@ module OpenApiGenerator
       elsif name = Extensions::OpenApiSchemaExtensions.class_name(schema)
         materialize_referenced_model(schema)
         ct = CodeDOM::CodeType.new(name: to_pascal_case(name), namespace_name: @models_namespace_name)
-        if mn = @models_namespace
-          ct.type_definition = mn.find_child_by_name(ct.name, find_in_child_elements: false)
-        end
+        ct.type_definition = model_definition(ct.name)
         ct
       elsif Extensions::OpenApiSchemaExtensions.enum?(schema)
         CodeDOM::CodeType.new(name: "string")
