@@ -56,6 +56,26 @@ module OpenApiGenerator
         @discriminator_information = value
       end
 
+      def clone : CodeComposedTypeBase
+        copy = case self
+               when CodeUnionType        then CodeUnionType.new(name)
+               when CodeIntersectionType then CodeIntersectionType.new(name)
+               else                           raise "unknown composed type #{self.class}"
+               end
+        copy.collection_kind = collection_kind
+        copy.nullable = nullable?
+        copy.action_of = action_of
+        copy.target_namespace = target_namespace
+        types.each { |type| copy.add_type(type.clone) }
+        if discriminator = @discriminator_information
+          information = DiscriminatorInformation.new
+          information.discriminator_property_name = discriminator.discriminator_property_name
+          copy.discriminator_information = information
+        end
+        copy.parent = parent
+        copy
+      end
+
       private def normalize_key(code_type : CodeType) : String
         "#{code_type.name}_#{code_type.collection_kind}"
       end

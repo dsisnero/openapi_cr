@@ -62,6 +62,7 @@ module OpenApiGenerator
       end
 
       def apply : Nil
+        convert_composed_types_to_wrappers(@root)
         add_namespace_imports(@root)
         disambiguate_class_names(@root)
         replace_reserved_names(@root)
@@ -74,6 +75,88 @@ module OpenApiGenerator
         move_request_builder_properties_to_base_type(@root)
         add_query_parameter_mapper_methods(@root)
         add_backing_store_to_models(@root) if @@uses_backing_store
+      end
+
+      # Port of CommonLanguageRefiner.ConvertUnionTypesToWrapper with Crystal's
+      # top-level model layout. Kiota keeps anyOf/oneOf in the CodeDOM until a
+      # language refiner knows whether it needs a concrete wrapper. Crystal
+      # needs one to serialize the value, but creating it here avoids recursively
+      # flattening every nested intersection while the OpenAPI model is built.
+      private def convert_composed_types_to_wrappers(current : CodeDOM::CodeNamespace) : Nil
+        current.classes.dup.each do |klass|
+          klass.properties.each do |property|
+            if composed = property.type.as?(CodeDOM::CodeComposedTypeBase)
+              property.type = convert_composed_type_to_wrapper(klass, composed)
+            end
+          end
+
+          klass.methods.each do |method|
+            if composed = method.return_type.as?(CodeDOM::CodeComposedTypeBase)
+              method.return_type = convert_composed_type_to_wrapper(klass, composed)
+            end
+            method.parameters.each do |parameter|
+              if composed = parameter.type.as?(CodeDOM::CodeComposedTypeBase)
+                parameter.type = convert_composed_type_to_wrapper(klass, composed)
+              end
+            end
+            method.error_mappings.each do |status, error_type|
+              if composed = error_type.as?(CodeDOM::CodeComposedTypeBase)
+                method.error_mappings[status] = convert_composed_type_to_wrapper(klass, composed)
+              end
+            end
+          end
+
+          klass.get_child_elements(inner_only: true).each do |child|
+            next unless indexer = child.as?(CodeDOM::CodeIndexer)
+            if composed = indexer.return_type.as?(CodeDOM::CodeComposedTypeBase)
+              indexer.return_type = convert_composed_type_to_wrapper(klass, composed)
+            end
+          end
+        end
+
+        current.namespaces.each { |child_ns| convert_composed_types_to_wrappers(child_ns) }
+      end
+
+      private def convert_composed_type_to_wrapper(klass : CodeDOM::CodeClass, composed : CodeDOM::CodeComposedTypeBase) : CodeDOM::CodeType
+        namespace = composed.target_namespace || klass.parent.as?(CodeDOM::CodeNamespace)
+        raise "composed type #{composed.name} has no target namespace" unless namespace
+
+        wrapper_name = composed.name
+        if existing = namespace.find_child_by_name(wrapper_name, find_in_child_elements: false).as?(CodeDOM::CodeClass)
+          if existing.original_composed_type
+            return composed_wrapper_type(existing, composed)
+          end
+          wrapper_name = "#{wrapper_name}Wrapper"
+        end
+
+        if existing = namespace.find_child_by_name(wrapper_name, find_in_child_elements: false).as?(CodeDOM::CodeClass)
+          if existing.original_composed_type
+            return composed_wrapper_type(existing, composed)
+          end
+          raise "cannot create composed wrapper #{wrapper_name}: declaration already exists"
+        end
+
+        composed.name = wrapper_name
+        wrapper = CodeDOM::CodeClass.new(name: wrapper_name)
+        wrapper.kind = CodeDOM::CodeClassKind::Model
+        wrapper.original_composed_type = composed
+        composed.types.each do |member_type|
+          property = CodeDOM::CodeProperty.new(name: member_type.name)
+          property.kind = CodeDOM::CodePropertyKind::Custom
+          property.type = member_type.clone
+          wrapper.add_property(property)
+        end
+        namespace.add_class(wrapper)
+        composed_wrapper_type(wrapper, composed)
+      end
+
+      private def composed_wrapper_type(wrapper : CodeDOM::CodeClass, composed : CodeDOM::CodeComposedTypeBase) : CodeDOM::CodeType
+        type = CodeDOM::CodeType.new(name: wrapper.name)
+        type.type_definition = wrapper
+        type.collection_kind = composed.collection_kind
+        type.nullable = composed.nullable?
+        type.action_of = composed.action_of
+        type
       end
 
       # Port of RubyRefiner.AddNamespaceModuleImports.
@@ -110,7 +193,7 @@ module OpenApiGenerator
         current_ns = ns.name
 
         klass.properties.each do |property|
-          next unless property_type = property.type
+          next unless property_type = property.type.as?(CodeDOM::CodeType)
           next unless property_type.namespace_name.empty?
 
           target_ns = resolve_type_namespace(property_type, current_ns)
@@ -118,7 +201,7 @@ module OpenApiGenerator
         end
 
         klass.methods.each do |meth|
-          if (return_type = meth.return_type) && return_type.namespace_name.empty?
+          if (return_type = meth.return_type.as?(CodeDOM::CodeType)) && return_type.namespace_name.empty?
             target_ns = resolve_type_namespace(return_type, current_ns)
             return_type.namespace_name = target_ns if target_ns
           end
@@ -129,7 +212,7 @@ module OpenApiGenerator
             end
           end
           meth.error_mappings.each_value do |error_type|
-            next unless error_type
+            next unless error_type = error_type.as?(CodeDOM::CodeType)
             next unless error_type.namespace_name.empty?
             target_ns = resolve_type_namespace(error_type, current_ns)
             error_type.namespace_name = target_ns if target_ns
@@ -249,11 +332,11 @@ module OpenApiGenerator
       private def correct_core_types(current : CodeDOM::CodeNamespace) : Nil
         current.classes.each do |klass|
           klass.properties.each do |prop|
-            correct_code_type(prop.type)
+            correct_code_type(prop.type.as?(CodeDOM::CodeType))
           end
 
           klass.methods.each do |method|
-            correct_code_type(method.return_type)
+            correct_code_type(method.return_type.as?(CodeDOM::CodeType))
             method.parameters.each do |param|
               correct_code_type(param.type.as?(CodeDOM::CodeType))
             end
@@ -435,13 +518,13 @@ module OpenApiGenerator
 
       private def update_type_in_properties(klass : CodeDOM::CodeClass, old_name : String, new_name : String) : Nil
         klass.properties.each do |prop|
-          update_type(prop.type, old_name, new_name)
+          update_type(prop.type.as?(CodeDOM::CodeType), old_name, new_name)
         end
       end
 
       private def update_type_in_methods(klass : CodeDOM::CodeClass, old_name : String, new_name : String) : Nil
         klass.methods.each do |meth|
-          update_type(meth.return_type, old_name, new_name)
+          update_type(meth.return_type.as?(CodeDOM::CodeType), old_name, new_name)
         end
       end
 

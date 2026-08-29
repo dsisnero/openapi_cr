@@ -3,7 +3,7 @@ require "../spec_helper"
 include OpenApiGenerator
 
 describe "Union type generation" do
-  it "generates discriminated union wrapper for oneOf schemas" do
+  it "keeps oneOf properties as CodeDOM unions until refinement" do
     json = %({
       "openapi": "3.0.1",
       "info": {"title": "Test", "version": "1.0.0"},
@@ -34,15 +34,17 @@ describe "Union type generation" do
     tree = builder.create_uri_space(doc)
     builder.create_source_model(tree)
 
-    if mn = builder.models_namespace
-      union_class = mn.find_child_by_name("ItemValueUnion", find_in_child_elements: false)
-      union_class.should_not be_nil
-      if uc = union_class.as?(CodeDOM::CodeClass)
-        props = uc.properties
-        props.any? { |p| p.name == "__type" }.should be_true
-        props.size.should eq(4)
-      end
-    end
+    mn = builder.models_namespace.not_nil!
+    item = mn.find_child_by_name("Item", find_in_child_elements: false).as(CodeDOM::CodeClass)
+    union = item.properties.find!(&.name.==("value")).type.as?(CodeDOM::CodeUnionType)
+    union.should_not be_nil
+    union.not_nil!.types.map(&.name).should eq(["boolean", "integer", "string"])
+    mn.find_child_by_name("ItemValueUnion", find_in_child_elements: false).should be_nil
+
+    Refiners::CrystalRefiner.refine(builder.root_namespace.not_nil!)
+    wrapper = mn.find_child_by_name("ItemValueUnion", find_in_child_elements: false).as(CodeDOM::CodeClass)
+    wrapper.original_composed_type.should be_a(CodeDOM::CodeUnionType)
+    wrapper.properties.map(&.name).should eq(["boolean", "integer", "string"])
   end
 
   it "resolves requires for union variant model references" do

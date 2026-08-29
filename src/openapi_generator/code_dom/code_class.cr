@@ -20,6 +20,7 @@ module OpenApiGenerator
       property parent_class_name : String = ""
       property api_root_url : String = ""
       property module_wrappers : Array(String) = [] of String
+      property original_composed_type : CodeComposedTypeBase? = nil
 
       def initialize(name : String = "")
         super(name)

@@ -39,12 +39,12 @@ describe "operation query parameter construction" do
 
     status = query_parameters.properties.find!(&.name.==("status"))
     (status.deprecation || raise "status query parameter was not marked deprecated").description.should contain("deprecated")
-    status_enum = status.type.not_nil!.type_definition.as(CodeDOM::CodeEnum)
+    status_enum = status.type.as(CodeDOM::CodeType).type_definition.as(CodeDOM::CodeEnum)
     status_enum.options.map(&.serialization_name).should eq(["open", "closed"])
 
     tags = query_parameters.properties.find!(&.name.==("tags"))
     tags.type.not_nil!.collection_kind.should eq(CodeDOM::CodeTypeCollectionKind::Array)
-    tags.type.not_nil!.type_definition.should be_a(CodeDOM::CodeEnum)
+    tags.type.as(CodeDOM::CodeType).type_definition.should be_a(CodeDOM::CodeEnum)
 
     tmpdir = File.join(Dir.tempdir, "query_parameter_contract_#{Random.rand(99999)}")
     Dir.mkdir_p(tmpdir)

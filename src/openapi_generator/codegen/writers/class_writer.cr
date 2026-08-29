@@ -150,7 +150,7 @@ module OpenApiGenerator
 
           prop_name = prop.name
           wire_name = prop.wire_name
-          type_name = property_writer.resolve_type_name(prop.type, true)
+          type_name = property_writer.resolve_type_name(prop.type.as?(CodeDOM::CodeType), true)
 
           extractor = property_writer.backing_store_json_extractor(wire_name, type_name)
           setter = property_writer.backing_store_setter_expr(prop_name, type_name)
@@ -252,7 +252,7 @@ module OpenApiGenerator
       end
 
       private def crystal_type_for_property(prop : CodeDOM::CodeProperty) : String
-        return "Nil" unless t = prop.type
+        return "Nil" unless t = prop.type.as?(CodeDOM::CodeType)
         base = case t.name.downcase
                when "string"                      then "String"
                when "integer", "int32"            then "Int32"

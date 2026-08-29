@@ -189,13 +189,13 @@ module OpenApiGenerator
         end
 
         klass.properties.each do |prop|
-          add_type_ref_with_ns(prop.type, klass, refs)
+          add_type_ref_with_ns(prop.type.as?(CodeDOM::CodeType), klass, refs)
         end
 
         klass.methods.each do |meth|
-          add_type_ref_with_ns(meth.return_type, klass, refs)
+          add_type_ref_with_ns(meth.return_type.as?(CodeDOM::CodeType), klass, refs)
           meth.error_mappings.each_value do |error_type|
-            add_type_ref_with_ns(error_type, klass, refs)
+            add_type_ref_with_ns(error_type.as?(CodeDOM::CodeType), klass, refs)
           end
         end
 
@@ -327,13 +327,13 @@ module OpenApiGenerator
         end
 
         klass.properties.each do |prop|
-          add_type_refs(prop.type, klass.name, klass_ns, refs)
+          add_type_refs(prop.type.as?(CodeDOM::CodeType), klass.name, klass_ns, refs)
         end
 
         klass.methods.each do |meth|
-          add_type_refs(meth.return_type, klass.name, klass_ns, refs)
+          add_type_refs(meth.return_type.as?(CodeDOM::CodeType), klass.name, klass_ns, refs)
           meth.error_mappings.each_value do |error_type|
-            add_type_refs(error_type, klass.name, klass_ns, refs)
+            add_type_refs(error_type.as?(CodeDOM::CodeType), klass.name, klass_ns, refs)
           end
         end
 

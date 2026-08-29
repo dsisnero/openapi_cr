@@ -25,7 +25,7 @@ describe "inline object property naming" do
       .as(CodeDOM::CodeClass)
     unrefined_git_ref.unordered_properties.map(&.name).should contain("object")
     unrefined_git_ref.unordered_properties.find!(&.name.==("object"))
-      .type.not_nil!.type_definition.should be_nil
+      .type.as(CodeDOM::CodeType).type_definition.should be_nil
     Refiners::CrystalRefiner.refine(builder.root_namespace.not_nil!)
 
     git_ref = builder.models_namespace.not_nil!

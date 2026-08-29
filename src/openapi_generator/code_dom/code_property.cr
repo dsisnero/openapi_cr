@@ -12,7 +12,7 @@ module OpenApiGenerator
       property deprecation : DeprecationInformation? = nil
       property original_property_from_base_type : CodeProperty? = nil
 
-      @type : CodeType? = nil
+      @type : CodeTypeBase? = nil
 
       @required : Bool = false
 
@@ -39,11 +39,11 @@ module OpenApiGenerator
         @documentation = value
       end
 
-      def type : CodeType?
+      def type : CodeTypeBase?
         @type
       end
 
-      def type=(value : CodeType?)
+      def type=(value : CodeTypeBase?)
         ensure_elements_are_children(value)
         @type = value
       end

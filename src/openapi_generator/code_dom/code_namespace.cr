@@ -185,11 +185,11 @@ module OpenApiGenerator
           end
 
           klass.properties.each do |prop|
-            update_code_type(prop.type, renames)
+            update_code_type(prop.type.as?(CodeType), renames)
           end
 
           klass.methods.each do |method|
-            update_code_type(method.return_type, renames)
+            update_code_type(method.return_type.as?(CodeType), renames)
             method.parameters.each do |param|
               if ct = param.type.as?(CodeType)
                 update_code_type(ct, renames)

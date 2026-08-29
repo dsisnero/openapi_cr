@@ -24,11 +24,6 @@ module OpenApiGenerator
     @model_creation_depth : Int32
     @materialized_component_names : Set(String)
     @models_being_materialized : Set(String)
-    # Kiota's declaration lifecycle detects a model declaration already being
-    # built. Intersections are flattened into Crystal model classes, so retain
-    # the equivalent lifecycle by source-schema identity while their properties
-    # are being expanded.
-    @intersection_classes_being_built : Hash(UInt64, CodeDOM::CodeClass)
 
     def initialize(@client_namespace_name : String = "ApiClient", @models_namespace_name : String = "Models",
                    @structured_mime_types : Array(String) = ["application/json", "text/plain", "application/x-www-form-urlencoded", "multipart/form-data"])
@@ -39,7 +34,6 @@ module OpenApiGenerator
       @model_creation_depth = 0
       @materialized_component_names = Set(String).new
       @models_being_materialized = Set(String).new
-      @intersection_classes_being_built = {} of UInt64 => CodeDOM::CodeClass
     end
 
     def create_uri_space(doc : OpenAPI::OpenApiDocument) : OpenAPI::OpenApiUrlTreeNode
@@ -131,7 +125,6 @@ module OpenApiGenerator
       @model_definitions.clear
       @model_creation_depth = 0
       @materialized_component_names.clear
-      @intersection_classes_being_built.clear
       if rn = @root_namespace
         code_namespace = rn.add_namespace(@client_namespace_name)
         @models_namespace = rn.add_namespace(@models_namespace_name)
@@ -240,7 +233,13 @@ module OpenApiGenerator
       end
       models = @models_namespace
       return unless models
-      definition = models.find_child_by_name(name, find_in_child_elements: false)
+      # Only top-level model declarations belong in this index. A recursive
+      # lookup can accidentally return an enum option (for example Graph's
+      # `PrinterProcessingStateDetail::Deleted`) instead of the `Deleted`
+      # model, which then prevents the referenced model from materializing.
+      definition = models.get_child_elements(inner_only: true).find do |child|
+        child.name == name && (child.is_a?(CodeDOM::CodeClass) || child.is_a?(CodeDOM::CodeEnum))
+      end
       @model_definitions[name] = definition if definition
       definition
     end
@@ -572,7 +571,7 @@ module OpenApiGenerator
                                   inline_response_enum_type(response_schema, parent_class, http_method) ||
                                   inline_response_type(response_schema, parent_class, http_method) ||
                                   resolve_type_for_schema(response_schema)
-        if (rt = code_method.return_type) && !rt.type_definition
+        if (rt = code_method.return_type.as?(CodeDOM::CodeType)) && !rt.type_definition
           rt.type_definition = model_definition(rt.name)
         end
       else
@@ -597,18 +596,14 @@ module OpenApiGenerator
         content_type = content_type_from_body(body)
         if content_type && (media = body.content[content_type]?)
           if body_schema = media.schema
-            # Kiota represents meaningful anyOf object members as an
-            # intersection. Crystal renders that as one flattened model.
-            if ((one_of = body_schema.one_of) && !one_of.empty?) || ((any_of = body_schema.any_of) && !any_of.empty?)
+            if target = unwrap_lonely_nullable_any_of(body_schema)
+              add_body_parameter(code_method, target)
+            elsif ((one_of = body_schema.one_of) && !one_of.empty?) || ((any_of = body_schema.any_of) && !any_of.empty?)
               composed_name = "#{to_pascal_case(node_navigation_name(current_node))}RequestBody#{intersection_schema?(body_schema) ? "Intersection" : "Union"}"
-              if models_namespace = @models_namespace
-                composed_class = create_composed_class(models_namespace, body_schema, composed_name, "")
-                body_param = CodeDOM::CodeParameter.new(name: "body")
-                body_param.kind = CodeDOM::CodeParameterKind::RequestBody
-                body_param.type = CodeDOM::CodeType.new(name: composed_name)
-                body_param.type.as(CodeDOM::CodeType).type_definition = composed_class
-                code_method.add_parameter(body_param)
-              end
+              body_param = CodeDOM::CodeParameter.new(name: "body")
+              body_param.kind = CodeDOM::CodeParameterKind::RequestBody
+              body_param.type = create_composed_type(body_schema, composed_name)
+              code_method.add_parameter(body_param)
             else
               add_body_parameter(code_method, body_schema)
             end
@@ -642,7 +637,7 @@ module OpenApiGenerator
       schema : OpenAPI::OpenApiSchema,
       parent_class : CodeDOM::CodeClass,
       http_method : String,
-    ) : CodeDOM::CodeType?
+    ) : CodeDOM::CodeTypeBase?
       return nil if schema.ref
       return nil unless Extensions::OpenApiSchemaExtensions.object?(schema)
       return nil unless models = @models_namespace
@@ -686,25 +681,19 @@ module OpenApiGenerator
       schema : OpenAPI::OpenApiSchema,
       parent_class : CodeDOM::CodeClass,
       http_method : String,
-    ) : CodeDOM::CodeType?
+    ) : CodeDOM::CodeTypeBase?
+      if target = unwrap_lonely_nullable_any_of(schema)
+        return resolve_type_for_schema(target)
+      end
       one_of = schema.one_of
       any_of = schema.any_of
       has_one_of = one_of && !one_of.empty?
       has_any_of = any_of && !any_of.empty?
       return nil unless has_one_of || has_any_of
-      return nil unless models = @models_namespace
 
       base_name = parent_class.name.gsub(ITEM_REQUEST_BUILDER_SUFFIX, "").gsub(REQUEST_BUILDER_SUFFIX, "")
       class_name = "#{base_name}#{http_method.downcase.capitalize}Response#{intersection_schema?(schema) ? "Intersection" : "Union"}"
-      definition = model_definition(class_name)
-      union_class = if definition.is_a?(CodeDOM::CodeClass)
-                      definition
-                    else
-                      remember_model_definition(create_composed_class(models, schema, class_name, parent_class.name)).as(CodeDOM::CodeClass)
-                    end
-      type = CodeDOM::CodeType.new(name: class_name, namespace_name: @models_namespace_name)
-      type.type_definition = union_class
-      type
+      create_composed_type(schema, class_name)
     end
 
     private def inline_collection_response_type(
@@ -895,6 +884,7 @@ module OpenApiGenerator
       klass
     end
 
+    # ameba:disable Metrics/CyclomaticComplexity
     private def create_property_for_schema(
       parent_class : CodeDOM::CodeClass,
       property_name : String,
@@ -903,16 +893,13 @@ module OpenApiGenerator
       required : Bool = false,
       original_name : String? = nil,
     )
-      # oneOf stays a union wrapper. Object anyOf is an intersection model.
-      if ((one_of = schema.one_of) && !one_of.empty?) || ((any_of = schema.any_of) && !any_of.empty?)
+      unwrapped_nullable = false
+      if target = unwrap_lonely_nullable_any_of(schema)
+        prop_type = resolve_type_for_schema(target)
+        unwrapped_nullable = true
+      elsif ((one_of = schema.one_of) && !one_of.empty?) || ((any_of = schema.any_of) && !any_of.empty?)
         union_class_name = composed_class_name(parent_class.name, property_name, schema)
-        if models_namespace = @models_namespace
-          union_class = create_composed_class(models_namespace, schema, union_class_name, parent_class.name)
-          prop_type = CodeDOM::CodeType.new(name: union_class_name, namespace_name: @models_namespace_name)
-          prop_type.type_definition = union_class
-        else
-          prop_type = resolve_type_for_schema(schema)
-        end
+        prop_type = create_composed_type(schema, union_class_name)
       else
         prop_type = resolve_type_for_schema(schema)
       end
@@ -922,7 +909,7 @@ module OpenApiGenerator
       prop.type = prop_type
       # A non-required OpenAPI property can be absent from a payload, so it must
       # remain nilable even if its schema itself is not nullable.
-      prop_type.try(&.nullable=(schema.nullable? || !required))
+      prop_type.try(&.nullable=(schema.nullable? || !required || unwrapped_nullable))
       prop.read_only = schema.read_only || false
       prop.write_only = schema.write_only || false
       prop.required = required
@@ -936,55 +923,54 @@ module OpenApiGenerator
       prop
     end
 
-    private def create_union_class(
-      ns : CodeDOM::CodeNamespace,
-      schema : OpenAPI::OpenApiSchema,
-      class_name : String,
-      parent_class_name : String,
-    ) : CodeDOM::CodeClass
-      union_members = schema.one_of || schema.any_of || [] of OpenAPI::OpenApiSchema
-      klass = CodeDOM::CodeClass.new(name: class_name)
-      klass.kind = CodeDOM::CodeClassKind::Model
+    # Port of KiotaBuilder.CreateComposedModelDeclaration. Preserve OpenAPI
+    # composition in the CodeDOM; language refiners decide whether a target
+    # needs a wrapper class. Eagerly flattening anyOf recursively creates one
+    # class for every nested combination in large descriptions such as Graph.
+    private def create_composed_type(schema : OpenAPI::OpenApiSchema, class_name : String) : CodeDOM::CodeComposedTypeBase
+      composed = if intersection_schema?(schema)
+                   CodeDOM::CodeIntersectionType.new(class_name)
+                 else
+                   CodeDOM::CodeUnionType.new(class_name)
+                 end
+      composed.target_namespace = @models_namespace
 
-      # Add discriminator field
-      disc_prop = CodeDOM::CodeProperty.new(name: "__type")
-      disc_prop.kind = CodeDOM::CodePropertyKind::Custom
-      disc_prop.type = CodeDOM::CodeType.new(name: "string")
-      klass.add_property(disc_prop)
-
-      # Add each union variant as a nullable property
-      union_members.each_with_index do |member, index|
-        variant_name = member_type_name(member, index)
-        variant_prop = CodeDOM::CodeProperty.new(name: variant_name)
-        variant_prop.kind = CodeDOM::CodePropertyKind::Custom
-        if member_ref = member.ref
-          materialize_referenced_model(member)
-          variant_prop.type = CodeDOM::CodeType.new(
-            name: to_pascal_case(member_ref.split('/').last.split('.').last),
-            namespace_name: @models_namespace_name
-          )
-          if type_def = ns.find_child_by_name(variant_prop.type.as(CodeDOM::CodeType).name, find_in_child_elements: false)
-            variant_prop.type.as(CodeDOM::CodeType).type_definition = type_def if type_def.is_a?(CodeDOM::ITypeDefinition)
-          end
-        elsif member.type
-          variant_prop.type = resolve_type_for_schema(member)
-        end
-        klass.add_property(variant_prop)
+      members = schema.any_of || schema.one_of || [] of OpenAPI::OpenApiSchema
+      members.each_with_index do |member, index|
+        member_type = composed_member_type(member, class_name, index)
+        composed.add_type(member_type) unless composed.contains_type?(member_type)
       end
-
-      ns.add_class(klass)
-      klass
+      composed
     end
 
-    private def create_composed_class(
-      ns : CodeDOM::CodeNamespace,
-      schema : OpenAPI::OpenApiSchema,
-      class_name : String,
-      parent_class_name : String,
-    ) : CodeDOM::CodeClass
-      return create_intersection_class(ns, schema, class_name) if intersection_schema?(schema)
+    private def composed_member_type(member : OpenAPI::OpenApiSchema, composed_name : String, index : Int32) : CodeDOM::CodeType
+      if Extensions::OpenApiSchemaExtensions.object?(member) && member.ref.nil? &&
+         Extensions::OpenApiSchemaExtensions.has_any_property?(member)
+        member_name = composed_member_class_name(composed_name, index)
+        if models = @models_namespace
+          definition = model_definition(member_name)
+          model = if definition.is_a?(CodeDOM::CodeClass)
+                    definition
+                  else
+                    remember_model_definition(create_model_class(models, member, member_name)).as(CodeDOM::CodeClass)
+                  end
+          type = CodeDOM::CodeType.new(name: member_name, namespace_name: @models_namespace_name)
+          type.type_definition = model
+          return type
+        end
+      end
 
-      create_union_class(ns, schema, class_name, parent_class_name)
+      resolve_type_for_schema(member) || CodeDOM::CodeType.new(name: "object")
+    end
+
+    private def composed_member_class_name(composed_name : String, index : Int32) : String
+      suffix = "Member#{index + 1}"
+      name = "#{composed_name}#{suffix}"
+      return name if name.size <= MAX_COMPOSED_CLASS_NAME_LENGTH
+
+      digest = Digest::SHA256.hexdigest(name)[0, 16]
+      prefix_size = MAX_COMPOSED_CLASS_NAME_LENGTH - digest.size - 1
+      "#{name[0, prefix_size]}#{digest}"
     end
 
     # Crystal emits one file per generated model. Preserve the descriptive
@@ -999,39 +985,6 @@ module OpenApiGenerator
       digest = Digest::SHA256.hexdigest(name)[0, 16]
       prefix_size = MAX_COMPOSED_CLASS_NAME_LENGTH - digest.size - 1
       "#{name[0, prefix_size]}#{digest}"
-    end
-
-    private def create_intersection_class(
-      ns : CodeDOM::CodeNamespace,
-      schema : OpenAPI::OpenApiSchema,
-      class_name : String,
-    ) : CodeDOM::CodeClass
-      if existing = ns.find_child_by_name(class_name, find_in_child_elements: false)
-        return existing.as(CodeDOM::CodeClass) if existing.is_a?(CodeDOM::CodeClass)
-      end
-      schema_identity = schema.object_id
-      if existing = @intersection_classes_being_built[schema_identity]?
-        return existing
-      end
-
-      klass = CodeDOM::CodeClass.new(name: class_name)
-      klass.kind = CodeDOM::CodeClassKind::Model
-      ns.add_class(klass)
-      # Intersection wrappers are rendered as flattened model classes in
-      # Crystal. Apply Kiota's CreatePropertiesForModelClass depth guard here
-      # too: nested anyOf object properties otherwise bypass that guard and
-      # recursively synthesize an unbounded series of wrapper classes.
-      return klass if @model_creation_depth >= 50
-
-      @intersection_classes_being_built[schema_identity] = klass
-      @model_creation_depth += 1
-      begin
-        add_intersection_properties(klass, schema)
-      ensure
-        @model_creation_depth -= 1
-        @intersection_classes_being_built.delete(schema_identity)
-      end
-      klass
     end
 
     private def intersection_schema?(schema : OpenAPI::OpenApiSchema) : Bool
@@ -1157,7 +1110,7 @@ module OpenApiGenerator
           ct.collection_kind = CodeDOM::CodeTypeCollectionKind::Array
         end
         ct
-      elsif name = Extensions::OpenApiSchemaExtensions.class_name(schema)
+      elsif schema.ref && (name = Extensions::OpenApiSchemaExtensions.class_name(schema))
         materialize_referenced_model(schema)
         ct = CodeDOM::CodeType.new(name: to_pascal_case(name), namespace_name: @models_namespace_name)
         ct.type_definition = model_definition(ct.name)
@@ -1437,7 +1390,7 @@ module OpenApiGenerator
           method.parameters.each do |parameter|
             case parameter.kind
             when CodeDOM::CodeParameterKind::RequestBody
-              collect_type_references(parameter.type.as?(CodeDOM::CodeType), definitions, refs, queue)
+              collect_type_references(parameter.type, definitions, refs, queue)
             when CodeDOM::CodeParameterKind::RequestConfiguration
               if configuration = parameter.type.as?(CodeDOM::CodeType)
                 if configuration_class = configuration.type_definition.as?(CodeDOM::CodeClass)
@@ -1456,24 +1409,29 @@ module OpenApiGenerator
       klass.properties.each { |property| collect_type_references(property.type, definitions, refs, queue) }
       klass.methods.each do |method|
         collect_type_references(method.return_type, definitions, refs, queue)
-        method.parameters.each { |parameter| collect_type_references(parameter.type.as?(CodeDOM::CodeType), definitions, refs, queue) }
+        method.parameters.each { |parameter| collect_type_references(parameter.type, definitions, refs, queue) }
         method.error_mappings.each_value { |error_type| collect_type_references(error_type, definitions, refs, queue) }
       end
       klass.get_child_elements(inner_only: true).each do |child|
         if indexer = child.as?(CodeDOM::CodeIndexer)
-          collect_type_references(indexer.return_type.as?(CodeDOM::CodeType), definitions, refs, queue)
+          collect_type_references(indexer.return_type, definitions, refs, queue)
         end
       end
     end
 
-    private def collect_type_references(type : CodeDOM::CodeType?, definitions : Hash(String, CodeDOM::CodeElement)?, refs : Set(String), queue : Array(String)?) : Nil
+    private def collect_type_references(type : CodeDOM::CodeTypeBase?, definitions : Hash(String, CodeDOM::CodeElement)?, refs : Set(String), queue : Array(String)?) : Nil
       return unless type
-      if definitions
-        add_model_reference(type.name, definitions, refs, queue)
-      else
-        refs << type.name unless type.name.empty?
+      if composed = type.as?(CodeDOM::CodeComposedTypeBase)
+        composed.types.each { |member| collect_type_references(member, definitions, refs, queue) }
+        return
       end
-      type.generic_type_parameter_values.each { |generic| collect_type_references(generic, definitions, refs, queue) }
+      return unless code_type = type.as?(CodeDOM::CodeType)
+      if definitions
+        add_model_reference(code_type.name, definitions, refs, queue)
+      else
+        refs << code_type.name unless code_type.name.empty?
+      end
+      code_type.generic_type_parameter_values.each { |generic| collect_type_references(generic, definitions, refs, queue) }
     end
 
     private def add_model_reference(name : String, definitions : Hash(String, CodeDOM::CodeElement), refs : Set(String), queue : Array(String)?) : Nil

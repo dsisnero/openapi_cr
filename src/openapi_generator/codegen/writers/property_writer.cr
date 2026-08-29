@@ -42,9 +42,9 @@ module OpenApiGenerator
       end
 
       private def write_request_builder_prop(writer : LanguageWriter, prop : CodeDOM::CodeProperty, prop_name : String, for_model : Bool, is_root : Bool, current_ns_name : String = "")
-        type_name = resolve_type_name(prop.type, for_model)
+        type_name = resolve_type_name(prop.type.as?(CodeDOM::CodeType), for_model)
         # Use namespace-qualified name when the property type has a target namespace
-        if (pt = prop.type) && !pt.namespace_name.empty? && !current_ns_name.empty?
+        if (pt = prop.type.as?(CodeDOM::CodeType)) && !pt.namespace_name.empty? && !current_ns_name.empty?
           type_name = qualified_type_name(pt, current_ns_name)
         end
         writer.start_block("def #{prop_name} : #{type_name}")
@@ -56,14 +56,14 @@ module OpenApiGenerator
         if parent_has_backing_store?(prop)
           write_backed_model_prop(writer, prop, prop_name)
         else
-          type_name = resolve_type_name(prop.type, for_model)
+          type_name = resolve_type_name(prop.type.as?(CodeDOM::CodeType), for_model)
           suffix = for_model && prop.type.try(&.nullable?) ? "?" : ""
           writer.line("property #{prop_name} : #{type_name}#{suffix}")
         end
       end
 
       private def write_backed_model_prop(writer : LanguageWriter, prop : CodeDOM::CodeProperty, prop_name : String)
-        type_name = resolve_type_name(prop.type, true)
+        type_name = resolve_type_name(prop.type.as?(CodeDOM::CodeType), true)
         wire_name = prop.wire_name
 
         case prop.kind

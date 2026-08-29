@@ -82,7 +82,7 @@ describe "operation executor return types" do
     builder = KiotaBuilder.new("Client", "Models")
     builder.create_source_model(builder.create_uri_space(doc))
 
-    response_type = executor_method(builder, "Client.report", "ReportRequestBuilder").return_type.not_nil!
+    response_type = executor_method(builder, "Client.report", "ReportRequestBuilder").return_type.as(CodeDOM::CodeType)
     response_type.name.should eq("ReportGetResponse")
     response_type.type_definition.should be_a(CodeDOM::CodeClass)
     response = response_type.type_definition.as(CodeDOM::CodeClass)
@@ -100,7 +100,7 @@ describe "operation executor return types" do
     builder = KiotaBuilder.new("Client", "Models")
     builder.create_source_model(builder.create_uri_space(doc))
 
-    response_type = executor_method(builder, "Client.reports", "ReportsRequestBuilder").return_type.not_nil!
+    response_type = executor_method(builder, "Client.reports", "ReportsRequestBuilder").return_type.as(CodeDOM::CodeType)
     response_type.collection_kind.should eq(CodeDOM::CodeTypeCollectionKind::Complex)
     response_type.generic_type_parameter_values.map(&.name).should eq(["ReportsGetResponse"])
     item_type = response_type.generic_type_parameter_values.first.as(CodeDOM::CodeType)
@@ -118,13 +118,13 @@ describe "operation executor return types" do
     builder = KiotaBuilder.new("Client", "Models")
     builder.create_source_model(builder.create_uri_space(doc))
 
-    response_type = executor_method(builder, "Client.status", "StatusRequestBuilder").return_type.not_nil!
+    response_type = executor_method(builder, "Client.status", "StatusRequestBuilder").return_type.as(CodeDOM::CodeType)
     response_type.name.should eq("StatusGetResponse")
     response_type.type_definition.should be_a(CodeDOM::CodeEnum)
     response_type.type_definition.as(CodeDOM::CodeEnum).options.map(&.serialization_name).should eq(["open", "closed"])
   end
 
-  it "uses the Crystal union wrapper for composed responses" do
+  it "keeps composed responses in the CodeDOM until Crystal refinement" do
     doc = OpenAPI::OpenApiDocument.from_json(%({
       "openapi": "3.0.1", "info": {"title": "Composed", "version": "1.0"},
       "paths": {"/result": {"get": {"responses": {"200": {"description": "OK", "content": {
@@ -135,8 +135,11 @@ describe "operation executor return types" do
     builder = KiotaBuilder.new("Client", "Models")
     builder.create_source_model(builder.create_uri_space(doc))
 
-    response_type = executor_method(builder, "Client.result", "ResultRequestBuilder").return_type.not_nil!
+    response_type = executor_method(builder, "Client.result", "ResultRequestBuilder").return_type.as(CodeDOM::CodeUnionType)
     response_type.name.should eq("ResultGetResponseUnion")
-    response_type.type_definition.as(CodeDOM::CodeClass).properties.map(&.name).should contain("string0")
+    response_type.types.map(&.name).should eq(["integer", "string"])
+    Refiners::CrystalRefiner.refine(builder.root_namespace.not_nil!)
+    wrapper = builder.models_namespace.not_nil!.find_child_by_name("ResultGetResponseUnion", find_in_child_elements: false).as(CodeDOM::CodeClass)
+    wrapper.properties.map(&.name).should contain("string")
   end
 end

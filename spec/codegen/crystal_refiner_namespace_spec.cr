@@ -102,7 +102,7 @@ describe CrystalRefiner do
 
       CrystalRefiner.refine(root)
 
-      meth.return_type.not_nil!.namespace_name.should eq("Models")
+      meth.return_type.as(CodeDOM::CodeType).namespace_name.should eq("Models")
     end
 
     it "sets namespace_name on request builder CodeTypes referenced as properties" do
@@ -126,7 +126,7 @@ describe CrystalRefiner do
 
       CrystalRefiner.refine(root)
 
-      prop.type.not_nil!.namespace_name.should eq("ApiClient.me")
+      prop.type.as(CodeDOM::CodeType).namespace_name.should eq("ApiClient.me")
     end
   end
 end

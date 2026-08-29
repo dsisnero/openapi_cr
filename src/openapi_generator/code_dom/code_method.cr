@@ -18,12 +18,12 @@ module OpenApiGenerator
       include IDocumentedElement
       include IDeprecableElement
 
-      @return_type : CodeType?
+      @return_type : CodeTypeBase?
       property accessed_property : CodeProperty?
       property base_url : String = ""
       property path_segment : String = ""
       property http_method : HttpMethod?
-      property error_mappings : Hash(String, CodeType?) = {} of String => CodeType?
+      property error_mappings : Hash(String, CodeTypeBase?) = {} of String => CodeTypeBase?
       property content_type : String = ""
       property response_content_type : String = ""
       property original_method : CodeMethod?
@@ -73,11 +73,11 @@ module OpenApiGenerator
         !original_method.nil?
       end
 
-      def return_type : CodeType?
+      def return_type : CodeTypeBase?
         @return_type
       end
 
-      def return_type=(value : CodeType?)
+      def return_type=(value : CodeTypeBase?)
         ensure_elements_are_children(value) if value
         @return_type = value
       end
@@ -127,7 +127,7 @@ module OpenApiGenerator
         @parameters.clear
       end
 
-      def add_error_mapping(error_code : String?, type : CodeType?) : Nil
+      def add_error_mapping(error_code : String?, type : CodeTypeBase?) : Nil
         raise ArgumentError.new("error_code cannot be nil or empty") if error_code.nil? || error_code.empty?
         raise ArgumentError.new("type cannot be nil") unless type
         return if has_error_mapping_code?(error_code)
@@ -141,7 +141,7 @@ module OpenApiGenerator
         !error_mapping_key(error_code).nil?
       end
 
-      def replace_error_mapping(old_type : CodeType?, new_type : CodeType?) : Nil
+      def replace_error_mapping(old_type : CodeTypeBase?, new_type : CodeTypeBase?) : Nil
         @error_mappings.each do |code, type|
           @error_mappings[code] = new_type if type == old_type
         end
@@ -202,11 +202,14 @@ module OpenApiGenerator
         @error_mappings.keys.find { |key| key.compare(error_code, case_insensitive: true) == 0 }
       end
 
-      private def equivalent_error_mapping_types?(left : CodeType, right : CodeType) : Bool
+      private def equivalent_error_mapping_types?(left : CodeTypeBase, right : CodeTypeBase) : Bool
         return true if left == right
 
-        left_definition = left.type_definition
-        !left_definition.nil? && left_definition == right.type_definition
+        return false unless left_type = left.as?(CodeType)
+        return false unless right_type = right.as?(CodeType)
+
+        left_definition = left_type.type_definition
+        !left_definition.nil? && left_definition == right_type.type_definition
       end
     end
   end

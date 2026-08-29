@@ -50,7 +50,7 @@ describe CodeProperty do
       parent = CodeClass.new(name: "User")
       original = CodeProperty.new(name: "display_name")
       original.type = CodeType.new(name: "String")
-      original.type.not_nil!.add_generic_type_parameter_value(CodeType.new(name: "Locale"))
+      original.type.as(CodeType).add_generic_type_parameter_value(CodeType.new(name: "Locale"))
       original.default_value = "unknown"
       original.serialization_name = "displayName"
       original.required = true
@@ -69,8 +69,8 @@ describe CodeProperty do
       clone.serialization_name.should eq("displayName")
       clone.required?.should be_true
 
-      clone.type.not_nil!.add_generic_type_parameter_value(CodeType.new(name: "Region"))
-      original.type.not_nil!.generic_type_parameter_values.map(&.name).should eq(["Locale"])
+      clone.type.as(CodeType).add_generic_type_parameter_value(CodeType.new(name: "Region"))
+      original.type.as(CodeType).generic_type_parameter_values.map(&.name).should eq(["Locale"])
     end
   end
 end

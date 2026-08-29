@@ -106,7 +106,7 @@ module OpenApiGenerator
                     end
         writer.line(info_call)
 
-        if rt = meth.return_type
+        if rt = meth.return_type.as?(CodeDOM::CodeType)
           type_name = resolve_method_type(rt, current_ns_name)
         else
           type_name = "Success"
@@ -145,7 +145,7 @@ module OpenApiGenerator
         elsif type_name == "Nil" || type_name == "Success"
           error_args = build_error_mappings_arg(meth, current_ns_name)
           writer.line("@request_adapter.send_no_content(request_info#{error_args})")
-        elsif collection_element_type = collection_element_type(meth.return_type, current_ns_name)
+        elsif collection_element_type = collection_element_type(meth.return_type.as?(CodeDOM::CodeType), current_ns_name)
           error_args = build_error_mappings_arg(meth, current_ns_name)
           writer.line("@request_adapter.send_collection(request_info, #{collection_element_type}#{error_args})")
         else
@@ -287,7 +287,7 @@ module OpenApiGenerator
         # runtime contract rather than the OpenAPI `binary` schema marker.
         return "Channel(IO)" if meth.response_content_type == "application/octet-stream"
 
-        if (rt = meth.return_type) && !rt.name.empty?
+        if (rt = meth.return_type.as?(CodeDOM::CodeType)) && !rt.name.empty?
           resolved = resolve_method_type(rt, current_ns_name)
           # `send_no_content` reports the transport-level success sentinel. Keep
           # the CodeDOM's Nil type (which mirrors an OpenAPI operation with no
@@ -336,7 +336,7 @@ module OpenApiGenerator
         return "" if meth.error_mappings.empty?
 
         pairs = meth.error_mappings.compact_map do |code, type|
-          next unless type
+          next unless type = type.as?(CodeDOM::CodeType)
           type_name = if !type.namespace_name.empty? && !current_ns_name.empty?
                         ns_name = relative_ns(type.namespace_name, current_ns_name)
                         "#{ns_name}::#{type.name}"
@@ -369,7 +369,7 @@ module OpenApiGenerator
       end
 
       private def paging_next_link_property(method : CodeDOM::CodeMethod) : String?
-        return_type = method.return_type
+        return_type = method.return_type.as?(CodeDOM::CodeType)
         return nil unless return_type
         return nil if return_type.name == "Nil" || return_type.name == "Success" || return_type.array?
         type_def = return_type.type_definition
@@ -381,7 +381,7 @@ module OpenApiGenerator
         item_name = method.paging_information.try(&.item_name)
         return "value" if item_name.nil? || item_name.empty?
 
-        return_type = method.return_type
+        return_type = method.return_type.as?(CodeDOM::CodeType)
         return item_name unless return_type
         type_def = return_type.type_definition
         return item_name unless type_def.is_a?(CodeDOM::CodeClass)
