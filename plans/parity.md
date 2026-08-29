@@ -462,8 +462,9 @@ the behavioral contract.
 - [x] Record a reproducible `/me` failure baseline with tracing: `OPENAPI_TRACE=1 ./bin/openapi generate -d examples/msgraph/msgraph_v1_latest.json -o /private/tmp/openapi-graph-me-baseline --client-name GraphMeClient --models-name Models -i '/me#GET'` parses and filters in ~0.75s, then is terminated during `create request builders` before files are emitted. The response is `microsoft.graph.user`; its inherited `entity` hierarchy has 1,139 derived schemas, so the remaining closure behavior is explicitly bounded by the next tests.
 - [x] Add lifecycle regressions for rebuilding component declarations and bounded recursive property construction; port Kiota's 50-level `CreatePropertiesForModelClass` guard.
 - [x] Remove repeated declaration/property lookup work with per-build component/declaration indexes and a case-insensitive property-name index, preserving existing collision and wire-name specs.
+- [x] Replace the quadratic generated-model trim scan with Kiota-style derivation indexing and a cursor queue; on the release `/me#GET` benchmark, trim fell from 8.08s to 36ms and total generation from 29.70s to 20.41s (build excluded).
 - [ ] Add red specs for recursive, discriminator-derived, and shared response-model closure without sibling over-expansion.
-- [ ] Remove the remaining measured traversal bottleneck while preserving generated navigation, discriminator cleanup, and public type reachability.
+- [ ] Port Kiota's composed-type CodeDOM/refiner lifecycle instead of eagerly flattening nested `anyOf` schemas into standalone Crystal classes. The current `/me#GET` output has 28,737 files (about 28,003 intersection-named) versus Kiota C#'s 3,456 model files; this is the dominant remaining generation-time and surface-parity difference.
 - [ ] Generate and compile the `/me` slice within the recorded budget; run the bounded corpus, full gates, and release CLI build.
 
 Commit: `perf: bound broad Graph operation generation`

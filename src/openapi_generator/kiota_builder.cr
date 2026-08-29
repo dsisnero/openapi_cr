@@ -1392,20 +1392,26 @@ module OpenApiGenerator
       model_definitions = {} of String => CodeDOM::CodeElement
       (models_ns.classes + models_ns.enums).each { |definition| model_definitions[definition.name] = definition }
       return if model_definitions.empty?
+      derived_models_by_parent = Hash(String, Array(String)).new { |hash, key| hash[key] = [] of String }
+      models_ns.classes.each do |model_class|
+        parent_name = model_class.parent_class_name
+        derived_models_by_parent[parent_name] << model_class.name unless parent_name.empty?
+      end
 
       in_use = Set(String).new
       queue = in_use.to_a
       collect_request_executor_type_references(root_ns, models_ns, model_definitions, in_use, queue)
-      until queue.empty?
-        name = queue.shift
+      queue_index = 0
+      while name = queue[queue_index]?
+        queue_index += 1
         definition = model_definitions[name]?
         next unless definition
 
         if klass = definition.as?(CodeDOM::CodeClass)
           add_model_reference(klass.parent_class_name, model_definitions, in_use, queue)
           collect_class_type_references(klass, model_definitions, in_use, queue)
-          models_ns.classes.each do |candidate|
-            add_model_reference(candidate.name, model_definitions, in_use, queue) if candidate.parent_class_name == klass.name
+          derived_models_by_parent[klass.name]?.try do |derived_names|
+            derived_names.each { |derived_name| add_model_reference(derived_name, model_definitions, in_use, queue) }
           end
         end
       end
