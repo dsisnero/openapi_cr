@@ -1,13 +1,15 @@
 require "tracing"
+require "digest/sha256"
 
 module OpenApiGenerator
   class KiotaBuilder
     getter root_namespace : CodeDOM::CodeNamespace?
     getter models_namespace : CodeDOM::CodeNamespace?
 
-    REQUEST_BUILDER_SUFFIX      = "RequestBuilder"
-    ITEM_REQUEST_BUILDER_SUFFIX = "ItemRequestBuilder"
-    PRIMITIVE_TYPES             = Set{"string", "integer", "number", "boolean", "binary"}
+    REQUEST_BUILDER_SUFFIX         = "RequestBuilder"
+    ITEM_REQUEST_BUILDER_SUFFIX    = "ItemRequestBuilder"
+    PRIMITIVE_TYPES                = Set{"string", "integer", "number", "boolean", "binary"}
+    MAX_COMPOSED_CLASS_NAME_LENGTH = 100
 
     @client_namespace_name : String
     @models_namespace_name : String
@@ -22,6 +24,11 @@ module OpenApiGenerator
     @model_creation_depth : Int32
     @materialized_component_names : Set(String)
     @models_being_materialized : Set(String)
+    # Kiota's declaration lifecycle detects a model declaration already being
+    # built. Intersections are flattened into Crystal model classes, so retain
+    # the equivalent lifecycle by source-schema identity while their properties
+    # are being expanded.
+    @intersection_classes_being_built : Hash(UInt64, CodeDOM::CodeClass)
 
     def initialize(@client_namespace_name : String = "ApiClient", @models_namespace_name : String = "Models",
                    @structured_mime_types : Array(String) = ["application/json", "text/plain", "application/x-www-form-urlencoded", "multipart/form-data"])
@@ -32,6 +39,7 @@ module OpenApiGenerator
       @model_creation_depth = 0
       @materialized_component_names = Set(String).new
       @models_being_materialized = Set(String).new
+      @intersection_classes_being_built = {} of UInt64 => CodeDOM::CodeClass
     end
 
     def create_uri_space(doc : OpenAPI::OpenApiDocument) : OpenAPI::OpenApiUrlTreeNode
@@ -123,6 +131,7 @@ module OpenApiGenerator
       @model_definitions.clear
       @model_creation_depth = 0
       @materialized_component_names.clear
+      @intersection_classes_being_built.clear
       if rn = @root_namespace
         code_namespace = rn.add_namespace(@client_namespace_name)
         @models_namespace = rn.add_namespace(@models_namespace_name)
@@ -886,7 +895,6 @@ module OpenApiGenerator
       klass
     end
 
-    # ameba:disable Metrics/CyclomaticComplexity
     private def create_property_for_schema(
       parent_class : CodeDOM::CodeClass,
       property_name : String,
@@ -897,7 +905,7 @@ module OpenApiGenerator
     )
       # oneOf stays a union wrapper. Object anyOf is an intersection model.
       if ((one_of = schema.one_of) && !one_of.empty?) || ((any_of = schema.any_of) && !any_of.empty?)
-        union_class_name = "#{parent_class.name}#{to_pascal_case(property_name)}#{intersection_schema?(schema) ? "Intersection" : "Union"}"
+        union_class_name = composed_class_name(parent_class.name, property_name, schema)
         if models_namespace = @models_namespace
           union_class = create_composed_class(models_namespace, schema, union_class_name, parent_class.name)
           prop_type = CodeDOM::CodeType.new(name: union_class_name, namespace_name: @models_namespace_name)
@@ -979,6 +987,20 @@ module OpenApiGenerator
       create_union_class(ns, schema, class_name, parent_class_name)
     end
 
+    # Crystal emits one file per generated model. Preserve the descriptive
+    # Kiota-style name when possible, but make deeply nested composed types
+    # portable to filesystems with a 255-byte filename limit. The digest keeps
+    # otherwise identical prefixes collision-free and stable across runs.
+    private def composed_class_name(parent_name : String, property_name : String, schema : OpenAPI::OpenApiSchema) : String
+      suffix = intersection_schema?(schema) ? "Intersection" : "Union"
+      name = "#{parent_name}#{to_pascal_case(property_name)}#{suffix}"
+      return name if name.size <= MAX_COMPOSED_CLASS_NAME_LENGTH
+
+      digest = Digest::SHA256.hexdigest(name)[0, 16]
+      prefix_size = MAX_COMPOSED_CLASS_NAME_LENGTH - digest.size - 1
+      "#{name[0, prefix_size]}#{digest}"
+    end
+
     private def create_intersection_class(
       ns : CodeDOM::CodeNamespace,
       schema : OpenAPI::OpenApiSchema,
@@ -987,11 +1009,28 @@ module OpenApiGenerator
       if existing = ns.find_child_by_name(class_name, find_in_child_elements: false)
         return existing.as(CodeDOM::CodeClass) if existing.is_a?(CodeDOM::CodeClass)
       end
+      schema_identity = schema.object_id
+      if existing = @intersection_classes_being_built[schema_identity]?
+        return existing
+      end
 
       klass = CodeDOM::CodeClass.new(name: class_name)
       klass.kind = CodeDOM::CodeClassKind::Model
-      add_intersection_properties(klass, schema)
       ns.add_class(klass)
+      # Intersection wrappers are rendered as flattened model classes in
+      # Crystal. Apply Kiota's CreatePropertiesForModelClass depth guard here
+      # too: nested anyOf object properties otherwise bypass that guard and
+      # recursively synthesize an unbounded series of wrapper classes.
+      return klass if @model_creation_depth >= 50
+
+      @intersection_classes_being_built[schema_identity] = klass
+      @model_creation_depth += 1
+      begin
+        add_intersection_properties(klass, schema)
+      ensure
+        @model_creation_depth -= 1
+        @intersection_classes_being_built.delete(schema_identity)
+      end
       klass
     end
 

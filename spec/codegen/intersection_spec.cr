@@ -41,6 +41,53 @@ private def intersection_builder : KiotaBuilder
 end
 
 describe "intersection type generation" do
+  it "bounds deep composed model names without collisions" do
+    builder = KiotaBuilder.new("Client", "Models")
+    schema = OpenAPI::OpenApiSchema.from_json(%({
+      "type": "object", "properties": {
+        "first": {"anyOf": [{"type": "object", "properties": {"a": {"type": "string"}}}, {"type": "object", "properties": {"b": {"type": "string"}}}]},
+        "second": {"anyOf": [{"type": "object", "properties": {"a": {"type": "string"}}}, {"type": "object", "properties": {"b": {"type": "string"}}}]}
+      }
+    }))
+    long_name = "NestedIntersection" * 12
+    document = OpenAPI::OpenApiDocument.from_json(%({
+      "openapi": "3.0.1", "info": {"title": "Composed names", "version": "1.0"}, "paths": {}
+    }))
+    builder.create_source_model(builder.create_uri_space(document))
+    models = builder.models_namespace.not_nil!
+
+    builder.create_model_class(models, schema, long_name)
+
+    generated_names = models.classes.map(&.name).reject { |name| name == long_name }
+    generated_names.size.should eq(2)
+    generated_names.each { |name| name.size.should be <= KiotaBuilder::MAX_COMPOSED_CLASS_NAME_LENGTH }
+    generated_names.uniq.size.should eq(2)
+  end
+
+  it "bounds recursive intersection properties at Kiota's model-property depth limit" do
+    document = OpenAPI::OpenApiDocument.from_json(%({
+      "openapi": "3.0.1", "info": {"title": "Recursive intersection", "version": "1.0"},
+      "paths": {"/loop": {"get": {"responses": {"200": {"description": "OK", "content": {
+        "application/json": {"schema": {"$ref": "#/components/schemas/Loop"}}
+      }}}}}},
+      "components": {"schemas": {
+        "Loop": {"type": "object", "properties": {"child": {"anyOf": [
+          {"$ref": "#/components/schemas/Loop"}, {"$ref": "#/components/schemas/Leaf"}
+        ]}}},
+        "Leaf": {"type": "object", "properties": {"value": {"type": "string"}}}
+      }}
+    }))
+    builder = KiotaBuilder.new("Client", "Models")
+
+    builder.create_source_model(builder.create_uri_space(document))
+
+    models = builder.models_namespace.not_nil!
+    intersection = models.find_child_by_name("LoopChildIntersection", find_in_child_elements: false)
+      .as(CodeDOM::CodeClass)
+    intersection.properties.find!(&.name.==("child")).type.not_nil!.name.should eq("LoopChildIntersection")
+    models.find_child_by_name("LoopChildIntersectionChildIntersection", find_in_child_elements: false).should be_nil
+  end
+
   it "flattens anyOf object members for model properties" do
     builder = intersection_builder
     models = builder.models_namespace.not_nil!
