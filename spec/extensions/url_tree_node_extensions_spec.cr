@@ -474,4 +474,12 @@ describe OpenApiUrlTreeNodeExtensions do
       result.should eq("")
     end
   end
+
+  describe ".cleanup_symbol_name" do
+    it "cleans Graph function-segment punctuation into a valid Crystal symbol" do
+      result = OpenApiUrlTreeNodeExtensions.cleanup_symbol_name("getAllRecordingsuserId='@userId',withStartDateTimeWithEndDateTime")
+
+      result.should eq("getAllRecordingsuserIdUserIdWithStartDateTimeWithEndDateTime")
+    end
+  end
 end

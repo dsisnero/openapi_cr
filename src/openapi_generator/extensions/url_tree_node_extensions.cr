@@ -4,6 +4,10 @@ module OpenApiGenerator
       PATH_SEPARATOR   = '\\'
       SEGMENTS_TO_SKIP = {"json", "xml", "csv", "yaml", "yml", "txt"}
       HTTP_VERBS       = %w[get post put patch delete head options trace]
+      DIGIT_WORDS      = {
+        '0' => "Zero", '1' => "One", '2' => "Two", '3' => "Three", '4' => "Four",
+        '5' => "Five", '6' => "Six", '7' => "Seven", '8' => "Eight", '9' => "Nine",
+      }
 
       def self.node_namespace_from_path(node : OpenAPI::OpenApiUrlTreeNode, prefix : String) : String
         namespace_from_path(node.path, prefix)
@@ -204,7 +208,7 @@ module OpenApiGenerator
         class_name_segments = raw_class_name.try(&.split('.').reject(&.empty?)) || [] of String
 
         result = "#{prefix || ""}#{segments_reducer.call(class_name_segments)}#{suffix || ""}"
-        result.empty? ? "" : result
+        cleanup_symbol_name(result)
       end
 
       private def self.response_schema_from_response(response : OpenAPI::OpenApiResponse) : OpenAPI::OpenApiSchema?
@@ -247,6 +251,66 @@ module OpenApiGenerator
         return clean if parts.size == 1
 
         parts.first + parts[1..].map(&.capitalize).join
+      end
+
+      # Faithful port of Kiota's StringExtensions.CleanupSymbolName. URL-tree
+      # names can contain OData function arguments such as `userId='@userId'`;
+      # those characters are valid in paths but not Crystal identifiers.
+      def self.cleanup_symbol_name(original : String) : String
+        return "" if original.empty?
+
+        normalized = original
+        normalized = "minus_#{normalized[1..]}" if normalized.starts_with?('-')
+        normalized = normalized.gsub('+', "_plus_")
+        normalized = normalized.lstrip('_')
+
+        cleaned = String.build do |builder|
+          index = 0
+          while index < normalized.size
+            current = normalized[index]
+            if invalid_symbol?(current)
+              following = normalized[index + 1]?
+              if following && symbol_character?(following)
+                builder << following.upcase
+                index += 2
+              else
+                index += 1
+              end
+            else
+              builder << current
+              index += 1
+            end
+          end
+        end
+
+        cleaned = spell_leading_digits(cleaned)
+        cleaned = cleaned[0...-1] if cleaned.ends_with?("minus_")
+        cleaned = cleaned[1..] if cleaned.starts_with?("_plus")
+        cleaned = cleaned[0...-1] if cleaned.ends_with?("plus_")
+        cleaned
+      end
+
+      private def self.invalid_symbol?(character : Char) : Bool
+        %({'" !#$%&'()*,./:;<=>?@[\\]^`’{}|~-}).includes?(character)
+      end
+
+      private def self.symbol_character?(character : Char) : Bool
+        character.alphanumeric? || character == '_'
+      end
+
+      private def self.spell_leading_digits(value : String) : String
+        first_non_digit = 0
+        while first_non_digit < value.size && value[first_non_digit].ascii_number?
+          first_non_digit += 1
+        end
+        return value if first_non_digit.zero?
+
+        words = String.build do |builder|
+          value[0...first_non_digit].each_char do |digit|
+            builder << DIGIT_WORDS[digit]
+          end
+        end
+        "#{words}#{value[first_non_digit..]}"
       end
     end
   end

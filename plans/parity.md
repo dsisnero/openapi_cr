@@ -475,6 +475,7 @@ Scope: make the separately checked-out examples a trustworthy compatibility
 signal rather than a mixture of current bounded output and stale generated code.
 
 - [ ] Classify every `../openapi_examples` project as generated-current, manually maintained, unsupported, or stale; record the command and expected compile/run gate.
+- [x] Match Kiota's `CleanupSymbolName` lifecycle for URL-tree navigation symbols, so OData function segments with quoted arguments emit valid Crystal identifiers; an isolated regenerated full Graph root compiles with its `Me::MeRequestBuilder` navigation require.
 - [ ] Regenerate the stale full Graph project into an isolated target or migrate its require/name layout without overwriting unrelated example work.
 - [ ] Add a repeatable Make target that verifies every supported example and reports excluded projects with a reason.
 - [ ] Run all supported example builds/runs, the Crystal suite, format, lint, and release CLI build.
