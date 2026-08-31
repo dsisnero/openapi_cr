@@ -86,9 +86,9 @@ describe "Union type generation" do
       renderer = Codegen::CodeRenderer.new(tmpdir)
       if rn = builder.root_namespace
         paths = renderer.render_namespace(rn)
-        union_file = paths.find { |p| p.includes?("container_item_union") }.not_nil!
-        content = File.read(union_file)
-        content.should contain("require \"./widget\"")
+        loader = paths.find { |p| p.ends_with?("models.cr") }.not_nil!
+        content = File.read(loader)
+        content.should contain("require \"./../models/widget\"")
       end
     end
   end

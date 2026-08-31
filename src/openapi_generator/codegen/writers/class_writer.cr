@@ -254,11 +254,11 @@ module OpenApiGenerator
       private def crystal_type_for_property(prop : CodeDOM::CodeProperty) : String
         return "Nil" unless t = prop.type.as?(CodeDOM::CodeType)
         base = case t.name.downcase
-               when "string"                      then "String"
-               when "integer", "int32"            then "Int32"
-               when "int64"                       then "Int64"
-               when "number", "float64", "double" then "Float64"
-               when "boolean", "bool"             then "Bool"
+               when "string"                                 then "String"
+               when "integer", "int32"                       then "Int32"
+               when "int64"                                  then "Int64"
+               when "number", "float64", "double", "decimal" then "Float64"
+               when "boolean", "bool"                        then "Bool"
                when "array"
                  elem = t.generic_type_parameter_values.first?
                  elem_name = elem ? crystal_type_name(elem.name) : "JSON::Any"

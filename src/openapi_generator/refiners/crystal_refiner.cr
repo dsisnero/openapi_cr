@@ -32,6 +32,7 @@ module OpenApiGenerator
       "boolean"        => "Bool",
       "float"          => "Float64",
       "double"         => "Float64",
+      "decimal"        => "Float64",
       "number"         => "Float64",
       "object"         => "JSON::Any",
       "void"           => "Nil",

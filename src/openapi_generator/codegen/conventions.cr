@@ -9,6 +9,7 @@ module OpenApiGenerator
         "number"    => "Float64",
         "float"     => "Float64",
         "double"    => "Float64",
+        "decimal"   => "Float64",
         "float64"   => "Float64",
         "boolean"   => "Bool",
         "bool"      => "Bool",

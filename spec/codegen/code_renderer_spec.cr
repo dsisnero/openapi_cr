@@ -21,6 +21,10 @@ describe CrystalConventions do
       CrystalConventions.crystal_type("number").should eq("Float64")
     end
 
+    it "maps decimal to Float64" do
+      CrystalConventions.crystal_type("decimal").should eq("Float64")
+    end
+
     it "maps boolean to Bool" do
       CrystalConventions.crystal_type("boolean").should eq("Bool")
     end

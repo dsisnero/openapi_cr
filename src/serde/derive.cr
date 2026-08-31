@@ -5,6 +5,12 @@ require "xml"
 require "yaml"
 
 module Serde
+  def self.parse_time(value : String) : Time
+    Time.parse_rfc3339(value)
+  rescue Time::Format::Error
+    Time.parse(value, "%F", Time::Location::UTC)
+  end
+
   module Auto
     macro included
       include Serde::Serialize
@@ -18,6 +24,12 @@ module Serde
       private def __serde_from_json_any_array(pull : ::JSON::PullParser, & : Array(JSON::Any) ->)
         arr = [] of ::JSON::Any
         pull.read_array { arr << ::JSON.parse(pull.read_raw) }
+        yield arr
+      end
+
+      private def __serde_from_json_uuid_array(pull : ::JSON::PullParser, & : Array(UUID) ->)
+        arr = [] of UUID
+        pull.read_array { arr << UUID.new(pull.read_string) }
         yield arr
       end
 
@@ -35,7 +47,7 @@ module Serde
         {% verbatim do %}
           {% for ivar in @type.instance_vars %}
             {% ann = ivar.annotation(Serde::Field) %}
-            {% unless ann && ann[:ignore] %}
+            {% unless (ann && ann[:ignore]) || {"cause", "callstack", "response_headers", "status_code"}.includes?(ivar.name.stringify) %}
               {% key = (ann && ann[:key]) ? ann[:key] : ivar.name.stringify %}
               {% ivar_type = ivar.type.resolve %}
               {% if ivar_type == String %}
@@ -105,7 +117,7 @@ module Serde
           {% for ivar in @type.instance_vars %}
             {% ann = ivar.annotation(Serde::Field) %}
             {% ivar_type = ivar.type.resolve %}
-            {% unless ann && ann[:ignore] %}
+            {% unless (ann && ann[:ignore]) || {"cause", "callstack", "response_headers", "status_code"}.includes?(ivar.name.stringify) %}
               {% if ivar_type.nilable? %}
                 @{{ivar.name}} = nil
               {% elsif ivar_type == String %}
@@ -118,6 +130,8 @@ module Serde
                 @{{ivar.name}} = 0.0
               {% elsif ivar_type == Bool %}
                 @{{ivar.name}} = false
+              {% elsif ivar_type == Time %}
+                @{{ivar.name}} = Time.unix(0)
               {% elsif ivar_type == Array(String) %}
                 @{{ivar.name}} = [] of String
               {% elsif ivar_type == Array(JSON::Any) %}
@@ -136,7 +150,7 @@ module Serde
           __serde_pull.read_object do |key|
             {% for ivar in @type.instance_vars %}
               {% ann = ivar.annotation(Serde::Field) %}
-              {% unless ann && (ann[:ignore] || ann[:skip_deserialize]) %}
+              {% unless (ann && (ann[:ignore] || ann[:skip_deserialize])) || {"cause", "callstack", "response_headers", "status_code"}.includes?(ivar.name.stringify) %}
                 {% match_key = (ann && ann[:key]) ? ann[:key] : ivar.name.stringify %}
                 {% ivar_type = ivar.type.resolve %}
                 if key == {{match_key}}
@@ -150,6 +164,27 @@ module Serde
                     @{{ivar.name}} = __serde_pull.read_float
                   {% elsif ivar_type == Bool %}
                     @{{ivar.name}} = __serde_pull.read_bool
+                  {% elsif ivar_type == Time %}
+                    @{{ivar.name}} = Serde.parse_time(__serde_pull.read_string)
+                  {% elsif ivar_type == UUID %}
+                    @{{ivar.name}} = UUID.new(__serde_pull.read_string)
+                  {% elsif ivar_type == Array(UUID) %}
+                    __serde_from_json_uuid_array(__serde_pull) { |v| @{{ivar.name}} = v }
+                  {% elsif ivar_type == Array(Int32) %}
+                    @{{ivar.name}} = [] of Int32
+                    __serde_pull.read_array { @{{ivar.name}} << __serde_pull.read_int.to_i32 }
+                  {% elsif ivar_type == Array(Int64) %}
+                    @{{ivar.name}} = [] of Int64
+                    __serde_pull.read_array { @{{ivar.name}} << __serde_pull.read_int }
+                  {% elsif ivar_type == Array(Float64) %}
+                    @{{ivar.name}} = [] of Float64
+                    __serde_pull.read_array { @{{ivar.name}} << __serde_pull.read_float }
+                  {% elsif ivar_type == Array(Bool) %}
+                    @{{ivar.name}} = [] of Bool
+                    __serde_pull.read_array { @{{ivar.name}} << __serde_pull.read_bool }
+                  {% elsif ivar_type.resolve < Array && (inner = ivar_type.resolve.type_vars.first) && inner.resolve < Enum %}
+                    @{{ivar.name}} = [] of {{inner}}
+                    __serde_pull.read_array { @{{ivar.name}} << {{inner}}.parse(__serde_pull.read_string) }
                   {% elsif ivar_type == Array(String) %}
                     __serde_from_json_string_array(__serde_pull) { |v| @{{ivar.name}} = v }
                   {% elsif ivar_type == Array(JSON::Any) %}
@@ -177,6 +212,27 @@ module Serde
                         @{{ivar.name}} = __serde_pull.read_float
                       {% elsif non_nil_type == Bool %}
                         @{{ivar.name}} = __serde_pull.read_bool
+                      {% elsif non_nil_type == Time %}
+                        @{{ivar.name}} = Serde.parse_time(__serde_pull.read_string)
+                      {% elsif non_nil_type == UUID %}
+                        @{{ivar.name}} = UUID.new(__serde_pull.read_string)
+                      {% elsif non_nil_type == Array(UUID) %}
+                        __serde_from_json_uuid_array(__serde_pull) { |v| @{{ivar.name}} = v }
+                      {% elsif non_nil_type == Array(Int32) %}
+                        @{{ivar.name}} = [] of Int32
+                        __serde_pull.read_array { @{{ivar.name}}.not_nil! << __serde_pull.read_int.to_i32 }
+                      {% elsif non_nil_type == Array(Int64) %}
+                        @{{ivar.name}} = [] of Int64
+                        __serde_pull.read_array { @{{ivar.name}}.not_nil! << __serde_pull.read_int }
+                      {% elsif non_nil_type == Array(Float64) %}
+                        @{{ivar.name}} = [] of Float64
+                        __serde_pull.read_array { @{{ivar.name}}.not_nil! << __serde_pull.read_float }
+                      {% elsif non_nil_type == Array(Bool) %}
+                        @{{ivar.name}} = [] of Bool
+                        __serde_pull.read_array { @{{ivar.name}}.not_nil! << __serde_pull.read_bool }
+                      {% elsif non_nil_type.resolve < Array && (inner = non_nil_type.resolve.type_vars.first) && inner.resolve < Enum %}
+                        @{{ivar.name}} = [] of {{inner}}
+                        __serde_pull.read_array { @{{ivar.name}}.not_nil! << {{inner}}.parse(__serde_pull.read_string) }
                       {% elsif non_nil_type == Array(String) %}
                         __serde_from_json_string_array(__serde_pull) { |v| @{{ivar.name}} = v }
                       {% elsif non_nil_type == Array(JSON::Any) %}
@@ -220,7 +276,7 @@ module Serde
           {% for ivar in @type.instance_vars %}
             {% ann = ivar.annotation(Serde::Field) %}
             {% ivar_type = ivar.type.resolve %}
-            {% unless ann && ann[:ignore] %}
+            {% unless (ann && ann[:ignore]) || {"cause", "callstack", "response_headers", "status_code"}.includes?(ivar.name.stringify) %}
               {% if ivar_type.nilable? %}
                 @{{ivar.name}} = nil
               {% elsif ivar_type == String %}
@@ -249,7 +305,7 @@ module Serde
               if __serde_reader.depth == base_depth + 1
           {% for ivar in @type.instance_vars %}
             {% ann = ivar.annotation(Serde::Field) %}
-                  {% unless ann && ann[:ignore] %}
+                  {% unless (ann && ann[:ignore]) || {"cause", "callstack", "response_headers", "status_code"}.includes?(ivar.name.stringify) %}
                     {% match_key = (ann && ann[:key]) ? ann[:key] : ivar.name.stringify %}
                     {% ivar_type = ivar.type.resolve %}
                     if __serde_reader.name == {{match_key}}
@@ -302,7 +358,7 @@ module Serde
           {% for ivar in @type.instance_vars %}
             {% ann = ivar.annotation(Serde::Field) %}
             {% ivar_type = ivar.type.resolve %}
-            {% unless ann && ann[:ignore] %}
+            {% unless (ann && ann[:ignore]) || {"cause", "callstack", "response_headers", "status_code"}.includes?(ivar.name.stringify) %}
               {% if ivar_type.nilable? %}
                 @{{ivar.name}} = nil
               {% elsif ivar_type == String %}
@@ -331,7 +387,7 @@ module Serde
               matched = false
               {% for ivar in @type.instance_vars %}
                 {% ann = ivar.annotation(Serde::Field) %}
-                {% unless ann && ann[:ignore] %}
+                {% unless (ann && ann[:ignore]) || {"cause", "callstack", "response_headers", "status_code"}.includes?(ivar.name.stringify) %}
                   {% match_key = (ann && ann[:key]) ? ann[:key] : ivar.name.stringify %}
                   {% ivar_type = ivar.type.resolve %}
                   if key == {{match_key}}
@@ -430,7 +486,7 @@ module Serde
           obj = from_json("{}")
           {% for ivar in @type.instance_vars %}
             {% ann = ivar.annotation(Serde::Field) %}
-            {% unless ann && ann[:ignore] %}
+            {% unless (ann && ann[:ignore]) || {"cause", "callstack", "response_headers", "status_code"}.includes?(ivar.name.stringify) %}
               {% key = (ann && ann[:key]) ? ann[:key] : ivar.name.stringify %}
               {% ivar_type = ivar.type.resolve %}
               {% if ivar_type == String %}
@@ -453,6 +509,10 @@ module Serde
                 if d.has_field({{key}})
                   obj.{{ivar.name}} = d.read_field({{key}}).read_bool
                 end
+              {% elsif ivar_type == Time %}
+                if d.has_field({{key}})
+                  obj.{{ivar.name}} = Serde.parse_time(d.read_field({{key}}).read_string)
+                end
               {% elsif ivar_type == Array(String) %}
                 if d.has_field({{key}})
                   obj.{{ivar.name}} = d.read_field({{key}}).read_string_array
@@ -469,6 +529,8 @@ module Serde
                   obj.{{ivar.name}} = d.has_field({{key}}) ? d.read_field({{key}}).read_f64 : nil
                 {% elsif non_nil_type == Bool %}
                   obj.{{ivar.name}} = d.has_field({{key}}) ? d.read_field({{key}}).read_bool : nil
+                {% elsif non_nil_type == Time %}
+                  obj.{{ivar.name}} = d.has_field({{key}}) ? Serde.parse_time(d.read_field({{key}}).read_string) : nil
                 {% elsif non_nil_type == Array(String) %}
                   obj.{{ivar.name}} = d.has_field({{key}}) ? d.read_field({{key}}).read_string_array : nil
                 {% elsif non_nil_type == Array(JSON::Any) || non_nil_type == JSON::Any || non_nil_type == Bytes || non_nil_type <= Serde::Serialize %}
@@ -500,7 +562,7 @@ module Serde
           json.object do
             {% for ivar in @type.instance_vars %}
               {% ann = ivar.annotation(Serde::Field) %}
-              {% unless ann && ann[:ignore] %}
+              {% unless (ann && ann[:ignore]) || {"cause", "callstack", "response_headers", "status_code"}.includes?(ivar.name.stringify) %}
                 {% key = (ann && ann[:key]) ? ann[:key] : ivar.name.stringify %}
                 %v = @{{ivar.name}}
                 unless %v.nil?
@@ -522,7 +584,7 @@ module Serde
           yaml.mapping do
             {% for ivar in @type.instance_vars %}
               {% ann = ivar.annotation(Serde::Field) %}
-              {% unless ann && ann[:ignore] %}
+              {% unless (ann && ann[:ignore]) || {"cause", "callstack", "response_headers", "status_code"}.includes?(ivar.name.stringify) %}
                 {% key = (ann && ann[:key]) ? ann[:key] : ivar.name.stringify %}
                 {{key}}.to_yaml(yaml)
                 @{{ivar.name}}.to_yaml(yaml)

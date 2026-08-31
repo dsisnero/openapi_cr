@@ -25,7 +25,7 @@ module OpenApiGenerator
           end
           result = cleaned_parts.join
           result = "#{result}Escaped" if SEGMENTS_TO_SKIP.includes?(result.downcase)
-          result
+          cleanup_symbol_name(result)
         end
         ns = namespace_segments.join('.')
         if ns.empty?

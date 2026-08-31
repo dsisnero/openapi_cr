@@ -4,6 +4,22 @@ include OpenApiGenerator
 include OpenApiGenerator::CodeDOM
 
 describe "Cross-file require generation" do
+  it "imports the root base request builder for a nested request builder" do
+    root = CodeNamespace.init_root_namespace
+    root.name = "ApiClient"
+    base = CodeClass.new(name: "BaseRequestBuilder")
+    root.add_class(base)
+    users = root.add_namespace("ApiClient.Users")
+    builder = CodeClass.new(name: "UsersRequestBuilder")
+    builder.kind = CodeClassKind::RequestBuilder
+    builder.parent_class_name = "BaseRequestBuilder"
+    users.add_class(builder)
+
+    Codegen::CodeRenderer.new("/tmp/test_root_base_require").render_namespace(root)
+
+    File.read("/tmp/test_root_base_require/users/users_request_builder.cr").should contain(%(require "./../base_request_builder"))
+  end
+
   it "inserts require for referenced type in different namespace" do
     root = CodeNamespace.init_root_namespace
     ns1 = root.add_namespace("users")
@@ -62,8 +78,8 @@ describe "Cross-file require generation" do
     renderer = Codegen::CodeRenderer.new("/tmp/test_model_requires")
     renderer.render_namespace(root)
 
-    content = File.read("/tmp/test_model_requires/models/service_announcement_base.cr")
-    content.should contain("require \"./key_value_pair\"")
+    content = File.read("/tmp/test_model_requires/models.cr")
+    content.should contain("require \"./models/key_value_pair\"")
     content.should_not contain("key_value_pair_collection_response")
   end
 
@@ -97,8 +113,8 @@ describe "Cross-file require generation" do
     renderer = Codegen::CodeRenderer.new("/tmp/test_mutual_model_requires")
     renderer.render_namespace(root)
 
-    content = File.read("/tmp/test_mutual_model_requires/models/user_activity.cr")
-    content.should contain("require \"./activity_history_item\"")
+    content = File.read("/tmp/test_mutual_model_requires/models.cr")
+    content.should contain("require \"./models/activity_history_item\"")
   end
 
   it "inserts require for model referencing a union type (CodeType pointing to union class)" do
@@ -125,7 +141,7 @@ describe "Cross-file require generation" do
     renderer = Codegen::CodeRenderer.new("/tmp/test_union_requires")
     renderer.render_namespace(root)
 
-    content = File.read("/tmp/test_union_requires/models/location.cr")
-    content.should contain("require \"./location_location_type_union\"")
+    content = File.read("/tmp/test_union_requires/models.cr")
+    content.should contain("require \"./models/location_location_type_union\"")
   end
 end

@@ -6,6 +6,7 @@ module OpenApiGenerator
       @class_name_to_paths : Hash(String, Array(String))
       @file_to_class_name : Hash(String, String)
       @class_to_ns : Hash(String, String)
+      @models_loader_enabled : Bool
       @segmenter : PathSegmenters::CrystalPathSegmenter
 
       def initialize(@root_path : String, client_namespace_name : String = "ApiClient")
@@ -14,6 +15,7 @@ module OpenApiGenerator
         @class_name_to_paths = {} of String => Array(String)
         @file_to_class_name = {} of String => String
         @class_to_ns = {} of String => String
+        @models_loader_enabled = false
         @segmenter = PathSegmenters::CrystalPathSegmenter.new(@root_path, client_namespace_name)
       end
 
@@ -23,7 +25,14 @@ module OpenApiGenerator
         @file_to_class_name.clear
         @class_to_ns.clear
         paths = render_all(ns, ns.name)
+        @models_loader_enabled = paths.any? do |path|
+          name = @file_to_class_name[path]?
+          name && (klass = find_class_in_ns(name, @class_to_ns[path]? || "", ns)) && klass.kind == CodeDOM::CodeClassKind::RequestBuilder && klass.parent_class_name.empty?
+        end
         resolve_requires(paths, ns)
+        if loader = write_models_loader(paths, ns)
+          paths << loader unless loader.empty?
+        end
         paths
       end
 
@@ -122,9 +131,10 @@ module OpenApiGenerator
         return if references.empty?
 
         require_lines = references.compact_map do |(ref_name, ref_ns)|
+          next if @models_loader_enabled && klass.kind == CodeDOM::CodeClassKind::Model
           target_path = resolve_type_path_by_ns(ref_name, ref_ns, current_ns_name, ns)
           next unless target_path
-          next if creates_cycle?(file_path, target_path, ns)
+          next if direct_derived_type?(klass, target_path, ns)
           relative = relative_require(file_path, target_path)
           "require \"#{relative}\""
         end
@@ -140,28 +150,32 @@ module OpenApiGenerator
         File.write(file_path, new_lines.join('\n') + '\n')
       end
 
-      # Avoids inserting a require that would create a circular dependency.
-      # If the target file already has a require back to this file (directly or
-      # transitively), skip adding the reverse require to let Crystal resolve
-      # the dependency through the other direction.
-      private def creates_cycle?(source_path : String, target_path : String, ns : CodeDOM::CodeNamespace) : Bool
-        return false unless File.exists?(target_path)
-        source_relative = relative_require(target_path, source_path)
-        # Match exact require path, not substring (e.g. "./location" vs "./location_type")
-        pattern = "require \"#{source_relative}\""
-        return false unless File.read(target_path).each_line.any? { |line| line.strip == pattern }
-        # Only skip the back edge of an inheritance cycle. Property references
-        # can be mutual (as in Microsoft Graph's UserActivity and
-        # ActivityHistoryItem) and must both remain available to the compiler.
-        src_class_name = @file_to_class_name[source_path]?
-        target_class_name = @file_to_class_name[target_path]?
-        return false unless src_class_name && target_class_name
-        src_ns_name = @class_to_ns[source_path]? || ""
-        src_klass = find_class_in_ns(src_class_name, src_ns_name, ns)
-        return false unless src_klass
-        src_klass.parent_class_name == target_class_name
-      rescue
-        false
+      private def write_models_loader(paths : Array(String), root_ns : CodeDOM::CodeNamespace) : String
+        root_path = paths.find do |path|
+          name = @file_to_class_name[path]?
+          name && (klass = find_class_in_ns(name, @class_to_ns[path]? || "", root_ns)) && klass.kind == CodeDOM::CodeClassKind::RequestBuilder && klass.parent_class_name.empty?
+        end
+        return "" unless root_path
+
+        models = paths.select do |path|
+          namespace_name = @class_to_ns[path]? || ""
+          namespace_name == "Models" || namespace_name.ends_with?(".Models")
+        end
+        loader = File.join(File.dirname(root_path), "models.cr")
+        ordered = models.sort_by do |path|
+          if name = @file_to_class_name[path]?
+            klass = find_class_in_ns(name, @class_to_ns[path]? || "", root_ns)
+            klass ? inheritance_depth(klass, root_ns) : 0
+          else
+            0
+          end
+        end
+        File.write(loader, ordered.map { |path| %(require "#{relative_require(loader, path)}") }.join('\n') + '\n')
+        content = File.read(root_path)
+        unless content.includes?("require \"./models\"")
+          File.write(root_path, content.sub("include OpenApi::RequestAliases", "include OpenApi::RequestAliases\nrequire \"./models\""))
+        end
+        loader
       end
 
       private def find_class_in_ns(name : String, ns_name : String, root_ns : CodeDOM::CodeNamespace) : CodeDOM::CodeClass?
@@ -179,6 +193,17 @@ module OpenApiGenerator
           end
         end
         nil
+      end
+
+      # Crystal requires are evaluated before the current file's class body.
+      # Keep the derived-to-base import, but avoid loading a direct subtype
+      # from its base class; that would create an eager require cycle.
+      private def direct_derived_type?(source : CodeDOM::CodeClass, target_path : String, root_ns : CodeDOM::CodeNamespace) : Bool
+        target_name = @file_to_class_name[target_path]?
+        return false unless target_name
+        target_ns = @class_to_ns[target_path]? || ""
+        target = find_class_in_ns(target_name, target_ns, root_ns)
+        !!(target && target.parent_class_name == source.name)
       end
 
       private def referenced_types_with_ns(klass : CodeDOM::CodeClass) : Array(Tuple(String, String))
@@ -237,7 +262,7 @@ module OpenApiGenerator
             return path
           end
         else
-          root_key = "::#{ref_name}"
+          root_key = "#{root_ns.name}::#{ref_name}"
           if path = @class_path_map[root_key]?
             return path
           end
