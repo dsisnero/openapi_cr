@@ -446,6 +446,19 @@ describe "login + logout commands" do
 end
 
 describe "auth command" do
+  it "documents built-in providers and the provider-neutral import flow" do
+    help = OpenApiGenerator::AuthCommand.help_text
+
+    help.should contain("github")
+    help.should contain("graph")
+    help.should contain("import <provider>")
+    help.should contain("--account")
+  end
+
+  it "documents GitHub PAT login when the token is missing" do
+    OpenApiGenerator::AuthCommand.github_login_help.should contain("openapi auth login github --pat")
+  end
+
   it "parses provider-neutral credential actions" do
     result = OpenApiCLI.parse(["auth", "status", "github"])
     result.should be_a(OpenApiGenerator::AuthCommand)

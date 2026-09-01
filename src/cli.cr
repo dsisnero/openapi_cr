@@ -329,6 +329,60 @@ module OpenApiGenerator
   class AuthCommand
     include Clip::Mapper
 
+    def self.help_text : String
+      <<-TEXT
+      Manage credentials in the operating system keyring.
+
+      Usage:
+        openapi auth login <provider> [provider options]
+        openapi auth status <provider> [--account ACCOUNT]
+        openapi auth logout <provider> [--account ACCOUNT]
+        openapi auth import <provider> --file TOKEN_FILE [--account ACCOUNT]
+
+      Built-in login providers:
+        github  Personal access token. Create one with the minimum required scopes.
+        graph   Microsoft Graph device-code login. Requires your Entra app client ID.
+
+      Examples:
+        openapi auth login github --pat ghp_...
+        openapi auth login graph --client-id CLIENT_ID --tenant common
+        openapi auth status graph --account common:CLIENT_ID
+        openapi auth import gitlab --file ~/.config/gitlab/token
+
+      Any provider name can be imported, checked, or logged out. Built-in interactive
+      login is currently available for github and graph only.
+      TEXT
+    end
+
+    def self.github_login_help : String
+      <<-TEXT
+      GitHub authentication uses a personal access token stored in the OS keyring.
+
+      Usage:
+        openapi auth login github --pat TOKEN
+
+      Example:
+        openapi auth login github --pat ghp_...
+      TEXT
+    end
+
+    def self.graph_login_help : String
+      <<-TEXT
+      Microsoft Graph authentication uses OAuth device code flow and stores refresh
+      tokens in the OS keyring.
+
+      Usage:
+        openapi auth login graph --client-id CLIENT_ID [--tenant common] [--scopes "User.Read Files.Read offline_access"]
+
+      The client ID must belong to an Entra app registration configured for the
+      accounts you want to use. Use --account TENANT:CLIENT_ID with status/logout.
+      TEXT
+    end
+
+    def self.print_help(io : IO = STDOUT) : Nil
+      io.puts help_text
+    end
+
     @[Clip::Argument]
     property action : String = ""
 
@@ -354,7 +408,15 @@ module OpenApiGenerator
     property scopes : String = "User.Read Files.Read offline_access"
 
     def run
-      raise "Usage: openapi auth <login|status|logout|import> <provider>" if @action.empty? || @provider.empty?
+      if @action.empty?
+        self.class.print_help
+        return
+      end
+
+      if @provider.empty?
+        @action == "login" ? STDOUT.puts("Choose a provider:\n  github\n  graph\n\n#{self.class.help_text}") : self.class.print_help
+        return
+      end
 
       case @action
       when "login"
@@ -386,7 +448,7 @@ module OpenApiGenerator
     private def login
       case @provider
       when "github"
-        raise "--pat is required for GitHub" if @pat.empty?
+        raise "--pat is required for GitHub.\n\n#{self.class.github_login_help}" if @pat.empty?
         store.write(credential_account, @pat)
         puts "Credentials stored securely for github"
       when "graph"
@@ -397,7 +459,7 @@ module OpenApiGenerator
     end
 
     private def login_graph
-      raise "--client-id is required for Graph device login" if @client_id.empty?
+      raise "--client-id is required for Graph device login.\n\n#{self.class.graph_login_help}" if @client_id.empty?
 
       subject = @account.empty? ? "#{@tenant}:#{@client_id}" : @account
       token_store = OpenApi::Http::KeyringTokenStore.new("graph", subject)
@@ -608,6 +670,16 @@ class OpenApiCLI
       OpenApiCLI.print_help
     else
       STDERR.puts ex.message
+      if ARGV.first? == "auth"
+        case {ARGV[1]?, ARGV[2]?}
+        when {"login", "github"}
+          STDERR.puts OpenApiGenerator::AuthCommand.github_login_help
+        when {"login", "graph"}
+          STDERR.puts OpenApiGenerator::AuthCommand.graph_login_help
+        else
+          OpenApiGenerator::AuthCommand.print_help(STDERR)
+        end
+      end
     end
     exit(1)
   rescue ex : Exception
