@@ -370,6 +370,7 @@ describe ConstructorWriter do
 
     output = write_to_string(meth)
     output.should contain("Channel(Array(Contact))")
+    output.should contain("@request_adapter.send_collection(request_info, Contact)")
     output.should_not contain("Array(JSON::Any)")
   end
 
