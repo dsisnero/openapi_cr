@@ -70,6 +70,19 @@ describe TokenStore do
     store = TokenStore.new(path)
     store.load.should be_nil
   end
+
+  it "preserves the token save time so expired cached tokens refresh" do
+    path = "/tmp/test_token_store_expired_#{Random.rand(9999)}.json"
+    store = TokenStore.new(path)
+    token = OAuth2Token.new(access_token: "expired", expires_in: 1)
+    token.saved_at = Time.utc - 2.seconds
+
+    store.save(token)
+
+    store.load.not_nil!.expired?.should be_true
+  ensure
+    path.try { |value| File.delete(value) if File.exists?(value) }
+  end
 end
 
 describe "OAuth2 client credentials flow" do

@@ -10,7 +10,7 @@ module OpenApi
       property expires_in : Int32?
       property refresh_token : String?
       property scope : String?
-      property saved_at : Time = Time.utc
+      property saved_at : Time
 
       def initialize(
         @access_token : String,
@@ -18,6 +18,7 @@ module OpenApi
         @expires_in : Int32? = nil,
         @refresh_token : String? = nil,
         @scope : String? = nil,
+        @saved_at : Time = Time.utc,
       )
       end
 
@@ -34,6 +35,7 @@ module OpenApi
         json.field("expires_in", @expires_in) if @expires_in
         json.field("refresh_token", @refresh_token) if @refresh_token
         json.field("scope", @scope) if @scope
+        json.field("saved_at", @saved_at.to_rfc3339)
         json.end_object
         json.end_document
       end
@@ -45,16 +47,25 @@ module OpenApi
           token_type: data["token_type"]?.try(&.as_s),
           expires_in: data["expires_in"]?.try(&.as_i),
           refresh_token: data["refresh_token"]?.try(&.as_s),
-          scope: data["scope"]?.try(&.as_s)
+          scope: data["scope"]?.try(&.as_s),
+          saved_at: data["saved_at"]?.try { |value| Time.parse_rfc3339(value.as_s) } || Time.utc
         )
       end
     end
 
+    module OAuth2TokenStore
+      abstract def save(token : OAuth2Token) : Nil
+      abstract def load : OAuth2Token?
+      abstract def delete : Bool
+    end
+
     class TokenStore
+      include OAuth2TokenStore
+
       def initialize(@path : String)
       end
 
-      def save(token : OAuth2Token)
+      def save(token : OAuth2Token) : Nil
         io = IO::Memory.new
         json = JSON::Builder.new(io)
         token.to_json(json)
@@ -66,6 +77,14 @@ module OpenApi
         OAuth2Token.from_json(File.read(@path))
       rescue
         nil
+      end
+
+      def delete : Bool
+        return false unless File.exists?(@path)
+        File.delete(@path)
+        true
+      rescue
+        false
       end
     end
 
@@ -102,7 +121,7 @@ module OpenApi
       @access_token : String?
       @refresh_token : String?
       @expires_at : Time?
-      @token_store : TokenStore?
+      @token_store : OAuth2TokenStore?
       @authorization_url : String?
       @redirect_port : Int32 = 0
       @callback_server : HTTP::Server?
@@ -115,7 +134,7 @@ module OpenApi
         @client_secret : String,
         @scope : String? = nil,
         allowed_hosts : Array(String)? = nil,
-        @token_store : TokenStore? = nil,
+        @token_store : OAuth2TokenStore? = nil,
         @device_authorization_url : String? = nil,
         @authorization_url : String? = nil,
         @redirect_port : Int32 = 0,

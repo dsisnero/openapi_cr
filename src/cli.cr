@@ -5,6 +5,8 @@ require "digest/sha256"
 require "json"
 require "tracing"
 require "./openapi"
+require "./openapi/credentials/keyring_store"
+require "./openapi/http/keyring_token_store"
 require "./openapi_generator"
 
 module OpenApiGenerator
@@ -323,6 +325,101 @@ module OpenApiGenerator
     end
   end
 
+  @[Clip::Doc("Manage provider credentials securely.")]
+  class AuthCommand
+    include Clip::Mapper
+
+    @[Clip::Argument]
+    property action : String = ""
+
+    @[Clip::Argument]
+    property provider : String = ""
+
+    @[Clip::Option("--account")]
+    property account : String = ""
+
+    @[Clip::Option("--pat")]
+    property pat : String = ""
+
+    @[Clip::Option("--file")]
+    property file : String = ""
+
+    @[Clip::Option("--client-id")]
+    property client_id : String = ""
+
+    @[Clip::Option("--tenant")]
+    property tenant : String = "common"
+
+    @[Clip::Option("--scopes")]
+    property scopes : String = "User.Read Files.Read offline_access"
+
+    def run
+      raise "Usage: openapi auth <login|status|logout|import> <provider>" if @action.empty? || @provider.empty?
+
+      case @action
+      when "login"
+        login
+      when "status"
+        puts store.read(credential_account) ? "Authenticated: #{@provider}" : "Not authenticated: #{@provider}"
+      when "logout"
+        puts store.delete(credential_account) ? "Credentials removed for #{@provider}" : "No credentials found for #{@provider}"
+      when "import"
+        import_legacy_file(store)
+        puts "Credentials imported securely for #{@provider}. Remove #{@file} when you no longer need it."
+      else
+        raise "Unknown auth action: #{@action}. Use login, status, logout, or import."
+      end
+    end
+
+    def credential_account : String
+      subject = @account.empty? ? "default" : @account
+      OpenApi::Credentials::KeyringStore.account_for(@provider, subject)
+    end
+
+    def import_legacy_file(credentials : OpenApi::Credentials::KeyringStore) : Nil
+      raise "--file is required for credential import" if @file.empty?
+      token = File.read(@file).strip
+      raise "credential file is empty" if token.empty?
+      credentials.write(credential_account, token)
+    end
+
+    private def login
+      case @provider
+      when "github"
+        raise "--pat is required for GitHub" if @pat.empty?
+        store.write(credential_account, @pat)
+        puts "Credentials stored securely for github"
+      when "graph"
+        login_graph
+      else
+        raise "Unsupported login provider: #{@provider}"
+      end
+    end
+
+    private def login_graph
+      raise "--client-id is required for Graph device login" if @client_id.empty?
+
+      subject = @account.empty? ? "#{@tenant}:#{@client_id}" : @account
+      token_store = OpenApi::Http::KeyringTokenStore.new("graph", subject)
+      authority = "https://login.microsoftonline.com/#{@tenant}/oauth2/v2.0"
+      provider = OpenApi::Http::OAuth2AccessTokenProvider.new(
+        token_url: "#{authority}/token",
+        device_authorization_url: "#{authority}/devicecode",
+        client_id: @client_id,
+        client_secret: "",
+        scope: @scopes,
+        allowed_hosts: ["graph.microsoft.com"],
+        token_store: token_store
+      )
+      raise "Graph device login did not return an access token" unless provider.get_authorization_token(URI.parse("https://graph.microsoft.com/"), nil)
+      puts "Credentials stored securely for graph"
+    end
+
+    private def store : OpenApi::Credentials::KeyringStore
+      OpenApi::Credentials::KeyringStore.new
+    end
+  end
+
   @[Clip::Doc("Login to a registry. Supports GitHub PAT.")]
   class LoginCommand
     include Clip::Mapper
@@ -336,8 +433,8 @@ module OpenApiGenerator
     def run
       if @provider == "github"
         raise "--pat is required" if @pat.empty?
-        store_token(@pat, default_token_path)
-        puts "Token stored at #{default_token_path}"
+        store_token(@pat)
+        puts "Token stored securely for github"
       elsif @provider.empty?
         raise "Usage: openapi login github --pat TOKEN"
       else
@@ -345,14 +442,8 @@ module OpenApiGenerator
       end
     end
 
-    def store_token(token : String, path : String)
-      Dir.mkdir_p(File.dirname(path))
-      File.write(path, token)
-      File.chmod(path, 0o600)
-    end
-
-    def default_token_path : String
-      File.join(Dir.current, ".openapi_token")
+    def store_token(token : String, store : OpenApi::Credentials::KeyringStore = OpenApi::Credentials::KeyringStore.new)
+      store.write(store.account_for("github"), token)
     end
   end
 
@@ -365,19 +456,15 @@ module OpenApiGenerator
 
     def run
       if @provider == "github"
-        remove_token(default_token_path)
-        puts "Token removed from #{default_token_path}"
+        remove_token
+        puts "Token removed for github"
       elsif @provider.empty?
         raise "Usage: openapi logout github"
       end
     end
 
-    def remove_token(path : String)
-      File.delete(path) if File.exists?(path)
-    end
-
-    def default_token_path : String
-      File.join(Dir.current, ".openapi_token")
+    def remove_token(store : OpenApi::Credentials::KeyringStore = OpenApi::Credentials::KeyringStore.new)
+      store.delete(store.account_for("github"))
     end
   end
 
@@ -451,6 +538,7 @@ class OpenApiCLI
     "info"     => OpenApiGenerator::InfoCommand,
     "download" => OpenApiGenerator::DownloadCommand,
     "search"   => OpenApiGenerator::SearchCommand,
+    "auth"     => OpenApiGenerator::AuthCommand,
     "login"    => OpenApiGenerator::LoginCommand,
     "logout"   => OpenApiGenerator::LogoutCommand,
     "update"   => OpenApiGenerator::UpdateCommand,
@@ -465,11 +553,9 @@ class OpenApiCLI
     puts "  info        Show language support and dependency information"
     puts "  download    Download an OpenAPI description from a URL"
     puts "  search      Search for OpenAPI descriptions (ApisGuru)"
-    puts "  login       Login to a registry (github --pat TOKEN)"
-    puts "  logout      Logout from a registry"
-    puts "  update      Regenerate client when spec changes"
-    puts "  login       Login to a registry (github --pat TOKEN)"
-    puts "  logout      Logout from a registry"
+    puts "  auth        Manage provider credentials securely"
+    puts "  login       Legacy alias for GitHub PAT login"
+    puts "  logout      Legacy alias for GitHub logout"
     puts "  update      Regenerate client when spec changes"
     puts
     puts "Usage:"
@@ -478,10 +564,10 @@ class OpenApiCLI
     puts "  openapi info"
     puts "  openapi download <url> -o <output.yaml>"
     puts "  openapi search <term>"
-    puts "  openapi login github --pat TOKEN"
-    puts "  openapi logout github"
-    puts "  openapi login github --pat TOKEN"
-    puts "  openapi logout github"
+    puts "  openapi auth login github --pat TOKEN"
+    puts "  openapi auth login graph --client-id CLIENT_ID [--tenant common]"
+    puts "  openapi auth status <provider> [--account ACCOUNT]"
+    puts "  openapi auth import <provider> --file ./legacy-token"
   end
 
   def self.print_help
@@ -493,8 +579,9 @@ class OpenApiCLI
     puts "  info        Show language support and dependency information"
     puts "  download    Download an OpenAPI description from a URL"
     puts "  search      Search for OpenAPI descriptions (ApisGuru)"
-    puts "  login       Login to a registry (github --pat TOKEN)"
-    puts "  logout      Logout from a registry"
+    puts "  auth        Manage provider credentials securely"
+    puts "  login       Legacy alias for GitHub PAT login"
+    puts "  logout      Legacy alias for GitHub logout"
     puts "  update      Regenerate client when spec changes"
     puts
     puts "Usage:"
@@ -503,8 +590,10 @@ class OpenApiCLI
     puts "  openapi info"
     puts "  openapi download <url> -o <output.yaml>"
     puts "  openapi search <term>"
-    puts "  openapi login github --pat TOKEN"
-    puts "  openapi logout github"
+    puts "  openapi auth login github --pat TOKEN"
+    puts "  openapi auth login graph --client-id CLIENT_ID [--tenant common]"
+    puts "  openapi auth status <provider> [--account ACCOUNT]"
+    puts "  openapi auth import <provider> --file ./legacy-token"
   end
 
   def self.main

@@ -430,17 +430,9 @@ describe "login + logout commands" do
     result.responds_to?(:run).should be_true
   end
 
-  it "stores PAT token to file on login" do
-    token_path = File.join(Dir.tempdir, "openapi_test_token_#{Random.rand(99999)}")
-    begin
-      cmd = OpenApiCLI.parse(["login", "github", "pat", "--pat", "ghp_test"]).as(OpenApiGenerator::LoginCommand)
-      cmd.store_token("ghp_test", token_path)
-      File.exists?(token_path).should be_true
-      content = File.read(token_path)
-      content.should contain("ghp_test")
-    ensure
-      File.delete(token_path) rescue nil
-    end
+  it "rejects an empty PAT before it reaches secure storage" do
+    cmd = OpenApiCLI.parse(["login", "github", "pat", "--pat", "ghp_test"]).as(OpenApiGenerator::LoginCommand)
+    expect_raises(ArgumentError) { cmd.store_token("") }
   end
 
   it "parses logout github" do
@@ -448,15 +440,37 @@ describe "login + logout commands" do
     result.responds_to?(:run).should be_true
   end
 
-  it "removes token file on logout" do
-    token_path = File.join(Dir.tempdir, "openapi_test_token_#{Random.rand(99999)}")
-    File.write(token_path, "test_token")
+  it "uses a stable provider-neutral credential account" do
+    OpenApi::Credentials::KeyringStore.new.account_for("github").should eq("github:default")
+  end
+end
+
+describe "auth command" do
+  it "parses provider-neutral credential actions" do
+    result = OpenApiCLI.parse(["auth", "status", "github"])
+    result.should be_a(OpenApiGenerator::AuthCommand)
+  end
+
+  it "uses an explicit account for credentials shared by more than one login" do
+    command = OpenApiCLI.parse(["auth", "status", "graph", "--account", "common:client-id"]).as(OpenApiGenerator::AuthCommand)
+    command.credential_account.should eq("graph:common:client-id")
+  end
+
+  it "imports a legacy credential file into the secure store" do
+    directory = File.join(Dir.tempdir, "openapi-auth-import-#{Random.rand(1_000_000)}")
+    file = File.join(directory, "legacy-token")
+    backend = Keyring::FileBackend.new(File.join(directory, "credentials.enc.json"), Keyring::Encryption.generate_key)
+    store = OpenApi::Credentials::KeyringStore.new(Keyring::Keyring.new(backend: backend))
+    command = OpenApiCLI.parse(["auth", "import", "github", "--file", file]).as(OpenApiGenerator::AuthCommand)
+
     begin
-      cmd = OpenApiCLI.parse(["logout", "github"]).as(OpenApiGenerator::LogoutCommand)
-      cmd.remove_token(token_path)
-      File.exists?(token_path).should be_false
+      Dir.mkdir_p(directory)
+      File.write(file, "legacy-token\n")
+      command.import_legacy_file(store)
+      store.read(command.credential_account).should eq("legacy-token")
+      File.exists?(file).should be_true
     ensure
-      File.delete(token_path) rescue nil
+      FileUtils.rm_rf(directory)
     end
   end
 end
