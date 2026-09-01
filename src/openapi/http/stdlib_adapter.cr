@@ -307,6 +307,10 @@ module OpenApi
       end
 
       private def parse_response(response : HTTP::Client::Response, type : T.class) : T forall T
+        {% if T.stringify.starts_with?("Array(") %}
+          return T.from_json(response.body)
+        {% end %}
+
         ct = response.content_type
         if ct && ct.starts_with?("text/plain")
           parse_text_response(response, type)
