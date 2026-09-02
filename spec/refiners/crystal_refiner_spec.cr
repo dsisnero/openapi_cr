@@ -308,6 +308,21 @@ describe CrystalRefiner do
 
       klass.parent_class_name.should be_empty
     end
+
+    it "renames an error model message property without changing its wire name" do
+      root = CodeNamespace.init_root_namespace
+      ns = root.add_namespace("test")
+      klass = CodeClass.new(name: "ValidationError")
+      klass.kind = CodeClassKind::ErrorModel
+      message = CodeProperty.new(name: "message")
+      klass.add_property(message)
+      ns.add_class(klass)
+
+      CrystalRefiner.refine(root)
+
+      message.name.should eq("error_message")
+      message.serialization_name.should eq("message")
+    end
   end
 
   describe "error mappings deduplication" do

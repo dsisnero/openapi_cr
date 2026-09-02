@@ -72,6 +72,7 @@ module OpenApiGenerator
         disambiguate_same_name_properties(@root)
         correct_core_types(@root)
         add_parent_class_to_error_classes(@root)
+        disambiguate_error_model_message_properties(@root)
         deduplicate_error_mappings(@root)
         move_request_builder_properties_to_base_type(@root)
         add_query_parameter_mapper_methods(@root)
@@ -327,6 +328,27 @@ module OpenApiGenerator
 
         current.namespaces.each do |child_ns|
           add_parent_class_to_error_classes(child_ns)
+        end
+      end
+
+      # Crystal's Exception already owns a nullable `message` instance variable.
+      # Error models inherit ApiError (and therefore Exception), so preserve the
+      # OpenAPI wire name while giving the generated property a non-conflicting
+      # Crystal identifier.
+      private def disambiguate_error_model_message_properties(current : CodeDOM::CodeNamespace) : Nil
+        current.classes.each do |klass|
+          next unless klass.kind == CodeDOM::CodeClassKind::ErrorModel
+
+          klass.properties.each do |property|
+            next unless property.name == "message"
+
+            property.serialization_name = "message" if property.serialization_name.empty?
+            property.name = "error_message"
+          end
+        end
+
+        current.namespaces.each do |child_ns|
+          disambiguate_error_model_message_properties(child_ns)
         end
       end
 
