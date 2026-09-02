@@ -482,6 +482,52 @@ signal rather than a mixture of current bounded output and stale generated code.
 
 Commit: `test: verify regenerated OpenAPI examples`
 
+### 35. Generated request-configuration fidelity
+
+Scope: match Kiota's C# `RequestInformation.Configure` and Ruby request writer
+behavior for headers, query parameters, and middleware options while retaining
+the shared Crystal runtime configuration type.
+
+- [x] Add red writer and generated-client runtime specs proving that request configuration forwards headers, query parameters, and options.
+- [x] Preserve Kiota's ordering: apply user configuration before adding the default `Accept` value, without overwriting a caller-supplied `Accept` header.
+- [x] Update the request-information runtime and Crystal writer; compile a generated client and run the full gates.
+
+Commit: `port: forward generated request configuration`
+
+### 36. Typed operation query configuration
+
+Scope: make generated Crystal query-parameter types usable by generated
+methods, as Kiota C# and Ruby do, while preserving a Crystal-native hash escape
+hatch for dynamic callers.
+
+- [ ] Add a red generated-output/runtime spec for passing an operation's typed query object through `RequestConfiguration`.
+- [ ] Define the public Crystal input contract, render the required shared interface or overload, and preserve serialization names, arrays, enums, and nullable fields.
+- [ ] Regenerate the bounded GitHub slice and compile an example that pages repositories using its generated typed query class; run full gates.
+
+Commit: `port: wire typed operation query configuration`
+
+### 37. Inline object model declarations
+
+Scope: follow Kiota `CreatePropertiesForModelClass` by promoting inline object
+property schemas to named Crystal model declarations instead of `JSON::Any`.
+
+- [ ] Add red schema-to-generated-output specs for inline object properties and arrays, including stable parent-property-derived names.
+- [ ] Materialize reachable inline declarations recursively with Kiota-compatible depth and collision safeguards.
+- [ ] Regenerate the bounded GitHub slice and verify `Repository#permissions`, `#template_repository`, and `ValidationError#errors` are typed; compile and run full gates.
+
+Commit: `port: materialize inline object models`
+
+### 38. Crystal generated-client ergonomics decisions
+
+Scope: record the verified API choices from the Ruby/C# comparison without
+discarding Crystal idioms.
+
+- [ ] Keep chained indexers (`client.repos[owner][repo]`) as the primary navigation API; do not replace them with Ruby's `by_owner`/`by_repo` methods.
+- [ ] Keep adapter-first construction and Crystal convenience factories, while keeping credential persistence in the neutral CLI/runtime layer rather than generated API files.
+- [ ] Record the Ruby/C# comparison evidence and rerun the bounded GitHub generated-client compile gate.
+
+Commit: `docs: record generated client ergonomics parity`
+
 ## Update rules
 
 - [ ] Every implementation phase must contain an observable input-to-generated-output behavior, not a lone helper or ledger edit.

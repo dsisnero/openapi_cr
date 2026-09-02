@@ -171,8 +171,13 @@ module OpenApiGenerator
         writer.line("request_info = RequestInfo.new(")
         writer.line("  http_method: \"#{http_method_for(meth)}\",")
         writer.line("  url_template: @url_template,")
-        writer.line("  path_parameters: @path_parameters")
+        writer.line("  path_parameters: @path_parameters,")
+        writer.line("  options: request_configuration.try(&.options) || [] of RequestOption")
         writer.line(")")
+
+        writer.line("request_configuration.try(&.headers).try do |headers|")
+        writer.line("  headers.each { |key, value| request_info.add_header(key, value) }")
+        writer.line("end")
 
         if body_param
           ct = content_type_for(meth)
@@ -189,7 +194,9 @@ module OpenApiGenerator
           end
         end
 
-        writer.line("request_info.add_header(\"Accept\", \"#{accept_for(meth)}\")")
+        writer.line("unless request_info.contains_header?(\"Accept\")")
+        writer.line("  request_info.add_header(\"Accept\", \"#{accept_for(meth)}\")")
+        writer.line("end")
         writer.line("request_info.query_parameters = request_configuration.try(&.query_parameters)")
         writer.line("request_info")
         writer.close_block

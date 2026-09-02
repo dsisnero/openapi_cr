@@ -360,6 +360,20 @@ describe ConstructorWriter do
     output.should_not contain("Content-Type")
   end
 
+  it "forwards all request configuration values before applying the default Accept header" do
+    meth = CodeDOM::CodeMethod.new(name: "get", kind: CodeDOM::CodeMethodKind::RequestExecutor)
+    meth.http_method = CodeDOM::HttpMethod::Get
+    meth.return_type = CodeDOM::CodeType.new(name: "User")
+
+    output = write_to_string(meth)
+
+    output.should contain("options: request_configuration.try(&.options) || [] of RequestOption")
+    output.should contain("request_configuration.try(&.headers).try do |headers|")
+    output.should contain("request_info.query_parameters = request_configuration.try(&.query_parameters)")
+    output.should contain("unless request_info.contains_header?(\"Accept\")")
+    output.index("request_configuration.try(&.headers)").not_nil!.should be < output.index("unless request_info.contains_header?(\"Accept\")").not_nil!
+  end
+
   it "generates Array return type for Complex collection response" do
     meth = CodeDOM::CodeMethod.new(name: "get", kind: CodeDOM::CodeMethodKind::RequestExecutor)
     meth.http_method = CodeDOM::HttpMethod::Get
