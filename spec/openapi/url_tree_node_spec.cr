@@ -72,6 +72,44 @@ describe OpenApiUrlTreeNode do
         node.has_operations?.should be_true
       end
     end
+
+    it "merges sibling parameter segments into Kiota's shared index node" do
+      doc = OpenApiDocument.from_json(%({
+        "openapi": "3.0.0",
+        "info": {"title": "Test", "version": "1.0"},
+        "paths": {
+          "/repos/{owner}/{repo}/releases": {
+            "get": {
+              "parameters": [
+                {"name": "owner", "in": "path", "required": true, "schema": {"type": "string"}},
+                {"name": "repo", "in": "path", "required": true, "schema": {"type": "string"}}
+              ],
+              "responses": {"200": {"description": "OK"}}
+            }
+          },
+          "/repos/{org}/{repo}/actions": {
+            "get": {
+              "parameters": [
+                {"name": "org", "in": "path", "required": true, "schema": {"type": "string"}},
+                {"name": "repo", "in": "path", "required": true, "schema": {"type": "string"}}
+              ],
+              "responses": {"200": {"description": "OK"}}
+            }
+          }
+        }
+      }))
+
+      root = OpenApiUrlTreeNode.create(doc)
+      repos = root.children["repos"]
+
+      repos.children.keys.should eq(["{org-id}"])
+      item = repos.children["{org-id}"]
+      item.deduplicated_segment.should eq("{org-id}")
+      repository = item.children["{repo}"]
+      repository.children.keys.sort.should eq(["actions", "releases"])
+      repository.children["releases"].path.should eq("repos\\{org-id}\\{repo}\\releases")
+      repository.children["releases"].path_items["default"].get.not_nil!.parameters.not_nil!.first.name.should eq("org-id")
+    end
   end
 
   describe "#has_operations?" do

@@ -354,7 +354,7 @@ module OpenApiGenerator
       param = CodeDOM::CodeParameter.new(name: param_name)
       param.kind = CodeDOM::CodeParameterKind::Path
 
-      if (seg = child_node.segment) && (m = seg.match(/\{([^}]+)\}/)) && (raw = m[1]?)
+      if (seg = child_node.deduplicated_segment) && (m = seg.match(/\{([^}]+)\}/)) && (raw = m[1]?)
         param.serialization_name = sanitize_parameter_name_for_url(raw)
       end
       indexer.index_parameter = param
