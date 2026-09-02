@@ -15,7 +15,8 @@ describe "Query parameter class generation" do
               {"name": "$top", "in": "query", "schema": {"type": "integer"}},
               {"name": "$skip", "in": "query", "schema": {"type": "integer"}},
               {"name": "$filter", "in": "query", "schema": {"type": "string"}},
-              {"name": "before", "in": "query", "schema": {"type": "string", "format": "date-time"}}
+              {"name": "before", "in": "query", "schema": {"type": "string", "format": "date-time"}},
+              {"name": "direction", "in": "query", "schema": {"type": "string", "enum": ["asc", "desc"]}}
             ],
             "responses": {"200": {"description": "OK"}}
           }
@@ -42,10 +43,15 @@ describe "Query parameter class generation" do
         qp_content.should contain("module Users")
         qp_content.should contain("include OpenApi::Http::RequestQueryParameters")
         qp_content.should contain("property before : Time")
+        qp_content.should contain("require \"./get_direction_query_parameter_type\"")
 
         builder_file = paths.find { |p| p.ends_with?("users/users_request_builder.cr") }
         builder_file.should_not be_nil
         File.read(builder_file.not_nil!).should contain("require \"./users_request_builder_get_query_parameters\"")
+
+        enum_file = paths.find { |p| p.ends_with?("users/get_direction_query_parameter_type.cr") }
+        enum_file.should_not be_nil
+        File.read(enum_file.not_nil!).should contain("module Users")
       end
     end
   end

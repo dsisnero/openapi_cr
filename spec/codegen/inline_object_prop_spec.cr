@@ -12,6 +12,7 @@ describe "inline object property naming" do
       },
       "components": {"schemas": {"git-ref": {"type": "object", "properties": {
         "object": {"type": "object", "properties": {"sha": {"type": "string"}}},
+        "errors": {"type": "array", "items": {"type": "object", "properties": {"code": {"type": "string"}}}},
         "ref": {"type": "string"}
       }}}}
     })
@@ -24,8 +25,20 @@ describe "inline object property naming" do
       .find_child_by_name("GitRef", find_in_child_elements: false)
       .as(CodeDOM::CodeClass)
     unrefined_git_ref.unordered_properties.map(&.name).should contain("object")
-    unrefined_git_ref.unordered_properties.find!(&.name.==("object"))
-      .type.as(CodeDOM::CodeType).type_definition.should be_nil
+    object_property = unrefined_git_ref.unordered_properties.find!(&.name.==("object"))
+    object_property.type.as(CodeDOM::CodeType).name.should eq("GitRefObject")
+    object_property.type.as(CodeDOM::CodeType).type_definition.should be_a(CodeDOM::CodeClass)
+    errors_property = unrefined_git_ref.unordered_properties.find!(&.name.==("errors"))
+    errors_property.type.as(CodeDOM::CodeType).generic_type_parameter_values.first.name.should eq("GitRefErrors")
+
+    object_model = builder.models_namespace.not_nil!
+      .find_child_by_name("GitRefObject", find_in_child_elements: false)
+      .as(CodeDOM::CodeClass)
+    object_model.unordered_properties.map(&.name).should contain("sha")
+    errors_model = builder.models_namespace.not_nil!
+      .find_child_by_name("GitRefErrors", find_in_child_elements: false)
+      .as(CodeDOM::CodeClass)
+    errors_model.unordered_properties.map(&.name).should contain("code")
     Refiners::CrystalRefiner.refine(builder.root_namespace.not_nil!)
 
     git_ref = builder.models_namespace.not_nil!

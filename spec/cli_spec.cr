@@ -153,26 +153,28 @@ describe "CLI" do
       path = (Path[__DIR__].parent / "examples/ToDoApi.yaml").to_s
       File.exists?(path).should be_true
 
-      tmpdir = File.join(Dir.tempdir, "cli_todo_#{Random.rand(99999)}")
-      Dir.mkdir(tmpdir)
+      tmpdir = File.tempname("cli_todo_", "")
+      begin
+        cmd = OpenApiGenerator::GenerateCommand.new(
+          ["generate", "-d", path, "-o", tmpdir, "-c", "TodoClient", "--models-name", "models"],
+        )
 
-      cmd = OpenApiGenerator::GenerateCommand.new(
-        ["generate", "-d", path, "-o", tmpdir, "-c", "TodoClient", "--models-name", "models"],
-      )
+        cmd.run
 
-      cmd.run
+        files = Dir.glob(File.join(tmpdir, "**/*.cr"))
+        files.should_not be_empty
 
-      files = Dir.glob(File.join(tmpdir, "**/*.cr"))
-      files.should_not be_empty
+        model_files = files.select(&.includes?("/models/"))
+        model_files.should_not be_empty
 
-      model_files = files.select(&.includes?("/models/"))
-      model_files.should_not be_empty
+        content = File.read(model_files.first)
+        content.should contain("include Serde::Auto")
+        content.should contain("class ")
 
-      content = File.read(model_files.first)
-      content.should contain("include Serde::Auto")
-      content.should contain("class ")
-
-      File.read(File.join(tmpdir, "todo_client.cr")).should contain("def todos : Todos::TodosRequestBuilder")
+        File.read(File.join(tmpdir, "todo_client.cr")).should contain("def todos : Todos::TodosRequestBuilder")
+      ensure
+        FileUtils.rm_rf(tmpdir)
+      end
       todos_builder = File.read(File.join(tmpdir, "todos", "todos_request_builder.cr"))
       todos_builder.should contain("def [](todoId : String) : Item::TodoIdItemRequestBuilder")
       todos_builder.should contain("def with_url(raw_url : String) : TodosRequestBuilder")

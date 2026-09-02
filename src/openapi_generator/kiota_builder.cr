@@ -895,7 +895,9 @@ module OpenApiGenerator
       original_name : String? = nil,
     )
       unwrapped_nullable = false
-      if target = unwrap_lonely_nullable_any_of(schema)
+      if inline_type = inline_object_property_type(parent_class, property_name, schema)
+        prop_type = inline_type
+      elsif target = unwrap_lonely_nullable_any_of(schema)
         prop_type = resolve_type_for_schema(target)
         unwrapped_nullable = true
       elsif ((one_of = schema.one_of) && !one_of.empty?) || ((any_of = schema.any_of) && !any_of.empty?)
@@ -922,6 +924,55 @@ module OpenApiGenerator
       end
       parent_class.add_property(prop)
       prop
+    end
+
+    # Kiota's CreatePropertiesForModelClass materializes an inline object
+    # schema as a declaration named after its owning model and property. Keep
+    # empty objects dynamic, but expose object schemas with declared fields as
+    # navigable Crystal models.
+    private def inline_object_property_type(
+      parent_class : CodeDOM::CodeClass,
+      property_name : String,
+      schema : OpenAPI::OpenApiSchema,
+    ) : CodeDOM::CodeType?
+      if Extensions::OpenApiSchemaExtensions.array?(schema)
+        return unless items = schema.items
+        return unless inline_object_schema?(items)
+
+        item_type = materialize_inline_property_model(parent_class, property_name, items)
+        collection_type = CodeDOM::CodeType.new(name: "array")
+        collection_type.collection_kind = CodeDOM::CodeTypeCollectionKind::Complex
+        collection_type.add_generic_type_parameter_value(item_type)
+        return collection_type
+      end
+
+      return unless inline_object_schema?(schema)
+      materialize_inline_property_model(parent_class, property_name, schema)
+    end
+
+    private def inline_object_schema?(schema : OpenAPI::OpenApiSchema) : Bool
+      reference = schema.ref
+      (reference.nil? || reference.empty?) &&
+        Extensions::OpenApiSchemaExtensions.object?(schema) &&
+        Extensions::OpenApiSchemaExtensions.has_any_property?(schema)
+    end
+
+    private def materialize_inline_property_model(
+      parent_class : CodeDOM::CodeClass,
+      property_name : String,
+      schema : OpenAPI::OpenApiSchema,
+    ) : CodeDOM::CodeType
+      models = @models_namespace || raise "models namespace is required to materialize inline property models"
+      class_name = "#{parent_class.name}#{to_pascal_case(property_name)}"
+      definition = model_definition(class_name)
+      model = if definition.is_a?(CodeDOM::CodeClass)
+                definition
+              else
+                remember_model_definition(create_model_class(models, schema, class_name)).as(CodeDOM::CodeClass)
+              end
+      type = CodeDOM::CodeType.new(name: class_name, namespace_name: @models_namespace_name)
+      type.type_definition = model
+      type
     end
 
     # Port of KiotaBuilder.CreateComposedModelDeclaration. Preserve OpenAPI

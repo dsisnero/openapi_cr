@@ -511,9 +511,9 @@ Commit: `port: wire typed operation query configuration`
 Scope: follow Kiota `CreatePropertiesForModelClass` by promoting inline object
 property schemas to named Crystal model declarations instead of `JSON::Any`.
 
-- [ ] Add red schema-to-generated-output specs for inline object properties and arrays, including stable parent-property-derived names.
-- [ ] Materialize reachable inline declarations recursively with Kiota-compatible depth and collision safeguards.
-- [ ] Regenerate the bounded GitHub slice and verify `Repository#permissions`, `#template_repository`, and `ValidationError#errors` are typed; compile and run full gates.
+- [x] Add red schema-to-generated-output specs for inline object properties and arrays, including stable parent-property-derived names.
+- [x] Materialize reachable inline declarations recursively with Kiota-compatible depth and collision safeguards.
+- [x] Regenerate the bounded GitHub slice and verify `Repository#permissions`, `#template_repository`, and `ValidationError#errors` are typed; compile and run full gates.
 
 Commit: `port: materialize inline object models`
 

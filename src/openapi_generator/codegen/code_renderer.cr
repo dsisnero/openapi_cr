@@ -188,8 +188,22 @@ module OpenApiGenerator
 
         children = target_ns.get_child_elements(inner_only: true)
         children.each do |child|
-          if child.is_a?(CodeDOM::CodeClass) && child.name == name
-            return child
+          if child.is_a?(CodeDOM::CodeClass)
+            return child if child.name == name
+            if nested = find_nested_class(child, name)
+              return nested
+            end
+          end
+        end
+        nil
+      end
+
+      private def find_nested_class(parent : CodeDOM::CodeClass, name : String) : CodeDOM::CodeClass?
+        parent.get_child_elements(inner_only: true).each do |child|
+          next unless child.is_a?(CodeDOM::CodeClass)
+          return child if child.name == name
+          if nested = find_nested_class(child, name)
+            return nested
           end
         end
         nil
@@ -458,7 +472,7 @@ module OpenApiGenerator
         modules = if element.is_a?(CodeDOM::CodeClass)
                     element.module_wrappers
                   else
-                    [] of String
+                    module_segments_for_ns(ns)
                   end
 
         File.open(path, "w") do |file|
