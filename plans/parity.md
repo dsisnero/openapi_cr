@@ -522,9 +522,20 @@ Commit: `port: materialize inline object models`
 Scope: record the verified API choices from the Ruby/C# comparison without
 discarding Crystal idioms.
 
-- [ ] Keep chained indexers (`client.repos[owner][repo]`) as the primary navigation API; do not replace them with Ruby's `by_owner`/`by_repo` methods.
-- [ ] Keep adapter-first construction and Crystal convenience factories, while keeping credential persistence in the neutral CLI/runtime layer rather than generated API files.
-- [ ] Record the Ruby/C# comparison evidence and rerun the bounded GitHub generated-client compile gate.
+- [x] Keep chained indexers (`client.repos[owner][repo]`) as the primary navigation API; do not replace them with Ruby's `by_owner`/`by_repo` methods.
+- [x] Keep adapter-first construction and Crystal convenience factories, while keeping credential persistence in the neutral CLI/runtime layer rather than generated API files.
+- [x] Record the Ruby/C# comparison evidence and rerun the bounded GitHub generated-client compile gate.
+
+Evidence: Kiota's shared builder creates a `CodeIndexer` for a path with one
+simple placeholder (`KiotaBuilder.cs:723-726`). C# retains that CodeDOM shape,
+while the Ruby refiner rewrites it to `by_<parameter>` methods
+(`RubyRefiner.cs:24-28`) because Ruby has no indexer syntax. Crystal therefore
+keeps its natural `[]` implementation. C# writes request configuration through
+the supplied request adapter (`CodeMethodWriter.cs:453-459`); the Crystal
+generator likewise receives an adapter at construction and forwards the shared
+configuration. OAuth/keyring persistence remains in `openapi auth`, outside
+generated clients. The bounded GitHub slice compiled after regeneration on
+2026-09-02.
 
 Commit: `docs: record generated client ergonomics parity`
 
