@@ -909,7 +909,7 @@ module OpenApiGenerator
       prop.type = prop_type
       # A non-required OpenAPI property can be absent from a payload, so it must
       # remain nilable even if its schema itself is not nullable.
-      prop_type.try(&.nullable=(schema.nullable? || !required || unwrapped_nullable))
+      prop_type.try(&.nullable=(schema.nullable? || referenced_schema_nullable?(schema) || !required || unwrapped_nullable))
       prop.read_only = schema.read_only || false
       prop.write_only = schema.write_only || false
       prop.required = required
@@ -1140,6 +1140,15 @@ module OpenApiGenerator
         Extensions::OpenApiSchemaExtensions.get_primitive_type(schema, schema.format) ||
           CodeDOM::CodeType.new(name: Extensions::OpenApiSchemaExtensions.type_for_schema(schema))
       end
+    end
+
+    private def referenced_schema_nullable?(schema : OpenAPI::OpenApiSchema) : Bool
+      return false unless reference = schema.ref
+
+      schema_name = reference.split('/').last
+      @component_schemas[schema_name]?.try(&.nullable?) ||
+        @component_schemas[schema_name.split('.').last]?.try(&.nullable?) ||
+        false
     end
 
     private def primitive_type?(schema : OpenAPI::OpenApiSchema) : Bool
