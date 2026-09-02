@@ -14,7 +14,8 @@ describe "Query parameter class generation" do
             "parameters": [
               {"name": "$top", "in": "query", "schema": {"type": "integer"}},
               {"name": "$skip", "in": "query", "schema": {"type": "integer"}},
-              {"name": "$filter", "in": "query", "schema": {"type": "string"}}
+              {"name": "$filter", "in": "query", "schema": {"type": "string"}},
+              {"name": "before", "in": "query", "schema": {"type": "string", "format": "date-time"}}
             ],
             "responses": {"200": {"description": "OK"}}
           }
@@ -37,6 +38,14 @@ describe "Query parameter class generation" do
         paths = renderer.render_namespace(rn)
         qp_file = paths.find { |p| p.includes?("query_parameters") }
         qp_file.should_not be_nil
+        qp_content = File.read(qp_file.not_nil!)
+        qp_content.should contain("module Users")
+        qp_content.should contain("include OpenApi::Http::RequestQueryParameters")
+        qp_content.should contain("property before : Time")
+
+        builder_file = paths.find { |p| p.ends_with?("users/users_request_builder.cr") }
+        builder_file.should_not be_nil
+        File.read(builder_file.not_nil!).should contain("require \"./users_request_builder_get_query_parameters\"")
       end
     end
   end

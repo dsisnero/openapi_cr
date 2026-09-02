@@ -227,6 +227,8 @@ module OpenApiGenerator
         klass.get_child_elements(inner_only: true).each do |child|
           if child.is_a?(CodeDOM::CodeIndexer)
             add_type_ref_with_ns(child.return_type.as?(CodeDOM::CodeType), klass, refs)
+          elsif child.is_a?(CodeDOM::CodeClass) && child.kind == CodeDOM::CodeClassKind::QueryParameters
+            refs << {child.name, klass_namespace_name(klass) || ""}
           end
         end
 

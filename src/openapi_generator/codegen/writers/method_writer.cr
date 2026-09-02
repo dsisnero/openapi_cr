@@ -197,7 +197,7 @@ module OpenApiGenerator
         writer.line("unless request_info.contains_header?(\"Accept\")")
         writer.line("  request_info.add_header(\"Accept\", \"#{accept_for(meth)}\")")
         writer.line("end")
-        writer.line("request_info.query_parameters = request_configuration.try(&.query_parameters)")
+        writer.line("request_info.query_parameters = request_configuration.try(&.query_parameters_hash)")
         writer.line("request_info")
         writer.close_block
       end

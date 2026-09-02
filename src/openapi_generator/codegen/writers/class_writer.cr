@@ -35,6 +35,7 @@ module OpenApiGenerator
           write_request_builder_body(writer, klass, current_ns_name)
         when CodeDOM::CodeClassKind::QueryParameters
           writer.line("include Serde::Auto")
+          writer.line("include OpenApi::Http::RequestQueryParameters")
           writer.blank_line
           write_properties(writer, klass)
           writer.blank_line

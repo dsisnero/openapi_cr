@@ -369,7 +369,7 @@ describe ConstructorWriter do
 
     output.should contain("options: request_configuration.try(&.options) || [] of RequestOption")
     output.should contain("request_configuration.try(&.headers).try do |headers|")
-    output.should contain("request_info.query_parameters = request_configuration.try(&.query_parameters)")
+    output.should contain("request_info.query_parameters = request_configuration.try(&.query_parameters_hash)")
     output.should contain("unless request_info.contains_header?(\"Accept\")")
     output.index("request_configuration.try(&.headers)").not_nil!.should be < output.index("unless request_info.contains_header?(\"Accept\")").not_nil!
   end

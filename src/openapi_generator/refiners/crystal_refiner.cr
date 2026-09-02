@@ -168,6 +168,12 @@ module OpenApiGenerator
         current.classes.each do |klass|
           set_module_wrappers(klass, current)
           set_type_namespaces(klass, current)
+          klass.get_child_elements(inner_only: true).each do |child|
+            next unless child.is_a?(CodeDOM::CodeClass)
+
+            set_module_wrappers(child, current)
+            set_type_namespaces(child, current)
+          end
         end
 
         current.namespaces.each do |child_ns|
@@ -354,16 +360,7 @@ module OpenApiGenerator
 
       private def correct_core_types(current : CodeDOM::CodeNamespace) : Nil
         current.classes.each do |klass|
-          klass.properties.each do |prop|
-            correct_code_type(prop.type.as?(CodeDOM::CodeType))
-          end
-
-          klass.methods.each do |method|
-            correct_code_type(method.return_type.as?(CodeDOM::CodeType))
-            method.parameters.each do |param|
-              correct_code_type(param.type.as?(CodeDOM::CodeType))
-            end
-          end
+          correct_class_core_types(klass)
         end
 
         current.enums.each do |_enum|
@@ -372,6 +369,23 @@ module OpenApiGenerator
 
         current.namespaces.each do |child_ns|
           correct_core_types(child_ns)
+        end
+      end
+
+      private def correct_class_core_types(klass : CodeDOM::CodeClass) : Nil
+        klass.properties.each do |prop|
+          correct_code_type(prop.type.as?(CodeDOM::CodeType))
+        end
+
+        klass.methods.each do |method|
+          correct_code_type(method.return_type.as?(CodeDOM::CodeType))
+          method.parameters.each do |param|
+            correct_code_type(param.type.as?(CodeDOM::CodeType))
+          end
+        end
+
+        klass.get_child_elements(inner_only: true).each do |child|
+          correct_class_core_types(child) if child.is_a?(CodeDOM::CodeClass)
         end
       end
 

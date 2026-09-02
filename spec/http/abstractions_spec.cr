@@ -41,6 +41,25 @@ private class MockAccessTokenProvider
   end
 end
 
+private struct TypedQueryParameters
+  include OpenApi::Http::RequestQueryParameters
+
+  def to_query_parameters : Hash(String, String)
+    {"page" => "2"}
+  end
+end
+
+describe RequestConfiguration do
+  it "accepts typed generated query parameters while preserving hash input" do
+    configuration = RequestConfiguration.new
+    configuration.query_parameters = TypedQueryParameters.new
+    configuration.query_parameters_hash.should eq({"page" => "2"})
+
+    configuration.query_parameters = {"per_page" => "100"}
+    configuration.query_parameters_hash.should eq({"per_page" => "100"})
+  end
+end
+
 describe ApiError do
   describe "#initialize" do
     it "creates with message and status code" do

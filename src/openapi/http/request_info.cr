@@ -75,10 +75,27 @@ module OpenApi
       end
     end
 
+    # Implemented by generated operation-specific query parameter classes.
+    # Hash input remains supported for callers that need dynamic parameters.
+    module RequestQueryParameters
+      abstract def to_query_parameters : Hash(String, String)
+    end
+
+    alias RequestQueryParametersInput = Hash(String, String) | RequestQueryParameters
+
     struct RequestConfiguration
       property headers : Hash(String, String)?
-      property query_parameters : Hash(String, String)?
+      property query_parameters : RequestQueryParametersInput?
       property options : Array(RequestOption)?
+
+      def query_parameters_hash : Hash(String, String)?
+        case parameters = @query_parameters
+        when Hash
+          parameters
+        when RequestQueryParameters
+          parameters.to_query_parameters
+        end
+      end
     end
   end
 end

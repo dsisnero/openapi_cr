@@ -500,9 +500,9 @@ Scope: make generated Crystal query-parameter types usable by generated
 methods, as Kiota C# and Ruby do, while preserving a Crystal-native hash escape
 hatch for dynamic callers.
 
-- [ ] Add a red generated-output/runtime spec for passing an operation's typed query object through `RequestConfiguration`.
-- [ ] Define the public Crystal input contract, render the required shared interface or overload, and preserve serialization names, arrays, enums, and nullable fields.
-- [ ] Regenerate the bounded GitHub slice and compile an example that pages repositories using its generated typed query class; run full gates.
+- [x] Add a red generated-output/runtime spec for passing an operation's typed query object through `RequestConfiguration`.
+- [x] Define the public Crystal input contract, render the required shared interface or overload, and preserve serialization names, arrays, enums, and nullable fields.
+- [x] Regenerate the bounded GitHub slice and compile an example that pages repositories using its generated typed query class; run full gates.
 
 Commit: `port: wire typed operation query configuration`
 
