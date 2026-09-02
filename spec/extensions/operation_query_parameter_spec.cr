@@ -56,4 +56,30 @@ describe "operation query parameter construction" do
       FileUtils.rm_rf(tmpdir)
     end
   end
+
+  it "resolves reusable query parameters before generating the request configuration" do
+    doc = OpenAPI::OpenApiDocument.from_json(%({
+      "openapi": "3.0.1", "info": {"title": "Test", "version": "1.0"},
+      "components": {"parameters": {
+        "page": {"name": "page", "in": "query", "schema": {"type": "integer"}},
+        "per-page": {"name": "per_page", "in": "query", "schema": {"type": "integer"}}
+      }},
+      "paths": {"/repos": {"get": {
+        "parameters": [
+          {"$ref": "#/components/parameters/page"},
+          {"$ref": "#/components/parameters/per-page"}
+        ],
+        "responses": {"204": {"description": "No content"}}
+      }}}
+    }))
+
+    builder = KiotaBuilder.new("Client", "Models")
+    root = builder.create_source_model(builder.create_uri_space(doc))
+    repos_namespace = root.find_namespace_by_name("Client.repos").as(CodeDOM::CodeNamespace)
+    repos = repos_namespace.find_child_by_name("ReposRequestBuilder", find_in_child_elements: false).as(CodeDOM::CodeClass)
+    query_parameters = repos.inner_classes.find! { |klass| klass.kind == CodeDOM::CodeClassKind::QueryParameters }
+
+    query_parameters.properties.map(&.name).should eq(["page", "per_page"])
+    query_parameters.properties.map(&.serialization_name).should eq(["", ""])
+  end
 end

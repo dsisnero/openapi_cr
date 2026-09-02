@@ -276,9 +276,47 @@ module OpenApiGenerator
         end
       end
 
+      # Crystal's JSON model preserves a reusable parameter as its $ref. Kiota's
+      # OpenAPI reader exposes the reference target to the builder, so normalize
+      # component parameter references before the code-generation pipeline uses
+      # operation and path-item parameters.
+      def resolve_component_parameter_references! : Nil
+        component_parameters = components.try(&.parameters)
+        return unless component_parameters
+
+        paths.try do |path_items|
+          path_items.each_value do |path_item|
+            path_item.parameters = resolve_parameter_references(path_item.parameters, component_parameters)
+            path_item.operations.each_value do |operation|
+              operation.parameters = resolve_parameter_references(operation.parameters, component_parameters)
+            end
+          end
+        end
+      end
+
       def self.from_json_file(path : String) : OpenApiDocument
         content = File.read(path)
         from_json(content)
+      end
+
+      private def resolve_parameter_references(
+        parameters : Array(OpenApiParameter)?,
+        component_parameters : Hash(String, OpenApiParameter),
+      ) : Array(OpenApiParameter)?
+        parameters.try do |items|
+          items.map do |parameter|
+            ref = parameter.ref
+            next parameter unless ref && ref.starts_with?("#/components/parameters/")
+
+            component_name = ref.rpartition('/').last
+            target = component_parameters[component_name]?
+            next parameter unless target
+
+            resolved = OpenApiParameter.from_json(target.to_json)
+            resolved.description = parameter.description || resolved.description
+            resolved
+          end
+        end
       end
 
       def self.from_yaml_file(path : String) : OpenApiDocument

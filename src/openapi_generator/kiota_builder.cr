@@ -39,6 +39,7 @@ module OpenApiGenerator
     def create_uri_space(doc : OpenAPI::OpenApiDocument) : OpenAPI::OpenApiUrlTreeNode
       @doc = doc
       @api_root_url = doc.base_url
+      doc.resolve_component_parameter_references!
       OpenAPI::OpenApiUrlTreeNode.create(doc)
     end
 
