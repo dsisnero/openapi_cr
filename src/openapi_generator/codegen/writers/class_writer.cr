@@ -70,6 +70,10 @@ module OpenApiGenerator
 
       private def write_request_builder_body(writer : LanguageWriter, klass : CodeDOM::CodeClass, current_ns_name : String = "") : Nil
         is_root = klass.parent_class_name.empty?
+        if is_root
+          writer.line("include OpenApi::RequestAliases")
+          writer.blank_line
+        end
         write_includes(writer, klass)
         write_properties(writer, klass, is_root: is_root, current_ns_name: current_ns_name)
         write_indexer(writer, klass, current_ns_name)

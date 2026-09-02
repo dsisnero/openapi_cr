@@ -80,6 +80,7 @@ describe "Namespace-aware CodeWriter" do
     content = File.read(path)
 
     content.should contain("class ApiClient")
+    content.should contain("class ApiClient\n  include OpenApi::RequestAliases")
     content.should_not contain("module ApiClient")
   end
 
