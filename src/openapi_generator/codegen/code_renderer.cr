@@ -113,7 +113,6 @@ module OpenApiGenerator
           parent_klass = find_class_in_ns(parent_name, ns_name, ns)
           break unless parent_klass
           parent_name = parent_klass.parent_class_name
-          klass = parent_klass
         end
         depth
       end

@@ -30,14 +30,17 @@ module OpenApiGenerator
       private def write_body(writer : LanguageWriter, klass : CodeDOM::CodeClass, current_ns_name : String = "") : Nil
         case klass.kind
         when CodeDOM::CodeClassKind::Model, CodeDOM::CodeClassKind::ErrorModel
-          write_model_body(writer, klass)
+          write_model_body(writer, klass, current_ns_name)
         when CodeDOM::CodeClassKind::RequestBuilder
           write_request_builder_body(writer, klass, current_ns_name)
         when CodeDOM::CodeClassKind::QueryParameters
           writer.line("include Serde::Auto")
           writer.line("include OpenApi::Http::RequestQueryParameters")
           writer.blank_line
-          write_properties(writer, klass)
+          write_properties(writer, klass, current_ns_name: current_ns_name)
+          writer.blank_line
+          writer.start_block("def initialize")
+          writer.close_block
           writer.blank_line
           write_query_parameters_to_hash(writer, klass)
         else
@@ -48,13 +51,13 @@ module OpenApiGenerator
         end
       end
 
-      private def write_model_body(writer : LanguageWriter, klass : CodeDOM::CodeClass) : Nil
+      private def write_model_body(writer : LanguageWriter, klass : CodeDOM::CodeClass, current_ns_name : String = "") : Nil
         has_backing_store = klass.get_property_of_kind(CodeDOM::CodePropertyKind::BackingStore)
 
         if has_backing_store
           writer.line("include BackedModel")
           writer.blank_line
-          write_properties(writer, klass, for_model: true)
+          write_properties(writer, klass, for_model: true, current_ns_name: current_ns_name)
           writer.blank_line
           write_from_json(writer, klass)
           writer.blank_line
@@ -63,7 +66,7 @@ module OpenApiGenerator
           writer.line("include Serde::Auto")
           write_discriminator(writer, klass)
           writer.blank_line
-          write_properties(writer, klass, for_model: true)
+          write_properties(writer, klass, for_model: true, current_ns_name: current_ns_name)
           writer.blank_line
           write_keyword_initialize(writer, klass)
         end

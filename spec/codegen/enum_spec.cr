@@ -14,7 +14,7 @@ describe "Enum generation" do
         "schemas": {
           "Color": {
             "type": "string",
-            "enum": ["red", "green", "blue"],
+            "enum": ["red", "green", "blue", "2fa_disabled"],
             "x-ms-enum": {
               "name": "Color",
               "modelAsString": false,
@@ -48,6 +48,8 @@ describe "Enum generation" do
         content.should contain("Red")
         content.should contain("Green")
         content.should contain("Blue")
+        content.should contain("TwofaDisabled")
+        content.should_not contain("2faDisabled")
       end
     end
   end

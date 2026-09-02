@@ -40,17 +40,15 @@ module OpenApi
       def send(request_info : RequestInfo, type : T.class) : Channel forall T
         channel = Channel(T).new(1)
         spawn do
-          begin
-            authenticate(request_info)
-            response = execute(request_info)
-            unless response.success?
-              raise_error(response)
-            end
-            value = parse_response(response, type)
-            channel.send(value)
-          rescue ex
-            channel.close
+          authenticate(request_info)
+          response = execute(request_info)
+          unless response.success?
+            raise_error(response)
           end
+          value = parse_response(response, type)
+          channel.send(value)
+        rescue ex
+          channel.close
         end
         channel
       end
@@ -58,17 +56,15 @@ module OpenApi
       def send(request_info : RequestInfo, type : T.class, error_mappings : Hash(String, ErrorFactory)) : Channel forall T
         channel = Channel(T).new(1)
         spawn do
-          begin
-            authenticate(request_info)
-            response = execute(request_info)
-            unless response.success?
-              raise_error_from_response(response, error_mappings)
-            end
-            value = parse_response(response, type)
-            channel.send(value)
-          rescue ex
-            channel.close
+          authenticate(request_info)
+          response = execute(request_info)
+          unless response.success?
+            raise_error_from_response(response, error_mappings)
           end
+          value = parse_response(response, type)
+          channel.send(value)
+        rescue ex
+          channel.close
         end
         channel
       end
@@ -76,17 +72,15 @@ module OpenApi
       def send_collection(request_info : RequestInfo, type : T.class) : Channel forall T
         channel = Channel(Array(T)).new(1)
         spawn do
-          begin
-            authenticate(request_info)
-            response = execute(request_info)
-            unless response.success?
-              raise_error(response)
-            end
-            values = parse_collection_response(response, type)
-            channel.send(values)
-          rescue ex
-            channel.close
+          authenticate(request_info)
+          response = execute(request_info)
+          unless response.success?
+            raise_error(response)
           end
+          values = parse_collection_response(response, type)
+          channel.send(values)
+        rescue ex
+          channel.close
         end
         channel
       end
@@ -94,17 +88,15 @@ module OpenApi
       def send_collection(request_info : RequestInfo, type : T.class, error_mappings : Hash(String, ErrorFactory)) : Channel forall T
         channel = Channel(Array(T)).new(1)
         spawn do
-          begin
-            authenticate(request_info)
-            response = execute(request_info)
-            unless response.success?
-              raise_error_from_response(response, error_mappings)
-            end
-            values = parse_collection_response(response, type)
-            channel.send(values)
-          rescue ex
-            channel.close
+          authenticate(request_info)
+          response = execute(request_info)
+          unless response.success?
+            raise_error_from_response(response, error_mappings)
           end
+          values = parse_collection_response(response, type)
+          channel.send(values)
+        rescue ex
+          channel.close
         end
         channel
       end
@@ -112,16 +104,14 @@ module OpenApi
       def send_no_content(request_info : RequestInfo) : Channel(Success)
         channel = Channel(Success).new(1)
         spawn do
-          begin
-            authenticate(request_info)
-            response = execute(request_info)
-            unless response.success?
-              raise_error(response)
-            end
-            channel.send(Success::NoContent)
-          rescue ex
-            channel.close
+          authenticate(request_info)
+          response = execute(request_info)
+          unless response.success?
+            raise_error(response)
           end
+          channel.send(Success::NoContent)
+        rescue ex
+          channel.close
         end
         channel
       end
@@ -129,16 +119,14 @@ module OpenApi
       def send_no_content(request_info : RequestInfo, error_mappings : Hash(String, ErrorFactory)) : Channel(Success)
         channel = Channel(Success).new(1)
         spawn do
-          begin
-            authenticate(request_info)
-            response = execute(request_info)
-            unless response.success?
-              raise_error_from_response(response, error_mappings)
-            end
-            channel.send(Success::NoContent)
-          rescue ex
-            channel.close
+          authenticate(request_info)
+          response = execute(request_info)
+          unless response.success?
+            raise_error_from_response(response, error_mappings)
           end
+          channel.send(Success::NoContent)
+        rescue ex
+          channel.close
         end
         channel
       end
@@ -154,17 +142,15 @@ module OpenApi
       def send_stream(request_info : RequestInfo) : Channel(IO)
         channel = Channel(IO).new(1)
         spawn do
-          begin
-            authenticate(request_info)
-            response = execute(request_info)
-            if response.success?
-              channel.send(IO::Memory.new(response.body))
-            else
-              channel.close
-            end
-          rescue ex
+          authenticate(request_info)
+          response = execute(request_info)
+          if response.success?
+            channel.send(IO::Memory.new(response.body))
+          else
             channel.close
           end
+        rescue ex
+          channel.close
         end
         channel
       end
@@ -172,17 +158,15 @@ module OpenApi
       def send_stream(request_info : RequestInfo, error_mappings : Hash(String, ErrorFactory)) : Channel(IO)
         channel = Channel(IO).new(1)
         spawn do
-          begin
-            authenticate(request_info)
-            response = execute(request_info)
-            if response.success?
-              channel.send(IO::Memory.new(response.body))
-            else
-              channel.close
-            end
-          rescue ex
+          authenticate(request_info)
+          response = execute(request_info)
+          if response.success?
+            channel.send(IO::Memory.new(response.body))
+          else
             channel.close
           end
+        rescue ex
+          channel.close
         end
         channel
       end

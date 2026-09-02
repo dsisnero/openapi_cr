@@ -16,10 +16,17 @@ describe "Query parameter class generation" do
               {"name": "$skip", "in": "query", "schema": {"type": "integer"}},
               {"name": "$filter", "in": "query", "schema": {"type": "string"}},
               {"name": "before", "in": "query", "schema": {"type": "string", "format": "date-time"}},
-              {"name": "direction", "in": "query", "schema": {"type": "string", "enum": ["asc", "desc"]}}
+              {"name": "direction", "in": "query", "schema": {"type": "string", "enum": ["asc", "desc"]}},
+              {"name": "tags", "in": "query", "schema": {"type": "array", "items": {"type": "string", "enum": ["a", "b"]}}},
+              {"name": "severity", "in": "query", "schema": {"$ref": "#/components/schemas/AlertSeverity"}}
             ],
             "responses": {"200": {"description": "OK"}}
           }
+        }
+      },
+      "components": {
+        "schemas": {
+          "AlertSeverity": {"type": "string", "enum": ["high", "low"]}
         }
       }
     })
@@ -42,8 +49,13 @@ describe "Query parameter class generation" do
         qp_content = File.read(qp_file.not_nil!)
         qp_content.should contain("module Users")
         qp_content.should contain("include OpenApi::Http::RequestQueryParameters")
-        qp_content.should contain("property before : Time")
+        qp_content.should contain("property before : Time?")
+        qp_content.should contain("property severity : Models::AlertSeverity?")
+        qp_content.should contain("property tags : Array(GetTagsQueryParameterType)?")
+        qp_content.should contain("h[\"tags\"] = v.join(\",\")")
+        qp_content.should contain("def initialize")
         qp_content.should contain("require \"./get_direction_query_parameter_type\"")
+        qp_content.should contain("require \"./../../models/alert_severity\"")
 
         builder_file = paths.find { |p| p.ends_with?("users/users_request_builder.cr") }
         builder_file.should_not be_nil
@@ -52,6 +64,9 @@ describe "Query parameter class generation" do
         enum_file = paths.find { |p| p.ends_with?("users/get_direction_query_parameter_type.cr") }
         enum_file.should_not be_nil
         File.read(enum_file.not_nil!).should contain("module Users")
+
+        model_enum_file = paths.find { |p| p.ends_with?("models/alert_severity.cr") }
+        model_enum_file.should_not be_nil
       end
     end
   end

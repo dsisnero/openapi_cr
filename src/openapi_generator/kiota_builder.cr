@@ -279,7 +279,7 @@ module OpenApiGenerator
                   when String then v
                   else             v.to_s
                   end
-          option = CodeDOM::CodeEnumOption.new(name: to_pascal_case(value))
+          option = CodeDOM::CodeEnumOption.new(name: enum_option_name(value))
           option.serialization_name = value
           code_enum.add_option(option)
         end
@@ -496,10 +496,15 @@ module OpenApiGenerator
         inline_enum = enum_schema.ref.nil? || enum_schema.ref.try(&.empty?) == true
         if inline_enum && Extensions::OpenApiSchemaExtensions.enum?(enum_schema)
           enum_definition = create_inline_query_parameter_enum(parameter_class, http_method, wire_name, enum_schema)
-          type = CodeDOM::CodeType.new(name: enum_definition.name)
-          type.type_definition = enum_definition
-          type.collection_kind = CodeDOM::CodeTypeCollectionKind::Array if Extensions::OpenApiSchemaExtensions.array?(schema)
-          return type
+          item_type = CodeDOM::CodeType.new(name: enum_definition.name)
+          item_type.type_definition = enum_definition
+          return item_type unless Extensions::OpenApiSchemaExtensions.array?(schema)
+
+          collection_type = CodeDOM::CodeType.new(name: "array")
+          collection_type.collection_kind = CodeDOM::CodeTypeCollectionKind::Array
+          collection_type.type_definition = enum_definition
+          collection_type.add_generic_type_parameter_value(item_type)
+          return collection_type
         end
       end
 
@@ -523,7 +528,7 @@ module OpenApiGenerator
       enum_definition.documentation.description_template = schema.description || ""
       (schema.enum_values || [] of JSON::Any).each do |value|
         serialized = value.raw.to_s
-        option = CodeDOM::CodeEnumOption.new(name: to_pascal_case(serialized))
+        option = CodeDOM::CodeEnumOption.new(name: enum_option_name(serialized))
         option.serialization_name = serialized
         enum_definition.add_option(option)
       end
@@ -823,7 +828,7 @@ module OpenApiGenerator
         ref_members = all_of.select { |member| (member_ref = member.ref) && !member_ref.empty? }
         inline_members = all_of.select { |member| (member_ref = member.ref).nil? || member_ref.empty? }
 
-        if ref_members.size == 1 && (inline_members.size == 1 || (props = schema.properties))
+        if ref_members.size == 1 && (inline_members.size == 1 || schema.properties)
           parent_ref = ref_members.first.ref || ""
           parent_name = parent_ref.to_s.split('/').last.split('.').last
           klass.parent_class_name = to_pascal_case(parent_name)
@@ -1445,6 +1450,8 @@ module OpenApiGenerator
       elsif klass = element.as?(CodeDOM::CodeClass)
         return unless klass.kind == CodeDOM::CodeClassKind::RequestBuilder
 
+        collect_query_parameter_class_references(klass, definitions, refs, queue)
+
         klass.methods.each do |method|
           next unless method.kind == CodeDOM::CodeMethodKind::RequestExecutor || method.kind == CodeDOM::CodeMethodKind::RequestGenerator
           collect_type_references(method.return_type, definitions, refs, queue) if method.kind == CodeDOM::CodeMethodKind::RequestExecutor
@@ -1463,6 +1470,24 @@ module OpenApiGenerator
           end
           method.error_mappings.each_value { |error_type| collect_type_references(error_type, definitions, refs, queue) }
         end
+      end
+    end
+
+    # Query parameter classes are nested beneath their request builder and no
+    # longer appear through a generated configuration class. They are public
+    # generated API, so their component model references must seed the same
+    # bounded closure as executor return and body types.
+    private def collect_query_parameter_class_references(
+      request_builder : CodeDOM::CodeClass,
+      definitions : Hash(String, CodeDOM::CodeElement),
+      refs : Set(String),
+      queue : Array(String),
+    ) : Nil
+      request_builder.get_child_elements(inner_only: true).each do |child|
+        query_parameters = child.as?(CodeDOM::CodeClass)
+        next unless query_parameters && query_parameters.kind == CodeDOM::CodeClassKind::QueryParameters
+
+        collect_class_type_references(query_parameters, definitions, refs, queue)
       end
     end
 
@@ -1546,6 +1571,13 @@ module OpenApiGenerator
 
     private def to_pascal_case(name : String) : String
       name.gsub(/[^a-zA-Z0-9_\-. ]/, "").split(/[_\-. ]+/).reject(&.empty?).map { |part| part[0].upcase + part[1..] }.join
+    end
+
+    # Kiota cleans enum symbols before language refiners run. Reuse the same
+    # leading-digit spelling used for path symbols so Crystal enum members are
+    # valid identifiers while their serialization names retain the wire value.
+    private def enum_option_name(value : String) : String
+      to_pascal_case(Extensions::OpenApiUrlTreeNodeExtensions.cleanup_symbol_name(value))
     end
   end
 end

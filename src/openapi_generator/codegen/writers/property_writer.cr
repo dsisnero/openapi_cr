@@ -32,7 +32,7 @@ module OpenApiGenerator
         when CodeDOM::CodePropertyKind::BackingStore
           writer.line("@backing_store : BackingStore = BackingStoreFactory.instance.call")
         else
-          write_model_prop(writer, prop, prop_name, for_model)
+          write_model_prop(writer, prop, prop_name, for_model, current_ns_name)
         end
       end
 
@@ -52,12 +52,29 @@ module OpenApiGenerator
         writer.close_block("end")
       end
 
-      private def write_model_prop(writer : LanguageWriter, prop : CodeDOM::CodeProperty, prop_name : String, for_model : Bool)
+      private def write_model_prop(writer : LanguageWriter, prop : CodeDOM::CodeProperty, prop_name : String, for_model : Bool, current_ns_name : String) : Nil
         if parent_has_backing_store?(prop)
           write_backed_model_prop(writer, prop, prop_name)
         else
           type_name = resolve_type_name(prop.type.as?(CodeDOM::CodeType), for_model)
-          suffix = for_model && prop.type.try(&.nullable?) ? "?" : ""
+          if type = prop.type.as?(CodeDOM::CodeType)
+            # Query arrays can wrap a generated enum. Render from the generic
+            # element explicitly so the public property and its comma-joined
+            # wire serialization agree.
+            if prop.kind == CodeDOM::CodePropertyKind::QueryParameter && type.collection?
+              element_type = type.generic_type_parameter_values.first? || type
+              type_name = "Array(#{CrystalConventions.crystal_type(element_type.name)})"
+            elsif !type.namespace_name.empty? && !current_ns_name.empty?
+              type_name = qualified_type_name(type, current_ns_name)
+            end
+          end
+          suffix = if prop.kind == CodeDOM::CodePropertyKind::QueryParameter
+                     "?"
+                   elsif for_model && prop.type.try(&.nullable?)
+                     "?"
+                   else
+                     ""
+                   end
           writer.line("property #{prop_name} : #{type_name}#{suffix}")
         end
       end
