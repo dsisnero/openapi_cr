@@ -247,7 +247,7 @@ module Serde
                       {% elsif non_nil_type <= Serde::Serialize %}
                         @{{ivar.name}} = {{non_nil_type}}.new(__serde_pull)
                       {% elsif non_nil_type == JSON::Any %}
-                        @{{ivar.name}} = ::JSON.parse(__serde_pull.read_string)
+                        @{{ivar.name}} = ::JSON::Any.new(__serde_pull)
                       {% elsif non_nil_type == Array(JSON::Any) %}
                         __serde_from_json_any_array(__serde_pull) { |v| @{{ivar.name}} = v }
                       {% else %}
@@ -255,7 +255,7 @@ module Serde
                       {% end %}
                     end
                   {% elsif ivar_type == JSON::Any %}
-                    @{{ivar.name}} = ::JSON.parse(__serde_pull.read_string)
+                    @{{ivar.name}} = ::JSON::Any.new(__serde_pull)
                   {% elsif ivar_type == Array(JSON::Any) %}
                     __serde_from_json_any_array(__serde_pull) { |v| @{{ivar.name}} = v }
                   {% else %}
