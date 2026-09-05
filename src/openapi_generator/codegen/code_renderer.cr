@@ -30,6 +30,7 @@ module OpenApiGenerator
           name && (klass = find_class_in_ns(name, @class_to_ns[path]? || "", ns)) && klass.kind == CodeDOM::CodeClassKind::RequestBuilder && klass.parent_class_name.empty?
         end
         resolve_requires(paths, ns)
+        paths.concat(render_query_parameter_factories(ns))
         if loader = write_models_loader(paths, ns)
           paths << loader unless loader.empty?
         end
@@ -80,6 +81,105 @@ module OpenApiGenerator
           end
         end
         paths
+      end
+
+      # Kiota models query parameters as classes nested under their request
+      # builder. Crystal keeps that type intact, then exposes a concise,
+      # operation-specific module factory alongside the generated files.
+      private def render_query_parameter_factories(root_ns : CodeDOM::CodeNamespace) : Array(String)
+        paths = [] of String
+        render_query_parameter_factories_in_namespace(root_ns, paths)
+        paths
+      end
+
+      private def render_query_parameter_factories_in_namespace(ns : CodeDOM::CodeNamespace, paths : Array(String)) : Nil
+        factories = [] of Tuple(String, CodeDOM::CodeClass, String)
+
+        ns.classes.each do |builder|
+          next unless builder.kind == CodeDOM::CodeClassKind::RequestBuilder
+
+          builder.get_child_elements(inner_only: true).each do |child|
+            next unless child.is_a?(CodeDOM::CodeClass) && child.kind == CodeDOM::CodeClassKind::QueryParameters
+
+            query_path = @class_path_map["#{ns.name}::#{child.name}"]?
+            next unless query_path
+            factories << {query_factory_name(builder, child), child, query_path}
+          end
+        end
+
+        unless factories.empty?
+          factory_path = File.join(File.dirname(factories.first[2]), "query_parameters.cr")
+          write_query_parameter_factories(factory_path, ns, factories)
+          factories.each do |(_, query_class, _)|
+            builder = query_class.parent.as?(CodeDOM::CodeClass)
+            next unless builder
+            builder_path = @class_path_map["#{ns.name}::#{builder.name}"]?
+            add_factory_require(builder_path, factory_path) if builder_path
+          end
+          paths << factory_path
+        end
+
+        ns.namespaces.each do |child_ns|
+          render_query_parameter_factories_in_namespace(child_ns, paths)
+        end
+      end
+
+      private def write_query_parameter_factories(
+        path : String,
+        ns : CodeDOM::CodeNamespace,
+        factories : Array(Tuple(String, CodeDOM::CodeClass, String)),
+      ) : Nil
+        modules = factories.first[1].module_wrappers
+        modules = module_segments_for_ns(ns) if modules.empty?
+
+        File.open(path, "w") do |file|
+          writer = LanguageWriter.new(file)
+          write_preamble(writer, ns)
+          query_paths = factories.map(&.[2])
+          query_paths.uniq!
+          query_paths.sort!
+          query_paths.each do |query_path|
+            writer.line(%(require "#{relative_require(path, query_path)}"))
+          end
+          writer.blank_line
+
+          modules.each { |module_name| writer.start_block("module #{module_name}") }
+          factories.sort_by(&.[0]).each do |(method_name, query_class, _)|
+            writer.start_block("def self.#{method_name} : #{query_class.name}")
+            writer.line("#{query_class.name}.new")
+            writer.close_block
+            writer.blank_line
+          end
+          modules.reverse_each { |module_name| writer.close_block("end # module #{module_name}") }
+        end
+      end
+
+      private def query_factory_name(builder : CodeDOM::CodeClass, query_class : CodeDOM::CodeClass) : String
+        prefix = builder.name
+        suffix = "QueryParameters"
+        operation_name = query_class.name
+          .sub(/^#{Regex.escape(prefix)}/, "")
+          .sub(/#{suffix}$/, "")
+        "#{to_snake_case(operation_name)}_query_parameters"
+      end
+
+      private def add_factory_require(builder_path : String, factory_path : String) : Nil
+        require_line = %(require "#{relative_require(builder_path, factory_path)}")
+        content = File.read(builder_path)
+        return if content.includes?(require_line)
+
+        lines = content.lines
+        insert_at = find_insertion_point(lines)
+        File.write(builder_path, (lines[0...insert_at] + [require_line, ""] + lines[insert_at..]).join('\n') + '\n')
+      end
+
+      private def to_snake_case(name : String) : String
+        String.build do |result|
+          name.each_char_with_index do |char, index|
+            result << '_' if index > 0 && char.uppercase? && !name[index - 1].uppercase?
+            result << char.downcase
+          end
+        end
       end
 
       private def resolve_requires(paths : Array(String), ns : CodeDOM::CodeNamespace) : Nil

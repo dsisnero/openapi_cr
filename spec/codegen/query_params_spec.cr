@@ -21,6 +21,13 @@ describe "Query parameter class generation" do
               {"name": "severity", "in": "query", "schema": {"$ref": "#/components/schemas/AlertSeverity"}}
             ],
             "responses": {"200": {"description": "OK"}}
+          },
+          "post": {
+            "operationId": "createUser",
+            "parameters": [
+              {"name": "dry_run", "in": "query", "schema": {"type": "boolean"}}
+            ],
+            "responses": {"200": {"description": "OK"}}
           }
         }
       },
@@ -59,7 +66,20 @@ describe "Query parameter class generation" do
 
         builder_file = paths.find { |p| p.ends_with?("users/users_request_builder.cr") }
         builder_file.should_not be_nil
-        File.read(builder_file.not_nil!).should contain("require \"./users_request_builder_get_query_parameters\"")
+        builder_content = File.read(builder_file.not_nil!)
+        builder_content.should contain("require \"./users_request_builder_get_query_parameters\"")
+        builder_content.should contain("require \"./query_parameters\"")
+
+        factory_file = paths.find { |p| p.ends_with?("users/query_parameters.cr") }
+        factory_file.should_not be_nil
+        factory_content = File.read(factory_file.not_nil!)
+        factory_content.should contain("module Users")
+        factory_content.should contain("def self.get_query_parameters : UsersRequestBuilderGetQueryParameters")
+        factory_content.should contain("UsersRequestBuilderGetQueryParameters.new")
+        factory_content.should contain("def self.post_query_parameters : UsersRequestBuilderPostQueryParameters")
+        factory_content.should contain("UsersRequestBuilderPostQueryParameters.new")
+        factory_content.should contain("require \"./users_request_builder_get_query_parameters\"")
+        factory_content.should contain("require \"./users_request_builder_post_query_parameters\"")
 
         enum_file = paths.find { |p| p.ends_with?("users/get_direction_query_parameter_type.cr") }
         enum_file.should_not be_nil

@@ -550,6 +550,29 @@ allow the companion example to use its typed paging configuration.
 
 Commit: `port: compile full GitHub typed query surface`
 
+### 40. Generated query-parameter factories
+
+Scope: retain Kiota's typed operation query classes while making the Crystal
+surface concise and discoverable without a manual generated-class constructor.
+
+- [x] Add red output specs for an operation-specific namespace factory and for
+  distinct GET/POST query types on one request builder.
+- [x] Render `get_query_parameters`, `post_query_parameters`, and equivalent
+  verb-specific factories in a namespace-local `query_parameters.cr`, returning
+  the existing Kiota-shaped query class.
+- [x] Require the factory from its owning request builder so requiring the
+  generated client also exposes its navigation namespace factories.
+- [x] Release-build the CLI, generate and compile a small client, run a typed
+  consumer smoke, and pass the full Crystal code gates.
+
+Evidence: pinned Kiota v1.32.2 models query parameters as operation-specific
+classes under request builders (the common refiner and C# refiner preserve that
+shape). It does not emit this exact convenience method. Crystal adds the
+factory as an intentional idiomatic surface extension; it preserves the same
+generated type and request-configuration semantics.
+
+Commit: `feat: add generated query parameter factories`
+
 ## Update rules
 
 - [ ] Every implementation phase must contain an observable input-to-generated-output behavior, not a lone helper or ledger edit.
