@@ -259,9 +259,10 @@ module OpenApi
         url = url.gsub(/\{\?([^}]*)\}/) { |_match, regex_md|
           params = regex_md[1].split(',')
           built = params.compact_map { |name|
-            val = request_info.query_parameters.try(&.[name]?)
+            wire_name = URI.decode(name)
+            val = request_info.query_parameters.try(&.[wire_name]?)
             next if val.nil? || val.empty?
-            "#{URI.encode_www_form(name)}=#{URI.encode_www_form(val)}"
+            "#{URI.encode_www_form(wire_name)}=#{URI.encode_www_form(val)}"
           }
           built.empty? ? "" : "?#{built.join("&")}"
         }

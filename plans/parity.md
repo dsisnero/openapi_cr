@@ -573,6 +573,23 @@ generated type and request-configuration semantics.
 
 Commit: `feat: add generated query parameter factories`
 
+### 41. Encoded OData query-template resolution
+
+Scope: preserve the wire name of generated OData query parameters when a URI
+template encodes the leading dollar sign.
+
+- [x] Add a red adapter spec showing `{?%24top}` must resolve from the typed
+  query object's `$top` wire key and send `%24top=50`.
+- [x] Decode template parameter names for lookup, then encode the wire name
+  once when emitting the outgoing query string.
+- [x] Regenerate and compile the bounded Graph `/me/messages#GET` client; its
+  `Me::Messages.get_query_parameters` now carries `top = 50` into the first
+  Graph request.
+- [x] Run focused HTTP specs, full format/lint/spec gates, and refresh the
+  release CLI artifact.
+
+Commit: `fix: resolve encoded OData query parameters`
+
 ## Update rules
 
 - [ ] Every implementation phase must contain an observable input-to-generated-output behavior, not a lone helper or ledger edit.

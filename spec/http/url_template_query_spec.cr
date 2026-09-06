@@ -66,6 +66,33 @@ describe "URL template query parameter expansion" do
     end
   end
 
+  it "resolves encoded OData template names using their decoded wire names" do
+    received_path = Channel(String).new(1)
+
+    server = HTTP::Server.new do |context|
+      received_path.send(context.request.resource)
+      context.response.print "ok"
+    end
+
+    addr = server.bind_unused_port
+    spawn { server.listen }
+
+    begin
+      ri = RequestInfo.new(
+        http_method: "GET",
+        url_template: "http://#{addr}/messages{?%24top}",
+        path_parameters: {"baseurl" => "http://#{addr}"},
+        query_parameters: {"$top" => "50"},
+      )
+
+      StdlibRequestAdapter.new("http://#{addr}").send_no_content(ri).receive
+
+      received_path.receive.should contain("%24top=50")
+    ensure
+      server.close
+    end
+  end
+
   it "omits undefined query params" do
     received_path = Channel(String).new(1)
 
