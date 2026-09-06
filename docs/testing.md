@@ -3,7 +3,7 @@
 ## Running Tests
 
 ```bash
-make test       # Full suite: 699 specs
+make test       # Full suite
 crystal spec spec/serde_spec.cr   # Run a specific file
 crystal spec spec/serde_spec.cr:123  # Run a specific example
 ```
@@ -42,3 +42,5 @@ All new features follow red-green-refactor:
 - **Paging** — Inherited `odata_next_link`, spawn-based page collection
 - **Serde** — JSON/XML/YAML round-trip for nilable, enums, arrays, nested objects
 - **Path parameters** — Percent-encoded URL template resolution
+- **OData query parameters** — encoded placeholders such as `{?%24top}` resolve from `$top` and emit the correct wire key
+- **Generated query factories** — namespace helpers expose concise typed query-parameter construction

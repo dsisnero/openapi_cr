@@ -4,7 +4,7 @@ Crystal port of [microsoft/kiota](https://github.com/microsoft/kiota) — OpenAP
 
 **Upstream source of truth:** `vendor/kiota` pinned at `v1.32.2` (git submodule).
 
-**Version:** 0.2.0 | **Specs:** 699 (0 failures) | **Crystal:** >= 1.20.2
+**Version:** 0.2.0 | **Crystal:** >= 1.20.2
 
 ## What It Does
 
@@ -60,13 +60,23 @@ See `openapi_examples/examples/` for working clients:
 - **cleanup_contacts.cr** — MS Graph filtered contact deletion
 - **github_example.cr** — GitHub API repos + pull requests
 
+## Documentation
+
+- [Architecture](docs/architecture.md) — parser-to-generated-client pipeline and runtime design
+- [Generated clients](docs/generated-clients.md) — fluent request builders, typed query parameters, OData, and paging
+- [Authentication](docs/authentication.md) — bearer tokens, GitHub PATs, and Microsoft Graph device-code login
+- [Development](docs/development.md) — setup, quality gates, generation, and release workflow
+- [Testing](docs/testing.md) — test layout and red-green-refactor workflow
+- [Coding guidelines](docs/coding-guidelines.md) — Crystal and Kiota-port conventions
+- [PR workflow](docs/pr-workflow.md) — review and commit checklist
+
 ## Development
 
 ```bash
 make install   # shards install
-make format    # crystal tool format src spec
-make lint      # ameba src spec + format check
-make test      # crystal spec (699 specs, 0 failures)
+make format    # format Crystal source and specs
+make lint      # format check and production-source linting
+make test      # crystal spec
 make build     # shards build
 make examples  # regenerate openapi_examples clients
 ```

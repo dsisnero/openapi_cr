@@ -17,8 +17,9 @@ make install   # shards install
 
 ```bash
 make format    # crystal tool format src spec
-make lint      # ameba src spec + format check
-make test      # crystal spec (699 specs)
+make lint      # format check and ameba production-source linting
+make test      # crystal spec
+make build     # release CLI; rebuilt only when source/dependencies change
 ```
 
 All gates must pass before committing. The `make test` target runs the full suite.
@@ -50,6 +51,18 @@ make examples SERVER=petstore
 ```
 
 The `openapi_examples` repo at `../openapi_examples` is updated with generated clients.
+For a bounded client that is fast to compile and suitable for a focused smoke
+test, invoke the CLI with `-i '/path#METHOD'`. Keep an example program outside
+the generated output so regeneration does not overwrite it.
+
+## Microsoft Graph Smoke Tests
+
+The companion `msgraph_messages` example is generated from `GET /me/messages`.
+It uses `Me::Messages.get_query_parameters`, asks for `$top=50`, `$count=true`,
+and prints `@odata.count` before printing at most 50 messages. `$top` is a page
+size request, not a guarantee that Graph returns exactly that number. See
+[generated clients](generated-clients.md#odata-query-parameters-and-counts) and
+[authentication](authentication.md#microsoft-graph-device-code-login).
 
 ## Release
 

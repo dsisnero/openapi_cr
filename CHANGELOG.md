@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Generated Client API
+- Add namespace-level typed query-parameter factories such as
+  `Me::Messages.get_query_parameters`, avoiding direct construction of generated
+  query-parameter implementation classes.
+- Resolve percent-encoded OpenAPI query-template names before lookup, so OData
+  properties such as `$top`, `$select`, and `$count` serialize correctly.
+
+### Documentation
+- Add generated-client and authentication guides, linked from the README.
+- Document the Microsoft Graph messages smoke test, `$count=true`, `$top`,
+  `@odata.count`, device-code login, and static-token expiry behavior.
+
 ## 0.2.0 (2026-06-28)
 
 ### Crystal 1.20 Compatibility

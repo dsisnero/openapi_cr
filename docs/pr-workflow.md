@@ -2,12 +2,13 @@
 
 ## Before Submitting
 
-- [ ] `make test` passes (699 specs, 0 failures)
+- [ ] `make test` passes
 - [ ] `make format` passes (no formatting changes)
 - [ ] `make lint` passes (no ameba violations)
 - [ ] `make examples` regenerates example clients successfully
 - [ ] Example clients compile: `crystal build examples/*.cr`
 - [ ] Documentation updated if needed (README, CHANGELOG, docs/*)
+- [ ] Generated-client examples demonstrate the public API rather than generated implementation class names
 
 ## Commit Messages
 

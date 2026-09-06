@@ -29,6 +29,8 @@
 - Multi-line descriptions must have each line prefixed with `#`
 - Enum option names with spaces/apostrophes are sanitized by `to_pascal_case`
 - Path parameter serialization names use percent-encoded URL template format
+- Link user-facing behavior from `README.md` into the relevant file under `docs/`.
+- Document generated-client usage with the short namespace factory name (for example, `Users.get_query_parameters`) instead of a generated implementation class name.
 
 ## Commits
 

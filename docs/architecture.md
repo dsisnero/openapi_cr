@@ -102,13 +102,18 @@ src/
 
 ### Error Handling
 - `send_no_content` returns `Channel(Success)` with `Success::NoContent` as truthy sentinel
-- `error_mappings` uses generic `E` type parameter for heterogeneous error types
-- `raise_error_from_response` calls `E.from_json` for specific error deserialization
+- Generated request methods supply typed `error_mappings`, so an API error response can be deserialized into its schema-defined error model.
+- A `Channel(T)` closes without a value when the current adapter encounters an HTTP or parsing error. The request URL and status are emitted to standard error for diagnosis.
 
 ### Paging
 - `paging_next_link_property` traverses inherited properties to find `odata_next_link`
 - Paging spawns a fiber collecting all pages, sends merged result via fresh channel
 - Empty-string nextLink guarded (`!nlink.empty?`)
+
+### Query Parameters and OData
+- Every generated request builder has an operation-specific typed query-parameter model where the OpenAPI description declares query parameters.
+- The enclosing namespace exposes an idiomatic factory such as `Me::Messages.get_query_parameters`, avoiding direct construction of a long generated class name.
+- Template placeholders are decoded before lookup and encoded for the wire. Consequently a Crystal key such as `"$top"` correctly satisfies an OpenAPI `{?%24top}` template and is sent as `%24top`.
 
 ### Require Resolution
 - Post-hoc insertion: files written first, then `insert_requires` scans CodeDOM for type refs
