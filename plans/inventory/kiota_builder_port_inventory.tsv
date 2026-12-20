@@ -1,15 +1,14 @@
-method	status	crystal_refs	notes
-CreateRequestBuilderClass	ported	src/openapi_generator/kiota_builder.cr:55	Creates CodeClass for each URL tree node
-CreateUrlManagement	ported	src/openapi_generator/kiota_builder.cr:331	Adds urlTemplate, requestAdapter, pathParameters properties
-CreateIndexer	ported	src/openapi_generator/kiota_builder.cr:110	Creates indexer for parameterized children
-CreateProperty	ported	src/openapi_generator/kiota_builder.cr:138	Creates sub-builder property
-CreateOperationMethods	ported	src/openapi_generator/kiota_builder.cr:288;src/openapi/http/request_info.cr:78	Creates executor/generator methods and query parameter classes; Crystal's shared RequestConfiguration accepts either the generated typed query class or a dynamic hash
-CreateOperationParameterClass	ported	src/openapi_generator/kiota_builder.cr:299	Combines path and operation query parameters; creates documented QueryParameters inner class with duplicate-wire suppression and symbol disambiguation
-AddPropertyForQueryParameter	ported	src/openapi_generator/kiota_builder.cr:351	Creates query properties with primitive/array/inline-enum types, serialization names, and deprecation metadata
-CreateModelDeclarations	ported	src/openapi_generator/kiota_builder.cr:475;src/openapi_generator/kiota_builder.cr:930	Creates named Crystal model/enum/union declarations for inline response and property object schemas plus typed collections; all-of intersection output remains tracked separately
-GetExecutorMethodReturnType	ported	src/openapi_generator/kiota_builder.cr:427	Resolves successful response schema and MIME type into structured, primitive, stream, or Nil executor results
-AddRequestBuilderMethodParameters	ported	src/openapi_generator/codegen/writers/method_writer.cr:76;src/openapi/http/request_info.cr:78	Crystal methods use the shared runtime RequestConfiguration, which accepts each generated typed query class and dynamic hash input
-AddErrorMappingsForExecutorMethod	ported	spec/extensions/kiota_builder_spec.cr:637;spec/codegen/error_mapping_integration_spec.cr:7	Ports concrete 4XX/5XX mappings, default fallback, referenced responses, and Crystal generated-output compile coverage
-CreateModelClass	ported	src/openapi_generator/kiota_builder.cr:220	Creates CodeClass from component/definition schema
-ResolveTypeForSchema	ported	src/openapi_generator/kiota_builder.cr:294	Resolves CodeType from schema
-GetPrimitiveType	ported	src/openapi_generator/extensions/schema_extensions.cr:210	Maps OpenAPI primitives and formats to Kiota CodeDOM names before Crystal refinement maps them to stdlib types
+# source_id	status	crystal_refs	notes
+# CreateModelClass and ResolveTypeForSchema are absent from pinned vendor/kiota v1.32.2 KiotaBuilder.cs.
+src/Kiota.Builder/KiotaBuilder.cs::method::CreateRequestBuilderClass	ported	src/openapi_generator/kiota_builder.cr:55	Creates CodeClass for each URL tree node
+src/Kiota.Builder/KiotaBuilder.cs::method::CreateUrlManagement	ported	src/openapi_generator/kiota_builder.cr:331	Adds urlTemplate, requestAdapter, pathParameters properties
+src/Kiota.Builder/KiotaBuilder.cs::method::CreateIndexer	ported	src/openapi_generator/kiota_builder.cr:110	Creates indexer for parameterized children
+src/Kiota.Builder/KiotaBuilder.cs::method::CreateProperty	ported	src/openapi_generator/kiota_builder.cr:138	Creates sub-builder property
+src/Kiota.Builder/KiotaBuilder.cs::method::CreateOperationMethods	ported	src/openapi_generator/kiota_builder.cr:288;src/openapi/http/request_info.cr:78	Creates executor/generator methods and query parameter classes; Crystal's shared RequestConfiguration accepts either the generated typed query class or a dynamic hash
+src/Kiota.Builder/KiotaBuilder.cs::method::CreateOperationParameterClass	ported	src/openapi_generator/kiota_builder.cr:299	Combines path and operation query parameters; creates documented QueryParameters inner class with duplicate-wire suppression and symbol disambiguation
+src/Kiota.Builder/KiotaBuilder.cs::method::AddPropertyForQueryParameter	ported	src/openapi_generator/kiota_builder.cr:351	Creates query properties with primitive/array/inline-enum types, serialization names, and deprecation metadata
+src/Kiota.Builder/KiotaBuilder.cs::method::CreateModelDeclarations	ported	src/openapi_generator/kiota_builder.cr:475;src/openapi_generator/kiota_builder.cr:930	Creates named Crystal model/enum/union declarations for inline response and property object schemas plus typed collections; all-of intersection output remains tracked separately
+src/Kiota.Builder/KiotaBuilder.cs::method::GetExecutorMethodReturnType	ported	src/openapi_generator/kiota_builder.cr:427	Resolves successful response schema and MIME type into structured, primitive, stream, or Nil executor results
+src/Kiota.Builder/KiotaBuilder.cs::method::AddRequestBuilderMethodParameters	ported	src/openapi_generator/codegen/writers/method_writer.cr:76;src/openapi/http/request_info.cr:78	Crystal methods use the shared runtime RequestConfiguration, which accepts each generated typed query class and dynamic hash input
+src/Kiota.Builder/KiotaBuilder.cs::method::AddErrorMappingsForExecutorMethod	ported	spec/extensions/kiota_builder_spec.cr:637;spec/codegen/error_mapping_integration_spec.cr:7	Ports concrete 4XX/5XX mappings, default fallback, referenced responses, and Crystal generated-output compile coverage
+src/Kiota.Builder/KiotaBuilder.cs::method::GetPrimitiveType	ported	src/openapi_generator/extensions/schema_extensions.cr:210	Maps OpenAPI primitives and formats to Kiota CodeDOM names before Crystal refinement maps them to stdlib types

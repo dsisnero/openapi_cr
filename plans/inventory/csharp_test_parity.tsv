@@ -1,21 +1,20 @@
 # source_test_id	status	crystal_refs	notes
-tests/Kiota.Builder.Tests/CodeDOM/CodeBlockTests.cs	ported	spec/code_dom/code_block_class_spec.cr	find_in_child_elements, removes elements, adds using, duplicate elements
-tests/Kiota.Builder.Tests/CodeDOM/CodeClassTests.cs	partial	spec/code_dom/code_block_class_spec.cr	kinds, inner classes, defensive, wire-name property identity; broader CodeClass API coverage remains inventory work
-tests/Kiota.Builder.Tests/CodeDOM/CodeElementTests.cs	ported	spec/code_dom/code_element_spec.cr	child_of?, get_immediate_parent_of_type
-tests/Kiota.Builder.Tests/CodeDOM/CodeEnumTests.cs	ported	spec/code_dom/code_enum_spec.cr	flags?, add_option, namespace integration
-tests/Kiota.Builder.Tests/CodeDOM/CodeFunctionTests.cs	ported	spec/code_dom/advanced_tests_spec.cr	defensive, static method, parent class
-tests/Kiota.Builder.Tests/CodeDOM/CodeIndexerTests.cs	ported	spec/code_dom/advanced_tests_spec.cr	initialization with properties
-tests/Kiota.Builder.Tests/CodeDOM/CodeMethodTests.cs	partial	spec/code_dom/core_tests_spec.cr	of_kind?, return-type ownership, parameter/error mapping behavior, accepted-response metadata, and accessor/overload predicates; clone coverage remains inventory work
-tests/Kiota.Builder.Tests/CodeDOM/CodeNamespaceTests.cs	ported	spec/code_dom/core_tests_spec.cr	segments, find_by_name, parent_of?
-tests/Kiota.Builder.Tests/CodeDOM/CodeParameterTests.cs	ported	spec/code_dom/core_tests_spec.cr	of_kind?, defensive
-tests/Kiota.Builder.Tests/CodeDOM/CodePropertyTests.cs	partial	spec/code_dom/core_tests_spec.cr	of_kind?, defensive, type ownership, and clone behavior; upstream has no direct clone test
-tests/Kiota.Builder.Tests/CodeDOM/CodeTypeTests.cs	ported	spec/code_dom/advanced_tests_spec.cr	all_types, name delegation
-tests/Kiota.Builder.Tests/CodeDOM/CodeUnionTypeTests.cs	ported	spec/code_dom/advanced_tests_spec.cr	add_type, all_types
-tests/Kiota.Builder.Tests/CodeDOM/CodeUsingComparerTests.cs	partial	spec/remaining_tests_spec.cr, spec/code_dom/code_using_spec.cr	comparer characterization plus declaration ownership and clone behavior; upstream has no direct clone test
-tests/Kiota.Builder.Tests/CodeDOM/DiscriminatorInformationTests.cs	ported	spec/remaining_tests_spec.cr	discriminator property name
-tests/Kiota.Builder.Tests/Extensions/OpenApiUrlTreeNodeExtensionsTests.cs	ported	spec/remaining_tests_spec.cr	namespace_from_path, cleanup_parameters
-tests/Kiota.Builder.Tests/Extensions/OpenApiSchemaExtensionsTests.cs	ported	spec/extensions/schema_extensions_spec.cr	schema_name, array?, enum?, defensive
-tests/Kiota.Builder.Tests/Extensions/OpenApiOperationExtensionsTests.cs	ported	spec/extensions/operation_extensions_spec.cr	response_schema, request_schema
-tests/Kiota.Builder.Tests/PathSegmenters/CommonPathSegmenterTests.cs	ported	spec/path_segmenters/common_path_segmenter_spec.cr	path generation from namespace
-tests/Kiota.Builder.Tests/KiotaBuilderTests.cs	partial	spec/extensions/kiota_builder_spec.cr	URI space, models, request builders, response typing, filters, and error mappings; workspace/manifest/plugin lifecycle remains outside scope
-tests/Kiota.Builder.Tests/PathSegmenters/CommonPathSegmenterTests.cs	ported	spec/path_segmenters/common_path_segmenter_spec.cr	path generation from namespace
+# CommonPathSegmenterTests.cs is absent from pinned vendor/kiota v1.32.2; its behavior is characterized by spec/path_segmenters/common_path_segmenter_spec.cr.
+tests/Kiota.Builder.Tests/CodeDOM/CodeBlockTests.cs::type::CodeBlockTests	ported	spec/code_dom/code_block_class_spec.cr	find_in_child_elements, removes elements, adds using, duplicate elements
+tests/Kiota.Builder.Tests/CodeDOM/CodeClassTests.cs::type::CodeClassTests	partial	spec/code_dom/code_block_class_spec.cr	kinds, inner classes, defensive, wire-name property identity; broader CodeClass API coverage remains inventory work
+tests/Kiota.Builder.Tests/CodeDOM/CodeElementTests.cs::type::CodeElementTests	ported	spec/code_dom/code_element_spec.cr	child_of?, get_immediate_parent_of_type
+tests/Kiota.Builder.Tests/CodeDOM/CodeEnumTests.cs::type::CodeEnumTests	ported	spec/code_dom/code_enum_spec.cr	flags?, add_option, namespace integration
+tests/Kiota.Builder.Tests/CodeDOM/CodeFunctionTests.cs::type::CodeFunctionTests	ported	spec/code_dom/advanced_tests_spec.cr	defensive, static method, parent class
+tests/Kiota.Builder.Tests/CodeDOM/CodeIndexerTests.cs::type::CodeIndexerTests	ported	spec/code_dom/advanced_tests_spec.cr	initialization with properties
+tests/Kiota.Builder.Tests/CodeDOM/CodeMethodTests.cs::type::CodeMethodTests	partial	spec/code_dom/core_tests_spec.cr	of_kind?, return-type ownership, parameter/error mapping behavior, accepted-response metadata, and accessor/overload predicates; clone coverage remains inventory work
+tests/Kiota.Builder.Tests/CodeDOM/CodeNamespaceTests.cs::type::CodeNamespaceTests	ported	spec/code_dom/core_tests_spec.cr	segments, find_by_name, parent_of?
+tests/Kiota.Builder.Tests/CodeDOM/CodeParameterTests.cs::type::CodeParameterTests	ported	spec/code_dom/core_tests_spec.cr	of_kind?, defensive
+tests/Kiota.Builder.Tests/CodeDOM/CodePropertyTests.cs::type::CodePropertyTests	partial	spec/code_dom/core_tests_spec.cr	of_kind?, defensive, type ownership, and clone behavior; upstream has no direct clone test
+tests/Kiota.Builder.Tests/CodeDOM/CodeTypeTests.cs::type::CodeTypeTests	ported	spec/code_dom/advanced_tests_spec.cr	all_types, name delegation
+tests/Kiota.Builder.Tests/CodeDOM/CodeUnionTypeTests.cs::type::CodeUnionTypeTests	ported	spec/code_dom/advanced_tests_spec.cr	add_type, all_types
+tests/Kiota.Builder.Tests/CodeDOM/CodeUsingComparerTests.cs::type::CodeUsingComparerTests	partial	spec/remaining_tests_spec.cr, spec/code_dom/code_using_spec.cr	comparer characterization plus declaration ownership and clone behavior; upstream has no direct clone test
+tests/Kiota.Builder.Tests/CodeDOM/DiscriminatorInformationTests.cs::type::DiscriminatorInformationTests	ported	spec/remaining_tests_spec.cr	discriminator property name
+tests/Kiota.Builder.Tests/Extensions/OpenApiUrlTreeNodeExtensionsTests.cs::type::OpenApiUrlTreeNodeExtensionsTests	ported	spec/remaining_tests_spec.cr	namespace_from_path, cleanup_parameters
+tests/Kiota.Builder.Tests/Extensions/OpenApiSchemaExtensionsTests.cs::type::OpenApiSchemaExtensionsTests	ported	spec/extensions/schema_extensions_spec.cr	schema_name, array?, enum?, defensive
+tests/Kiota.Builder.Tests/Extensions/OpenApiOperationExtensionsTests.cs::type::OpenApiOperationExtensionsTests	ported	spec/extensions/operation_extensions_spec.cr	response_schema, request_schema
+tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::type::KiotaBuilderTests	partial	spec/extensions/kiota_builder_spec.cr	URI space, models, request builders, response typing, filters, and error mappings; workspace/manifest/plugin lifecycle remains outside scope
