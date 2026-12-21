@@ -8482,6 +8482,14 @@
       "signature": "(OpenAPI::OpenApiSchema? schema, String? format) -> CodeDOM::CodeType?"
     },
     {
+      "id": "src/openapi_generator/extensions/schema_extensions.cr::constant::OpenApiGenerator.Extensions.OpenApiSchemaExtensions.NUMERIC_FORMATS",
+      "name": "NUMERIC_FORMATS",
+      "kind": "constant",
+      "file": "src/openapi_generator/extensions/schema_extensions.cr",
+      "qualified_name": "OpenApiGenerator.Extensions.OpenApiSchemaExtensions.NUMERIC_FORMATS",
+      "signature": null
+    },
+    {
       "id": "src/openapi_generator/extensions/url_tree_node_extensions.cr::namespace::OpenApiGenerator",
       "name": "OpenApiGenerator",
       "kind": "namespace",
@@ -8946,6 +8954,14 @@
       "signature": "(CodeDOM::CodeClass parameter_class, String wire_name) -> String"
     },
     {
+      "id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.unwrap_query_parameter_schema",
+      "name": "unwrap_query_parameter_schema",
+      "kind": "method",
+      "file": "src/openapi_generator/kiota_builder.cr",
+      "qualified_name": "OpenApiGenerator.KiotaBuilder.unwrap_query_parameter_schema",
+      "signature": "(OpenAPI::OpenApiSchema? schema) -> {OpenAPI::OpenApiSchema?, OpenAPI::OpenApiSchema?}"
+    },
+    {
       "id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.query_parameter_type",
       "name": "query_parameter_type",
       "kind": "method",
@@ -8975,7 +8991,7 @@
       "kind": "method",
       "file": "src/openapi_generator/kiota_builder.cr",
       "qualified_name": "OpenApiGenerator.KiotaBuilder.default_response_type",
-      "signature": "(String content_type) -> CodeDOM::CodeType"
+      "signature": "(String content_type, String http_method) -> CodeDOM::CodeType"
     },
     {
       "id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.inline_response_type",
@@ -9080,6 +9096,54 @@
       "file": "src/openapi_generator/kiota_builder.cr",
       "qualified_name": "OpenApiGenerator.KiotaBuilder.create_property_for_schema",
       "signature": "(CodeDOM::CodeClass parent_class, String property_name, OpenAPI::OpenApiSchema schema, Bool required, String? original_name)"
+    },
+    {
+      "id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.set_property_default_value",
+      "name": "set_property_default_value",
+      "kind": "method",
+      "file": "src/openapi_generator/kiota_builder.cr",
+      "qualified_name": "OpenApiGenerator.KiotaBuilder.set_property_default_value",
+      "signature": "(CodeDOM::CodeProperty prop, OpenAPI::OpenApiSchema? schema) -> Nil"
+    },
+    {
+      "id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.normalize_string_default_value",
+      "name": "normalize_string_default_value",
+      "kind": "method",
+      "file": "src/openapi_generator/kiota_builder.cr",
+      "qualified_name": "OpenApiGenerator.KiotaBuilder.normalize_string_default_value",
+      "signature": "(CodeDOM::CodeProperty prop, String value) -> String?"
+    },
+    {
+      "id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.normalize_numeric_default_value",
+      "name": "normalize_numeric_default_value",
+      "kind": "method",
+      "file": "src/openapi_generator/kiota_builder.cr",
+      "qualified_name": "OpenApiGenerator.KiotaBuilder.normalize_numeric_default_value",
+      "signature": "(String value, String type_name) -> String?"
+    },
+    {
+      "id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.deprecation_for_operation",
+      "name": "deprecation_for_operation",
+      "kind": "method",
+      "file": "src/openapi_generator/kiota_builder.cr",
+      "qualified_name": "OpenApiGenerator.KiotaBuilder.deprecation_for_operation",
+      "signature": "(OpenAPI::OpenApiOperation operation) -> CodeDOM::DeprecationInformation?"
+    },
+    {
+      "id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.deprecation_for_schema",
+      "name": "deprecation_for_schema",
+      "kind": "method",
+      "file": "src/openapi_generator/kiota_builder.cr",
+      "qualified_name": "OpenApiGenerator.KiotaBuilder.deprecation_for_schema",
+      "signature": "(OpenAPI::OpenApiSchema schema) -> CodeDOM::DeprecationInformation?"
+    },
+    {
+      "id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.deprecation_for_node",
+      "name": "deprecation_for_node",
+      "kind": "method",
+      "file": "src/openapi_generator/kiota_builder.cr",
+      "qualified_name": "OpenApiGenerator.KiotaBuilder.deprecation_for_node",
+      "signature": "(OpenAPI::OpenApiUrlTreeNode node) -> CodeDOM::DeprecationInformation?"
     },
     {
       "id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.inline_object_property_type",
@@ -9200,6 +9264,14 @@
       "file": "src/openapi_generator/kiota_builder.cr",
       "qualified_name": "OpenApiGenerator.KiotaBuilder.unwrap_lonely_nullable_any_of",
       "signature": "(OpenAPI::OpenApiSchema schema) -> OpenAPI::OpenApiSchema?"
+    },
+    {
+      "id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.null_only_schema?",
+      "name": "null_only_schema?",
+      "kind": "method",
+      "file": "src/openapi_generator/kiota_builder.cr",
+      "qualified_name": "OpenApiGenerator.KiotaBuilder.null_only_schema?",
+      "signature": "(OpenAPI::OpenApiSchema schema) -> Bool"
     },
     {
       "id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.bare_nullable?",
@@ -9439,6 +9511,14 @@
       "kind": "namespace",
       "file": "src/openapi_generator/model.cr",
       "qualified_name": "OpenApiGenerator.OpenAPI",
+      "signature": null
+    },
+    {
+      "id": "src/openapi_generator/model.cr::type::OpenApiGenerator.OpenAPI.OpenApiDeprecationExtension",
+      "name": "OpenApiDeprecationExtension",
+      "kind": "type",
+      "file": "src/openapi_generator/model.cr",
+      "qualified_name": "OpenApiGenerator.OpenAPI.OpenApiDeprecationExtension",
       "signature": null
     },
     {

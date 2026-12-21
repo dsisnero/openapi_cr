@@ -21,8 +21,7 @@ Status: baseline refreshed 2026-12-21. Live handoff:
   745 rows).
 - New export:
   [`plans/inventory/csharp_baseline.json`](../inventory/csharp_baseline.json)
-  (SHA-256 `3dd1e91df503795f4afb58f13b5c571603301a89c15c329678fb840088aba579`,
-  797 rows, source revision `baf6a48ac357dd890745fd6fba110510a4f13a41`,
+  (797 rows, source revision `baf6a48ac357dd890745fd6fba110510a4f13a41`,
   source manifest SHA-256
   `f0de2fe07a4a009d87acd023232fc573d16ff74aa2d4d4015979e3c9bef99575`,
   63 scoped source/test paths).
@@ -63,27 +62,32 @@ Artifacts:
 [`stale-completion.json`](../generated/parity/csharp/refresh-v1.32.2-v1.40.0/stale-completion.json)
 lists **7 priority-0 changed `ported` methods** (all in
 `src/Kiota.Builder/KiotaBuilder.cs`); verification policies are not configured
-(`missing_policies: 7`):
+(`missing_policies: 7`), so they remain pending completion receipts:
 
-- `AddPropertyForQueryParameter`
-- `AddRequestBuilderMethodParameters`
-- `CreateModelDeclarations`
-- `CreateProperty`
-- `CreateRequestBuilderClass`
-- `GetExecutorMethodReturnType`
-- `GetPrimitiveType`
+- `GetPrimitiveType` — numeric-string scalar unions with numeric formats ported;
+  covering specs in `spec/extensions/schema_extensions_spec.cr`
+- `GetExecutorMethodReturnType` — HEAD default result maps to `Nil`; covering
+  specs in `spec/extensions/kiota_builder_v1_40_spec.cr`
+- `CreateProperty` — primitive default normalization/invalid omission and
+  schema deprecation metadata ported
+- `CreateRequestBuilderClass` — child path deprecation propagation ported
+- `AddPropertyForQueryParameter` — singleton `allOf` schema unwrapping ported
+- `CreateModelDeclarations` — nullable `oneOf`/`anyOf` reference squish ported;
+  dynamicRef binding and webhook model lifecycle remain pending
+- `AddRequestBuilderMethodParameters` — multipart default-encoding selection
+  remains pending
 
 The remaining 31 changed rows and 52 added rows are currently `missing` in the
 ledger and are tracked for the next baseline porting batches.
 
 ## Gates
 
-- `porting inventory --config porting.json`: 797 rows, revision 0.
+- `porting inventory --config porting.json`: 797 rows, revision 6.
 - `porting audit --config porting.json --language csharp`: ok, `errors: []`,
   `missing: []`, `stale: []`; warnings: 63 test-provider diagnostics and 713
   ledger rows outside the curated 84-ID scope.
-- `porting reconcile --typed ...`: status `partial`, 118 overall matched,
-  638 `unmapped_source`, 41 `ambiguous`; in-scope 59/84 matched, 25 explained
+- `porting reconcile --typed ...`: status `partial`, 120 overall matched,
+  636 `unmapped_source`, 41 `ambiguous`; in-scope 59/84 matched, 25 explained
   `unmapped_source`, 0 in-scope `ambiguous`; 705 `missing_signature`
   diagnostics expected for discovery-only C#. Snapshots were regenerated.
-- `make lint`: pass; `make test`: 811 examples, 0 failures, 0 errors.
+- `make lint`: pass; `make test`: 820 examples, 0 failures, 0 errors.

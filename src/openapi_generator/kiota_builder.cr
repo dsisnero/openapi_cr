@@ -432,6 +432,7 @@ module OpenApiGenerator
       prop.kind = CodeDOM::CodePropertyKind::RequestBuilder
       ct = CodeDOM::CodeType.new(name: prop_type_name, namespace_name: child_ns)
       prop.type = ct
+      prop.deprecation = deprecation_for_node(child_node)
       parent_class.add_property(prop)
     end
 
@@ -483,12 +484,13 @@ module OpenApiGenerator
           prop.deprecation = deprecation
         end
 
-        schema = query_param.schema
+        schema, default_schema = unwrap_query_parameter_schema(query_param.schema)
         if schema
           prop.type = query_parameter_type(parameter_class, http_method, wire_name, schema)
         else
           prop.type = CodeDOM::CodeType.new(name: "string")
         end
+        set_property_default_value(prop, default_schema)
 
         if wire_name != code_name
           prop.serialization_name = wire_name
@@ -512,14 +514,39 @@ module OpenApiGenerator
       end
     end
 
+    # ameba:disable Metrics/CyclomaticComplexity
+    private def unwrap_query_parameter_schema(schema : OpenAPI::OpenApiSchema?) : {OpenAPI::OpenApiSchema?, OpenAPI::OpenApiSchema?}
+      default_schema = nil
+      current = schema
+      visited = Set(OpenAPI::OpenApiSchema).new
+      while current
+        default_schema = current if default_schema.nil? && current.default
+        all_of = current.all_of
+        any_of = current.any_of
+        one_of = current.one_of
+        meaningful = !current.type.nil? || !current.format.to_s.empty? || !current.ref.to_s.empty? ||
+                     Extensions::OpenApiSchemaExtensions.has_any_property?(current) ||
+                     Extensions::OpenApiSchemaExtensions.enum?(current) ||
+                     !current.items.nil?
+        if all_of && all_of.size == 1 && (any_of.nil? || any_of.empty?) && (one_of.nil? || one_of.empty?) &&
+           !meaningful && visited.add?(current)
+          current = all_of[0]
+        else
+          break
+        end
+      end
+      {current, default_schema}
+    end
+
     private def query_parameter_type(
       parameter_class : CodeDOM::CodeClass,
       http_method : String,
       wire_name : String,
       schema : OpenAPI::OpenApiSchema,
     ) : CodeDOM::CodeType
+      item_schema = schema.items.try { |items| unwrap_query_parameter_schema(items)[0] }
       enum_schema = if Extensions::OpenApiSchemaExtensions.array?(schema)
-                      schema.items
+                      item_schema
                     else
                       schema
                     end
@@ -579,10 +606,7 @@ module OpenApiGenerator
       code_method.kind = method_kind_for_http_method(http_method)
       code_method.http_method = http_method_enum(http_method)
 
-      if operation.deprecated
-        deprecation = CodeDOM::DeprecationInformation.new
-        deprecation.is_deprecated = true
-        deprecation.description = "This operation is deprecated."
+      if deprecation = deprecation_for_operation(operation)
         code_method.deprecation = deprecation
       end
 
@@ -616,7 +640,7 @@ module OpenApiGenerator
         # A successful response without a schema is Kiota's void result. Crystal
         # represents that contract explicitly as Nil rather than leaving a
         # writer-specific implicit return type.
-        code_method.return_type = default_response_type(response_content_type)
+        code_method.return_type = default_response_type(response_content_type, http_method)
       end
 
       code_method.response_content_type = response_content_type
@@ -663,8 +687,10 @@ module OpenApiGenerator
       code_method
     end
 
-    private def default_response_type(content_type : String) : CodeDOM::CodeType
-      if content_type.downcase.split(';', 2).first == "application/octet-stream"
+    private def default_response_type(content_type : String, http_method : String = "GET") : CodeDOM::CodeType
+      if http_method == "HEAD"
+        CodeDOM::CodeType.new(name: "Nil")
+      elsif content_type.downcase.split(';', 2).first == "application/octet-stream"
         CodeDOM::CodeType.new(name: "binary")
       else
         CodeDOM::CodeType.new(name: "Nil")
@@ -961,8 +987,113 @@ module OpenApiGenerator
       if desc = schema.description
         prop.documentation.description_template = desc
       end
+      prop.deprecation = deprecation_for_schema(schema)
+      set_property_default_value(prop, schema)
       parent_class.add_property(prop)
       prop
+    end
+
+    # Port of KiotaBuilder.SetPropertyDefaultValue / TryNormalizeStringDefaultValue.
+    # Only custom model properties receive defaults in Crystal; query parameters
+    # remain nullable strings without defaults (matching upstream Crystal behavior).
+    private def set_property_default_value(prop : CodeDOM::CodeProperty, schema : OpenAPI::OpenApiSchema?) : Nil
+      return unless prop.kind == CodeDOM::CodePropertyKind::Custom
+      return unless schema
+      return unless default = schema.default
+
+      case raw = default.raw
+      when String
+        return if raw.empty? || raw.compare("null", case_insensitive: true) == 0
+        if normalized = normalize_string_default_value(prop, raw)
+          prop.default_value = normalized
+        end
+      when Bool
+        prop.default_value = raw ? "true" : "false"
+      when Int64, Float64
+        prop.default_value = default.to_json
+      end
+    end
+
+    private def normalize_string_default_value(prop : CodeDOM::CodeProperty, value : String) : String?
+      type_name = prop.type.try(&.name).to_s.downcase
+      case type_name
+      when "boolean"
+        case value.strip.downcase
+        when "true"  then "true"
+        when "false" then "false"
+        else              nil
+        end
+      when "byte", "decimal", "double", "float", "int", "int64", "integer", "number", "sbyte"
+        normalize_numeric_default_value(value, type_name)
+      else
+        "\"#{value}\""
+      end
+    end
+
+    # ameba:disable Metrics/CyclomaticComplexity
+    private def normalize_numeric_default_value(value : String, type_name : String) : String?
+      literal = value.strip
+      parsed = JSON.parse(literal)
+      case raw = parsed.raw
+      when Int64
+        valid = case type_name
+                when "byte"                        then raw >= 0 && raw <= 255
+                when "sbyte"                       then raw >= -128 && raw <= 127
+                when "int", "integer"              then raw >= Int32::MIN && raw <= Int32::MAX
+                when "int64"                       then true
+                when "double", "number", "decimal" then true
+                when "float"                       then raw >= -Float32::MAX && raw <= Float32::MAX
+                else                                    false
+                end
+        valid ? literal : nil
+      when Float64
+        return nil unless raw.finite?
+        case type_name
+        when "double", "number", "decimal"
+          literal
+        when "float"
+          raw >= -Float32::MAX && raw <= Float32::MAX ? literal : nil
+        else
+          nil
+        end
+      else
+        nil
+      end
+    rescue JSON::ParseException
+      nil
+    end
+
+    private def deprecation_for_operation(operation : OpenAPI::OpenApiOperation) : CodeDOM::DeprecationInformation?
+      return nil unless operation.deprecated
+      info = CodeDOM::DeprecationInformation.new
+      info.is_deprecated = true
+      if extension = operation.deprecation_extension
+        info.description = extension.description || ""
+        info.version = extension.version || ""
+      else
+        info.description = "This operation is deprecated."
+      end
+      info
+    end
+
+    private def deprecation_for_schema(schema : OpenAPI::OpenApiSchema) : CodeDOM::DeprecationInformation?
+      return nil unless schema.deprecated
+      info = CodeDOM::DeprecationInformation.new
+      info.is_deprecated = true
+      if extension = schema.deprecation_extension
+        info.description = extension.description || ""
+        info.version = extension.version || ""
+      end
+      info
+    end
+
+    private def deprecation_for_node(node : OpenAPI::OpenApiUrlTreeNode) : CodeDOM::DeprecationInformation?
+      path_item = node.path_items[OpenAPI::OpenApiUrlTreeNode::DEFAULT_LABEL]?
+      return nil unless path_item
+      operations = path_item.operations
+      return nil if operations.empty?
+      return nil unless operations.values.all?(&.deprecated)
+      operations.values.compact_map { |operation| deprecation_for_operation(operation) }.find(&.is_deprecated?)
     end
 
     # Kiota's CreatePropertiesForModelClass materializes an inline object
@@ -1162,17 +1293,34 @@ module OpenApiGenerator
     end
 
     # Port of Kiota's CreateComposedModelDeclaration "lonely nullable" unwrapping.
-    # When an anyOf has exactly 2 entries and one is a bare nullable object
-    # (no properties / refs / compositions), unwrap to the other meaningful entry.
+    # When an anyOf/oneOf has exactly 2 entries and one is a bare nullable object
+    # or a null-only schema, unwrap to the other meaningful reference entry.
     private def unwrap_lonely_nullable_any_of(schema : OpenAPI::OpenApiSchema) : OpenAPI::OpenApiSchema?
-      any_of = schema.any_of
-      return nil unless any_of && any_of.size == 2
+      members = if (any_of = schema.any_of) && any_of.size == 2
+                  any_of
+                elsif (one_of = schema.one_of) && one_of.size == 2
+                  one_of
+                else
+                  return nil
+                end
 
-      nullable_entry = any_of.find { |x| bare_nullable?(x) }
+      nullable_entry = members.find { |x| null_only_schema?(x) || bare_nullable?(x) }
       return nil unless nullable_entry
 
-      meaningful = any_of.find { |x| !Extensions::OpenApiSchemaExtensions.schema_name(x).empty? }
-      meaningful
+      members.find do |x|
+        !null_only_schema?(x) && !bare_nullable?(x) &&
+          !Extensions::OpenApiSchemaExtensions.schema_name(x).empty?
+      end
+    end
+
+    private def null_only_schema?(schema : OpenAPI::OpenApiSchema) : Bool
+      type_values = schema.type_values
+      return true if type_values.size == 1 && type_values[0] == "null"
+      if enum_values = schema.enum_values
+        return true unless enum_values.empty?
+        return enum_values.all? { |value| value.raw.nil? || value.raw == "null" }
+      end
+      false
     end
 
     private def bare_nullable?(schema : OpenAPI::OpenApiSchema) : Bool

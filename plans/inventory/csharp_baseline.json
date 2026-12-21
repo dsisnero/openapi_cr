@@ -3585,12 +3585,22 @@
       },
       "decision": {
         "recorded_status": "ported",
-        "notes": "Creates query properties with primitive/array/inline-enum types, serialization names, and deprecation metadata"
+        "notes": "Creates query properties with primitive/array/inline-enum types, serialization names, and deprecation metadata; v1.40 singleton allOf schema unwrapping ported (Crystal query parameters intentionally stay without defaults)"
       },
       "references": [
         {
           "role": "implementation",
           "locator": "src/openapi_generator/kiota_builder.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "test",
+          "locator": "spec/extensions/operation_query_parameter_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "test",
+          "locator": "spec/extensions/kiota_builder_v1_40_spec.cr",
           "scheme": "path"
         }
       ]
@@ -3831,12 +3841,17 @@
       },
       "decision": {
         "recorded_status": "ported",
-        "notes": "Creates named Crystal model/enum/union declarations for inline response and property object schemas plus typed collections; all-of intersection output remains tracked separately"
+        "notes": "Creates named Crystal model/enum/union declarations for inline response and property object schemas plus typed collections; v1.40 nullable oneOf/anyOf reference squish ported; dynamicRef binding and webhook model generation remain pending"
       },
       "references": [
         {
           "role": "implementation",
           "locator": "src/openapi_generator/kiota_builder.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "test",
+          "locator": "spec/extensions/kiota_builder_v1_40_spec.cr",
           "scheme": "path"
         }
       ]
@@ -3923,12 +3938,17 @@
       },
       "decision": {
         "recorded_status": "ported",
-        "notes": "Creates sub-builder property"
+        "notes": "Creates sub-builder and model properties; v1.40 primitive default-value normalization, invalid-default omission, and schema deprecation metadata ported"
       },
       "references": [
         {
           "role": "implementation",
           "locator": "src/openapi_generator/kiota_builder.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "test",
+          "locator": "spec/extensions/kiota_builder_v1_40_spec.cr",
           "scheme": "path"
         }
       ]
@@ -3941,12 +3961,17 @@
       },
       "decision": {
         "recorded_status": "ported",
-        "notes": "Creates CodeClass for each URL tree node"
+        "notes": "Creates CodeClass for each URL tree node; v1.40 child path deprecation propagation ported"
       },
       "references": [
         {
           "role": "implementation",
           "locator": "src/openapi_generator/kiota_builder.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "test",
+          "locator": "spec/extensions/kiota_builder_v1_40_spec.cr",
           "scheme": "path"
         }
       ]
@@ -4263,12 +4288,17 @@
       },
       "decision": {
         "recorded_status": "ported",
-        "notes": "Resolves successful response schema and MIME type into structured, primitive, stream, or Nil executor results"
+        "notes": "Resolves successful response schema and MIME type into structured, primitive, stream, or Nil executor results; v1.40 HEAD default return type mapped to Nil ported"
       },
       "references": [
         {
           "role": "implementation",
           "locator": "src/openapi_generator/kiota_builder.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "test",
+          "locator": "spec/extensions/kiota_builder_v1_40_spec.cr",
           "scheme": "path"
         }
       ]
@@ -4380,12 +4410,22 @@
       },
       "decision": {
         "recorded_status": "ported",
-        "notes": "Maps OpenAPI primitives and formats to Kiota CodeDOM names before Crystal refinement maps them to stdlib types"
+        "notes": "Maps OpenAPI primitives and formats to Kiota CodeDOM names before Crystal refinement maps them to stdlib types; v1.40 numeric-string scalar unions with numeric formats ported"
       },
       "references": [
         {
           "role": "implementation",
           "locator": "src/openapi_generator/extensions/schema_extensions.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "test",
+          "locator": "spec/extensions/schema_extensions_spec.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "test",
+          "locator": "spec/extensions/kiota_builder_v1_40_spec.cr",
           "scheme": "path"
         }
       ]

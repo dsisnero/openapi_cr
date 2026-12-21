@@ -3,6 +3,16 @@ require "yaml"
 
 module OpenApiGenerator
   module OpenAPI
+    class OpenApiDeprecationExtension
+      include JSON::Serializable
+
+      property description : String?
+      property date : String?
+      @[JSON::Field(key: "removalDate")]
+      property removal_date : String?
+      property version : String?
+    end
+
     class OpenApiSchema
       include JSON::Serializable
 
@@ -38,6 +48,9 @@ module OpenApiGenerator
       property ref : String?
 
       property default : JSON::Any?
+
+      @[JSON::Field(key: "x-ms-deprecation")]
+      property deprecation_extension : OpenApiDeprecationExtension?
 
       def type : String?
         type_values.find { |value| value != "null" }
@@ -114,6 +127,9 @@ module OpenApiGenerator
       property schema : OpenApiSchema?
       property content : Hash(String, OpenApiMediaType)?
 
+      @[JSON::Field(key: "x-ms-deprecation")]
+      property deprecation_extension : OpenApiDeprecationExtension?
+
       @[JSON::Field(key: "$ref")]
       property ref : String?
     end
@@ -187,6 +203,9 @@ module OpenApiGenerator
 
       @[JSON::Field(key: "x-ms-pageable")]
       property paging_extension : OpenApiPagingExtension?
+
+      @[JSON::Field(key: "x-ms-deprecation")]
+      property deprecation_extension : OpenApiDeprecationExtension?
 
       def operation_id : String?
         operation_id_expanded || @operation_id

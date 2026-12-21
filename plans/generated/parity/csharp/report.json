@@ -4068,9 +4068,13 @@
       "source_name": "SetPropertyDefaultValue",
       "source_kind": "method",
       "canonical": "set_property_default_value",
-      "status": "unmapped_source",
+      "target_id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.set_property_default_value",
+      "target_name": "OpenApiGenerator.KiotaBuilder.set_property_default_value",
+      "target_kind": "method",
+      "status": "matched",
       "basis": "direct",
-      "source_owner": "builder"
+      "source_owner": "builder",
+      "target_owner": "kiota_builder"
     },
     {
       "source_id": "src/Kiota.Builder/KiotaBuilder.cs::method::StopLogAndReset",
@@ -4131,9 +4135,13 @@
       "source_name": "UnwrapQueryParameterSchema",
       "source_kind": "method",
       "canonical": "unwrap_query_parameter_schema",
-      "status": "unmapped_source",
+      "target_id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.unwrap_query_parameter_schema",
+      "target_name": "OpenApiGenerator.KiotaBuilder.unwrap_query_parameter_schema",
+      "target_kind": "method",
+      "status": "matched",
       "basis": "direct",
-      "source_owner": "builder"
+      "source_owner": "builder",
+      "target_owner": "kiota_builder"
     },
     {
       "source_id": "src/Kiota.Builder/KiotaBuilder.cs::method::UpdateConfigurationFromOpenApiDocument",
@@ -10787,11 +10795,13 @@
     },
     {
       "source_id": "src/Kiota.Builder/KiotaBuilder.cs::method::SetPropertyDefaultValue",
+      "target_id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.set_property_default_value",
       "status": "surface_unmodeled",
       "arity_match": false,
       "source_arity": 0,
-      "target_arity": 0,
+      "target_arity": 2,
       "return_type_match": false,
+      "target_return": "Nil",
       "details": "missing or conflicting method surface evidence"
     },
     {
@@ -10850,11 +10860,13 @@
     },
     {
       "source_id": "src/Kiota.Builder/KiotaBuilder.cs::method::UnwrapQueryParameterSchema",
+      "target_id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.unwrap_query_parameter_schema",
       "status": "surface_unmodeled",
       "arity_match": false,
       "source_arity": 0,
-      "target_arity": 0,
+      "target_arity": 1,
       "return_type_match": false,
+      "target_return": "{OpenAPI::OpenApiSchema?, OpenAPI::OpenApiSchema?}",
       "details": "missing or conflicting method surface evidence"
     },
     {
@@ -18453,10 +18465,13 @@
       "source_id": "src/Kiota.Builder/KiotaBuilder.cs::method::SetPropertyDefaultValue",
       "kind": "method",
       "inventory_status": "missing",
-      "map_status": "unmapped",
-      "divergence": "-",
-      "target_name": "-",
+      "map_status": "matched",
+      "divergence": "falsely_missing",
+      "target_name": "OpenApiGenerator.KiotaBuilder.set_property_default_value",
       "entity_id": "src/Kiota.Builder/KiotaBuilder.cs::method::SetPropertyDefaultValue",
+      "target_id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.set_property_default_value",
+      "target_file": "src/openapi_generator/kiota_builder.cr",
+      "target_owner": "kiota_builder",
       "basis": "direct"
     },
     {
@@ -18523,10 +18538,13 @@
       "source_id": "src/Kiota.Builder/KiotaBuilder.cs::method::UnwrapQueryParameterSchema",
       "kind": "method",
       "inventory_status": "missing",
-      "map_status": "unmapped",
-      "divergence": "-",
-      "target_name": "-",
+      "map_status": "matched",
+      "divergence": "falsely_missing",
+      "target_name": "OpenApiGenerator.KiotaBuilder.unwrap_query_parameter_schema",
       "entity_id": "src/Kiota.Builder/KiotaBuilder.cs::method::UnwrapQueryParameterSchema",
+      "target_id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.unwrap_query_parameter_schema",
+      "target_file": "src/openapi_generator/kiota_builder.cr",
+      "target_owner": "kiota_builder",
       "basis": "direct"
     },
     {

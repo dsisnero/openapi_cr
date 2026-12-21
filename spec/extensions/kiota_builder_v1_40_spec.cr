@@ -1,0 +1,188 @@
+require "../spec_helper"
+
+include OpenApiGenerator
+
+describe "Kiota v1.40 builder conformance" do
+  it "normalizes compatible primitive defaults and omits invalid ones" do
+    doc = OpenAPI::OpenApiDocument.from_json(%({
+      "openapi": "3.0.1",
+      "info": {"title": "Defaults", "version": "1.0.0"},
+      "paths": {
+        "/api": {"get": {"responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Sample"}}}}}}}
+      },
+      "components": {
+        "schemas": {
+          "Sample": {
+            "type": "object",
+            "properties": {
+              "actual_boolean": {"type": "boolean", "default": false},
+              "string_boolean": {"type": "boolean", "default": "true"},
+              "hostile_boolean": {"type": "boolean", "default": "not-a-bool"},
+              "string_number": {"type": "number", "format": "double", "default": "1.5"},
+              "hostile_number": {"type": "number", "format": "double", "default": "1; exit"},
+              "fractional_integer": {"type": "integer", "format": "int32", "default": "1.5"},
+              "overflowing_byte": {"type": "integer", "format": "uint8", "default": "256"},
+              "numeric_default": {"type": "integer", "format": "int32", "default": 15},
+              "string_default": {"type": "string", "default": "hello"},
+              "null_default": {"type": "string", "default": "null"}
+            }
+          }
+        }
+      }
+    }))
+    builder = KiotaBuilder.new("Client", "Models")
+    builder.create_source_model(builder.create_uri_space(doc))
+    sample = builder.models_namespace.not_nil!.find_child_by_name("Sample", find_in_child_elements: false).as(CodeDOM::CodeClass)
+
+    defaults = sample.properties.to_h { |prop| {prop.name, prop.default_value} }
+    defaults["actual_boolean"].should eq("false")
+    defaults["string_boolean"].should eq("true")
+    defaults["hostile_boolean"].should eq("")
+    defaults["string_number"].should eq("1.5")
+    defaults["hostile_number"].should eq("")
+    defaults["fractional_integer"].should eq("")
+    defaults["overflowing_byte"].should eq("")
+    defaults["numeric_default"].should eq("15")
+    defaults["string_default"].should eq(%("hello"))
+    defaults["null_default"].should eq("")
+  end
+
+  it "generates Nil return types for HEAD requests without a response schema" do
+    [[200], [200, 304, 400]].each do |codes|
+      responses = codes.map { |code| %("#{code}": {"description": "ok"}) }.join(", ")
+      doc = OpenAPI::OpenApiDocument.from_json(%({
+        "openapi": "3.0.1",
+        "info": {"title": "Head", "version": "1.0.0"},
+        "paths": {"/answer": {"head": {"responses": {#{responses}}}}}
+      }))
+      builder = KiotaBuilder.new("TestClient", "Models")
+      root = builder.create_source_model(builder.create_uri_space(doc))
+      ns = root.find_namespace_by_name("TestClient.answer").not_nil!
+      request_builder = ns.find_child_by_name("AnswerRequestBuilder", find_in_child_elements: false).as(CodeDOM::CodeClass)
+      executor = request_builder.methods.find { |method| method.kind == CodeDOM::CodeMethodKind::RequestExecutor }.not_nil!
+      executor.return_type.try(&.name).should eq("Nil")
+    end
+  end
+
+  it "propagates x-ms-deprecation on a child path to its navigation property" do
+    doc = OpenAPI::OpenApiDocument.from_json(%({
+      "openapi": "3.0.1",
+      "info": {"title": "Deprecation", "version": "1.0.0"},
+      "paths": {
+        "/api/current": {"get": {"responses": {"200": {"description": "ok"}}}},
+        "/api/legacy": {
+          "get": {
+            "deprecated": true,
+            "x-ms-deprecation": {"description": "Use current instead", "version": "2.0"},
+            "responses": {"200": {"description": "ok"}}
+          }
+        }
+      }
+    }))
+    builder = KiotaBuilder.new("Graph", "Models")
+    root = builder.create_source_model(builder.create_uri_space(doc))
+    api_ns = root.find_namespace_by_name("Graph.api").not_nil!
+    api_builder = api_ns.find_child_by_name("ApiRequestBuilder", find_in_child_elements: false).as(CodeDOM::CodeClass)
+
+    legacy = api_builder.properties.find!(&.name.==("legacy"))
+    legacy.deprecation.should_not be_nil
+    legacy_deprecation = legacy.deprecation.not_nil!
+    legacy_deprecation.is_deprecated?.should be_true
+    legacy_deprecation.description.should eq("Use current instead")
+    legacy_deprecation.version.should eq("2.0")
+
+    current = api_builder.properties.find!(&.name.==("current"))
+    current.deprecation.should be_nil
+
+    root_ns = root.find_namespace_by_name("Graph").not_nil!
+    root_builder = root_ns.find_child_by_name("Graph", find_in_child_elements: false).as(CodeDOM::CodeClass)
+    api_property = root_builder.properties.find!(&.name.==("api"))
+    api_property.deprecation.should be_nil
+  end
+
+  it "unwraps singleton allOf query parameter schemas before mapping enums" do
+    doc = OpenAPI::OpenApiDocument.from_json(%({
+      "openapi": "3.0.1",
+      "info": {"title": "Query", "version": "1.0.0"},
+      "paths": {"/reports": {"get": {
+        "parameters": [
+          {"name": "status", "in": "query", "schema": {"allOf": [{"type": "string", "enum": ["open", "closed"]}]}}
+        ],
+        "responses": {"204": {"description": "No content"}}
+      }}}
+    }))
+    builder = KiotaBuilder.new("Client", "Models")
+    root = builder.create_source_model(builder.create_uri_space(doc))
+    reports_ns = root.find_namespace_by_name("Client.reports").not_nil!
+    reports = reports_ns.find_child_by_name("ReportsRequestBuilder", find_in_child_elements: false).as(CodeDOM::CodeClass)
+    query_parameters = reports.inner_classes.find! { |klass| klass.kind == CodeDOM::CodeClassKind::QueryParameters }
+    status = query_parameters.properties.find!(&.name.==("status"))
+    status.type.try(&.name).should eq("GetStatusQueryParameterType")
+    status.type.as(CodeDOM::CodeType).type_definition.as(CodeDOM::CodeEnum).options.map(&.serialization_name).should eq(["open", "closed"])
+  end
+
+  it "squishes nullable oneOf reference properties in either branch order" do
+    [true, false].each do |reference_first|
+      branches = if reference_first
+                   %({"$ref": "#/components/schemas/child"}, {"type": "null"})
+                 else
+                   %({"type": "null"}, {"$ref": "#/components/schemas/child"})
+                 end
+      doc = OpenAPI::OpenApiDocument.from_json(%({
+        "openapi": "3.0.1",
+        "info": {"title": "Nullable", "version": "1.0.0"},
+        "paths": {"/thing": {"get": {"responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/parent"}}}}}}}},
+        "components": {
+          "schemas": {
+            "child": {"type": "object", "properties": {"id": {"type": "string"}}},
+            "parent": {"type": "object", "properties": {"child": {"oneOf": [#{branches}]}}}
+          }
+        }
+      }))
+      builder = KiotaBuilder.new("Graph", "Models")
+      builder.create_source_model(builder.create_uri_space(doc))
+      models = builder.models_namespace.not_nil!
+      parent = models.find_child_by_name("Parent", find_in_child_elements: false).as(CodeDOM::CodeClass)
+      child_prop = parent.properties.find!(&.name.==("child"))
+      child_prop.type.as(CodeDOM::CodeType).name.should eq("Child")
+      models.find_child_by_name("ParentChild", find_in_child_elements: false).should be_nil
+    end
+  end
+
+  it "squishes lonely nullable oneOf response wrappers" do
+    doc = OpenAPI::OpenApiDocument.from_json(%({
+      "openapi": "3.0.1",
+      "info": {"title": "Nullable", "version": "1.0.0"},
+      "paths": {"/createUploadSession": {"get": {"responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {
+        "oneOf": [{"$ref": "#/components/schemas/uploadSession"}, {"type": "null"}]
+      }}}}}}}},
+      "components": {"schemas": {"uploadSession": {"type": "object", "properties": {"id": {"type": "string"}}}}}
+    }))
+    builder = KiotaBuilder.new("Graph", "Models")
+    root = builder.create_source_model(builder.create_uri_space(doc))
+    models = builder.models_namespace.not_nil!
+    models.find_child_by_name("UploadSession", find_in_child_elements: false).should_not be_nil
+    ns = root.find_namespace_by_name("Graph.createUploadSession").not_nil!
+    rb = ns.find_child_by_name("CreateUploadSessionRequestBuilder", find_in_child_elements: false).as(CodeDOM::CodeClass)
+    executor = rb.methods.find! { |method| method.kind == CodeDOM::CodeMethodKind::RequestExecutor }
+    executor.return_type.should be_a(CodeDOM::CodeType)
+    models.find_child_by_name("createUploadSessionResponseMember1", find_in_child_elements: false).should be_nil
+  end
+
+  it "preserves multi-member oneOf unions that include null" do
+    doc = OpenAPI::OpenApiDocument.from_json(%({
+      "openapi": "3.0.1",
+      "info": {"title": "Union", "version": "1.0.0"},
+      "paths": {"/thing": {"get": {"responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/oneOfNullable"}}}}}}}},
+      "components": {"schemas": {"oneOfNullable": {"type": "object", "properties": {"date": {"oneOf": [{"type": "string"}, {"type": "number", "format": "int64"}, {"type": "null"}]}}}}}
+    }))
+    builder = KiotaBuilder.new("Graph", "Models")
+    builder.create_source_model(builder.create_uri_space(doc))
+    models = builder.models_namespace.not_nil!
+    model = models.find_child_by_name("OneOfNullable", find_in_child_elements: false).as(CodeDOM::CodeClass)
+    date_prop = model.properties.find!(&.name.==("date"))
+    union = date_prop.type.as(CodeDOM::CodeComposedTypeBase)
+    union.types.map(&.name).should contain("string")
+    union.types.map(&.name).should contain("int64")
+  end
+end

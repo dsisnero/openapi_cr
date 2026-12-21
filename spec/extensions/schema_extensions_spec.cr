@@ -306,6 +306,27 @@ describe OpenApiGenerator::Extensions::OpenApiSchemaExtensions do
       result.try(&.name).should eq("base64")
     end
 
+    it "maps numeric string scalar unions with numeric formats to the numeric type" do
+      cases = {
+        %({"type": ["string", "integer"], "format": "int32"})         => "integer",
+        %({"type": ["integer", "string"], "format": "int64"})         => "int64",
+        %({"type": ["string", "integer", "null"], "format": "int32"}) => "integer",
+        %({"type": ["number", "string"], "format": "double"})         => "double",
+        %({"type": ["string", "number"], "format": "float"})          => "float",
+      }
+      cases.each do |json, expected|
+        schema = OpenAPI::OpenApiSchema.from_json(json)
+        result = E.get_primitive_type(schema, schema.format)
+        result.should_not be_nil
+        result.try(&.name).should eq(expected)
+      end
+    end
+
+    it "does not map incompatible string formats on numeric string unions" do
+      schema = OpenAPI::OpenApiSchema.from_json(%({"type": ["string", "integer"], "format": "uuid"}))
+      E.get_primitive_type(schema, schema.format).should be_nil
+    end
+
     it "returns nil for nil schema" do
       E.get_primitive_type(nil, nil).should be_nil
     end

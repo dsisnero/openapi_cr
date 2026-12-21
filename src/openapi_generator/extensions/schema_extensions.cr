@@ -212,32 +212,56 @@ module OpenApiGenerator
       # ameba:disable Metrics/CyclomaticComplexity
       def self.get_primitive_type(schema : OpenAPI::OpenApiSchema?, format : String?) : CodeDOM::CodeType?
         return nil if schema.nil?
-        type_name = (t = schema.type) ? t : nil
-        case {type_name, format.try(&.downcase)}
-        when {_, "byte"}      then CodeDOM::CodeType.new(name: "base64")
-        when {_, "binary"}    then CodeDOM::CodeType.new(name: "binary")
-        when {_, "base64url"} then CodeDOM::CodeType.new(name: "base64url")
-        when {_, "uuid"}      then CodeDOM::CodeType.new(name: "Guid")
-        when {_, "duration"}  then CodeDOM::CodeType.new(name: "TimeSpan")
-        when {_, "time"}      then CodeDOM::CodeType.new(name: "TimeOnly")
-        when {_, "date"}      then CodeDOM::CodeType.new(name: "DateOnly")
-        when {_, "date-time"} then CodeDOM::CodeType.new(name: "DateTimeOffset")
-        when {"string", _}    then CodeDOM::CodeType.new(name: "string")
-        when {_, "double"}    then CodeDOM::CodeType.new(name: "double")
-        when {_, "float"}     then CodeDOM::CodeType.new(name: "float")
-        when {_, "decimal"}   then CodeDOM::CodeType.new(name: "decimal")
-        when {_, "int8"}      then CodeDOM::CodeType.new(name: "sbyte")
-        when {_, "uint8"}     then CodeDOM::CodeType.new(name: "byte")
-        when {_, "int64"}     then CodeDOM::CodeType.new(name: "int64")
-        when {_, "int16"}     then CodeDOM::CodeType.new(name: "integer")
-        when {_, "int32"}     then CodeDOM::CodeType.new(name: "integer")
-        when {"number", _}    then CodeDOM::CodeType.new(name: "double")
-        when {"integer", _}   then CodeDOM::CodeType.new(name: "integer")
-        when {"boolean", _}   then CodeDOM::CodeType.new(name: "boolean")
-        else
-          nil
+        type_set = schema.type_values.reject { |value| value == "null" }.to_set
+        format_down = format.try(&.downcase) || ""
+        if NUMERIC_FORMATS.includes?(format_down) &&
+           type_set.includes?("string") &&
+           (type_set.includes?("integer") || type_set.includes?("number"))
+          type_set.delete("string")
+          type_set.delete("number") if type_set.includes?("integer")
+        end
+        return nil if type_set.size > 1
+        type_name = type_set.first?
+
+        return CodeDOM::CodeType.new(name: "base64") if format_down == "byte"
+        return CodeDOM::CodeType.new(name: "binary") if format_down == "binary"
+
+        if type_name.nil? || type_name == "string"
+          case format_down
+          when "base64url" then return CodeDOM::CodeType.new(name: "base64url")
+          when "uuid"      then return CodeDOM::CodeType.new(name: "Guid")
+          when "duration"  then return CodeDOM::CodeType.new(name: "TimeSpan")
+          when "time"      then return CodeDOM::CodeType.new(name: "TimeOnly")
+          when "date"      then return CodeDOM::CodeType.new(name: "DateOnly")
+          when "date-time" then return CodeDOM::CodeType.new(name: "DateTimeOffset")
+          end
+          return CodeDOM::CodeType.new(name: "string") if type_name == "string"
+        end
+
+        if type_name.nil? || type_name == "number" || type_name == "integer"
+          case format_down
+          when "double", "float", "decimal"
+            return CodeDOM::CodeType.new(name: format_down) if type_name == "number" || type_name.nil?
+          when "int8"
+            return CodeDOM::CodeType.new(name: "sbyte")
+          when "uint8"
+            return CodeDOM::CodeType.new(name: "byte")
+          when "int64"
+            return CodeDOM::CodeType.new(name: "int64")
+          when "int16", "int32"
+            return CodeDOM::CodeType.new(name: "integer")
+          end
+        end
+
+        case type_name
+        when "number"  then CodeDOM::CodeType.new(name: "double")
+        when "integer" then CodeDOM::CodeType.new(name: "integer")
+        when "boolean" then CodeDOM::CodeType.new(name: "boolean")
+        else                nil
         end
       end
+
+      NUMERIC_FORMATS = Set{"int8", "uint8", "int16", "uint16", "int32", "int64", "float", "double", "decimal"}
     end
   end
 end
