@@ -23,11 +23,11 @@ stdlib_path=$(crystal env CRYSTAL_PATH)
 # Prefer the current openapi checkout over any stale lib/openapi symlink.
 export CRYSTAL_PATH="$repo_root/src:$repo_root/lib:$examples_root/lib:$stdlib_path"
 
-supported_projects=(azure github petstore msgraph msgraph_photo msgraph_messages union petunion)
+supported_projects=(azure github petstore msgraph msgraph_photo msgraph_messages root union petunion local)
 case "$selection" in
-  all|azure|github|petstore|msgraph|msgraph_photo|msgraph_messages|union|petunion) ;;
+  all|azure|github|petstore|msgraph|msgraph_photo|msgraph_messages|root|union|petunion|local) ;;
   *)
-    echo "OPENAPI_EXAMPLE_PROJECT must be all, azure, github, petstore, msgraph, msgraph_photo, msgraph_messages, union, or petunion" >&2
+    echo "OPENAPI_EXAMPLE_PROJECT must be all, azure, github, petstore, msgraph, msgraph_photo, msgraph_messages, root, union, petunion, or local" >&2
     exit 1
     ;;
 esac
@@ -93,6 +93,15 @@ if run_project msgraph_messages; then
   )
 fi
 
+if run_project root; then
+  echo "==> root openapi_examples entrypoint (manually maintained over migrated Graph)"
+  require_path src/openapi_examples.cr
+  require_path spec/openapi_examples_spec.cr
+  require_path msgraph/src/ms_graph.cr
+  (cd "$examples_root" && crystal build src/openapi_examples.cr -o "$tmp_dir/openapi_examples_root")
+  (cd "$examples_root" && crystal spec spec)
+fi
+
 if run_project union; then
   echo "==> union (generated-current union fixtures)"
   require_path test_union_client.cr
@@ -112,8 +121,23 @@ if run_project petunion; then
   "$tmp_dir/petunion_test"
 fi
 
+if run_project local; then
+  echo "==> local examples (openapi_cr examples/*.cr and examples/msgraph/client)"
+  for source in "$repo_root"/examples/*.cr; do
+    name=$(basename "$source" .cr)
+    CRYSTAL_PATH="$repo_root/src:$repo_root/lib:$stdlib_path" \
+      crystal build "$source" -o "$tmp_dir/$name"
+  done
+  local_graph="$repo_root/examples/msgraph/client/ApiClient/api_client.cr"
+  if [[ ! -f "$local_graph" ]]; then
+    echo "Missing expected local generated example: $local_graph" >&2
+    exit 1
+  fi
+  CRYSTAL_PATH="$repo_root/src:$repo_root/lib:$stdlib_path" \
+    crystal build "$local_graph" -o "$tmp_dir/examples_msgraph_client"
+fi
+
 echo "==> excluded projects"
-echo "  openapi_examples root target src/openapi_examples.cr (stale legacy full-Graph entrypoint tied to duplicate src/msgraph path; use msgraph/ or bounded msgraph_photo/msgraph_messages)"
 echo "  compiled artifacts cleanup_contacts, create_contacts, openapi_examples, msgraph_query_params, query_params_example, pet_store, git_hub_client, gh_auth, bin/* (no source project entrypoint)"
 echo "  helper scripts and spec inputs fix_requires.cr, fix_inherit.sh, *.json (not example projects)"
 

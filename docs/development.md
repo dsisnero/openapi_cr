@@ -155,8 +155,10 @@ modifying that repository, and report excluded stale/artifact projects with
 reasons:
 
 ```bash
-make example-projects                  # all supported projects
+make example-projects                  # all supported projects (includes local examples)
 PROJECT=azure make example-projects    # one project
+PROJECT=local make example-projects    # local examples/*.cr + examples/msgraph/client
+PROJECT=root make example-projects     # openapi_examples root entrypoint + spec
 make example-full-graph                # isolated stale full Graph regeneration in temp/
 ```
 

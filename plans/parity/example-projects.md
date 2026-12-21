@@ -28,14 +28,15 @@ projects with their reason.
 | Full Microsoft Graph client | `msgraph/src/` | generated-current (migrated legacy full Graph) | `crystal build msgraph/src/ms_graph.cr` | pass |
 | Bounded Graph photo | `msgraph_photo/src/` | generated-current (bounded) | `crystal build msgraph_photo/src/main.cr` | pass |
 | Bounded Graph messages | `msgraph_messages/src/` | generated-current (bounded) | `cd msgraph_messages && crystal build src/main.cr` | pass |
+| Root OpenAPI examples entrypoint | `src/openapi_examples.cr`, `spec/`, `msgraph/src/` | manually maintained entrypoint over migrated Graph | build root; `crystal spec spec` | pass (3 specs) |
 | Union E2E fixtures | `src/union/`, `src/union_client/`, `test_union_client.cr` | generated-current fixtures | build/run `test_union_client.cr`; build both clients | pass (`ALL TESTS PASSED`) |
 | Petstore union fixture | `src/petunion/`, `test_petstore_union.cr` | generated-current fixtures | build/run `test_petstore_union.cr` | pass (`ALL TESTS PASSED`) |
+| Local OpenAPI Cr examples | `examples/*.cr`, `examples/msgraph/client/` | manually maintained examples | compile all scripts + generated Graph client | pass |
 
 ## Excluded projects and artifacts
 
 | Item | Classification | Reason |
 |---|---|---|
-| `src/openapi_examples.cr` (root `openapi_examples` target) | stale | Legacy full-Graph entrypoint depending on the duplicate `src/msgraph/api_client` path; superseded by `msgraph/` or bounded `msgraph_photo`/`msgraph_messages`. |
 | `cleanup_contacts`, `create_contacts`, `openapi_examples`, `msgraph_query_params`, `query_params_example`, `pet_store`, `git_hub_client`, `gh_auth`, `bin/*` | unsupported | Compiled artifacts with no source project entrypoint. |
 | `fix_requires.cr`, `fix_inherit.sh`, `*.json` | unsupported | Maintenance helpers and specification inputs, not example projects. |
 | `src/github/`, `src/petstore/`, `src/msgraph/` duplicates | unsupported | Untracked legacy-layout duplicates; supported generated clients live under `github/` and `petstore/`. |
@@ -63,7 +64,9 @@ regeneration when needed.
 
 ## Final verification
 
-- `make example-projects` — pass
+- `make example-projects` — pass (all supported external projects plus
+  `PROJECT=root` and `PROJECT=local`; local `examples/*.cr` and
+  `examples/msgraph/client` compile gates pass)
 - `make example-corpus` — pass
-- `make format`, `make lint`, `make test` — pass (807 examples, 0 failures)
+- `make format`, `make lint`, `make test` — pass (810 examples, 0 failures)
 - `make build` — release CLI built (refreshes `bin/openapi`)

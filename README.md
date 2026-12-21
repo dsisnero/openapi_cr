@@ -53,11 +53,17 @@ puts body if body
 
 ## Examples
 
-See `openapi_examples/examples/` for working clients:
-- **create_contacts.cr** — MS Graph batch contact creation
-- **list_contacts.cr** — MS Graph paginated contact listing
-- **cleanup_contacts.cr** — MS Graph filtered contact deletion
-- **github_example.cr** — GitHub API repos + pull requests
+Local runnable scripts under `examples/`:
+
+- **create_contacts.cr** — creates a Microsoft Graph personal contact
+- **list_contacts.cr** — lists Microsoft Graph personal contacts
+- **drive_example.cr** — reads the signed-in user's OneDrive via the stdlib adapter
+- **drive_fluent.cr** — OneDrive example using a small fluent wrapper
+
+Generated clients and standalone example projects are maintained in the sibling
+`../openapi_examples` checkout: `azure/`, `github/`, `petstore/`, `msgraph/`,
+`msgraph_photo/`, `msgraph_messages/`, and the union fixtures under `src/`.
+Verify all supported projects with `make example-projects`.
 
 ## Documentation
 

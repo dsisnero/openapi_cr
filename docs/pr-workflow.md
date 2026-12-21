@@ -6,7 +6,7 @@
 - [ ] `make format` passes (no formatting changes)
 - [ ] `make lint` passes (no ameba violations)
 - [ ] `make examples` regenerates example clients successfully
-- [ ] Example clients compile: `crystal build examples/*.cr`
+- [ ] Examples pass: `make example-projects` and `make example-corpus`
 - [ ] Documentation updated if needed (README, CHANGELOG, docs/*)
 - [ ] Generated-client examples demonstrate the public API rather than generated implementation class names
 

@@ -2,7 +2,6 @@
 # Usage: MSGRAPH_TOKEN=xxx crystal run examples/drive_fluent.cr
 
 require "json"
-require "http/client"
 require "../src/openapi"
 require "../src/openapi/http/auth_provider"
 require "../src/openapi/http/stdlib_adapter"
@@ -22,7 +21,9 @@ struct FluentClient
     ri = RequestInfo.new(http_method: "GET", url_template: "{+baseurl}#{path}",
       path_parameters: {"baseurl" => "https://graph.microsoft.com/v1.0"})
     ri.add_header("Accept", "application/json")
-    JSON.parse(@adapter.send(ri, String).receive)
+    body = @adapter.send(ri, String).receive?
+    raise "Request failed for #{path}" unless body
+    JSON.parse(body)
   end
 end
 

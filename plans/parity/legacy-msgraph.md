@@ -16,7 +16,10 @@ Graph project in `../openapi_examples/msgraph`.
    type with `Float64` for `charge` and `connection_charge`, matching current
    generator output.
 3. Existing `ms_graph.cr`, root request builder, and lock metadata were kept in
-   place; unrelated example work in `../openapi_examples` was not modified.
+   place; the root `src/openapi_examples.cr` entrypoint and `spec/` were migrated
+   to require the canonical `msgraph/src/ms_graph` and `msgraph/src/models`
+   paths instead of the duplicate `src/msgraph` path. Unrelated example work in
+   `../openapi_examples` was not modified.
 
 ## Passing gate
 
