@@ -76,7 +76,7 @@ compare: generate
 # --- openapi_examples dev harness regeneration ------------------------------
 # `make examples` builds the generator from the CURRENT worktree, points the
 # openapi_examples shard (shard.yml + lib/openapi) at that worktree, and
-# regenerates each server's client into openapi_examples/src/<server>/.
+# regenerates each project's client into openapi_examples/<project>/src/.
 # Run it from whichever worktree you are iterating in — shard.yml will point
 # there so the examples run against your in-progress generator changes.
 #
@@ -85,12 +85,12 @@ compare: generate
 #   make examples EX=/path/to/openapi_examples   # override target dir
 #
 # The current worktree and the main worktree (whose sibling is openapi_examples)
-# are discovered with the wktrees CLI. Per-server entries are "name|spec|Client"
-# with spec paths relative to this worktree.
+# are discovered with the wktrees CLI. Per-server entries are
+# "name:spec:client:relative-output-dir" with spec paths relative to this worktree.
 EXAMPLE_SERVERS := \
-	msgraph:examples/msgraph/msgraph_v1_latest.json:ApiClient \
-	github:examples/github.json:GitHubClient \
-	petstore:examples/SwaggerPetStore.json:PetStore
+	msgraph:examples/msgraph/msgraph_v1_latest.json:MsGraph:msgraph/src \
+	github:examples/github.json:GitHub:github/src \
+	petstore:examples/SwaggerPetStore.json:PetStore:petstore/src
 SERVER ?=
 EX ?=
 
@@ -110,11 +110,13 @@ examples:
 	sed 's|^\([[:space:]]*path:\).*|\1 '"$$cur"'|' "$$ex/shard.yml" > "$$ex/shard.yml.tmp" && mv "$$ex/shard.yml.tmp" "$$ex/shard.yml"; \
 	mkdir -p "$$ex/lib"; rm -rf "$$ex/lib/openapi"; ln -sfn "$$cur" "$$ex/lib/openapi"; \
 	for entry in $(EXAMPLE_SERVERS); do \
-	  name=$${entry%%:*}; rest=$${entry#*:}; spec=$${rest%%:*}; client=$${rest##*:}; \
+	  name=$${entry%%:*}; rest=$${entry#*:}; \
+	  spec=$${rest%%:*}; rest=$${rest#*:}; \
+	  client=$${rest%%:*}; outdir=$${rest#*:}; \
 	  if [ -n "$(SERVER)" ] && [ "$(SERVER)" != "$$name" ]; then continue; fi; \
-	  out="$$ex/src/$$name"; \
+	  out="$$ex/$$outdir"; \
 	  if [ ! -f "$$spec" ]; then echo "==> skip $$name (spec not found: $$spec)"; continue; fi; \
-	  echo "==> regenerate $$name : $$spec -> src/$$name (client=$$client)"; \
+	  echo "==> regenerate $$name : $$spec -> $$outdir (client=$$client)"; \
 	  rm -rf "$$out"; \
 	  ./bin/openapi generate -d "$$spec" -o "$$out" --client-name "$$client" --models-name Models; \
 	done; \

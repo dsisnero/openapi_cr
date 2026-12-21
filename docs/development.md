@@ -145,10 +145,24 @@ make examples SERVER=petstore
 # Builds generator in --release mode for speed
 ```
 
-The `openapi_examples` repo at `../openapi_examples` is updated with generated clients.
-For a bounded client that is fast to compile and suitable for a focused smoke
-test, invoke the CLI with `-i '/path#METHOD'`. Keep an example program outside
-the generated output so regeneration does not overwrite it.
+The `openapi_examples` repo at `../openapi_examples` is a sibling shard that
+depends on this checkout via a path dependency. Build and run it with:
+
+```bash
+cd ../openapi_examples
+shards install       # links ../openapi_cr into lib/openapi
+shards build         # builds bin/openapi_examples
+./bin/openapi_examples <token>
+```
+
+See [`../openapi_examples/README.md`](../openapi_examples/README.md) for
+per-project build/run commands (Azure, GitHub, Petstore, Microsoft Graph,
+bounded clients, union fixtures) and token requirements. `make examples`
+regenerates the generated clients in `../openapi_examples/<server>/src` using
+the current worktree. For a bounded client that is fast to compile and suitable
+for a focused smoke test, invoke the CLI with `-i '/path#METHOD'`. Keep an
+example program outside the generated output so regeneration does not overwrite
+it.
 
 Verify supported projects in the separately checked-out examples without
 modifying that repository, and report excluded stale/artifact projects with

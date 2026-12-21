@@ -53,17 +53,102 @@ puts body if body
 
 ## Examples
 
-Local runnable scripts under `examples/`:
+### Build and run the sibling examples repository
+
+`openapi_examples` is a separate Crystal shard checked out next to this repo at
+`../openapi_examples`. It depends on this checkout through a path dependency in
+its `shard.yml`, so keep the sibling layout:
+
+```text
+<parent>/
+├── openapi_cr/
+└── openapi_examples/
+```
+
+Build this library and its CLI once, then install and build the examples:
+
+```sh
+# In openapi_cr (this repo)
+make install
+make build
+
+# In ../openapi_examples
+cd ../openapi_examples
+shards install          # links ../openapi_cr into lib/openapi
+shards build            # builds bin/openapi_examples
+
+# Run the root Microsoft Graph example
+./bin/openapi_examples <token>
+MS_GRAPH_TOKEN=<token> ./bin/openapi_examples
+# Or from source
+MS_GRAPH_TOKEN=<token> crystal run src/openapi_examples.cr
+```
+
+Root spec from `../openapi_examples`:
+
+```sh
+crystal spec
+```
+
+Example projects in `../openapi_examples` (build from the
+`openapi_examples` root after `shards install`; run `mkdir -p bin` once if you
+did not run `shards build` above):
+
+```sh
+# Azure ARM CLI with secure login, projects, and capabilities
+make -C azure build
+./azure/bin/azure --help
+make -C azure test
+
+# Generated clients and local examples
+crystal build github/src/git_hub.cr -o bin/github_client
+crystal build github/examples/github_example.cr -o bin/github_example
+crystal build github/examples/gh_auth.cr -o bin/gh_auth
+crystal build petstore/src/pet_store.cr -o bin/petstore
+crystal build msgraph/src/ms_graph.cr -o bin/msgraph
+crystal build msgraph_photo/src/main.cr -o bin/msgraph_photo
+crystal build msgraph_messages/src/main.cr -o bin/msgraph_messages
+```
+
+See [`../openapi_examples/README.md`](../openapi_examples/README.md) for the
+project-by-project build/run instructions and token requirements, including the
+Azure example's `azure/README.md`.
+
+### Verify and regenerate examples from this repo
+
+```sh
+# Compile every supported example project (including Azure, Graph, GitHub,
+# Petstore, union fixtures, and local examples/*.cr) without modifying
+# ../openapi_examples
+make example-projects                  # all supported projects
+PROJECT=azure make example-projects    # one project
+PROJECT=local make example-projects    # local examples/*.cr + examples/msgraph/client
+PROJECT=root make example-projects     # openapi_examples root entrypoint + spec
+
+# Generate and compile bounded Graph/GitHub/Petstore clients in temp/
+make example-corpus
+
+# Regenerate clients in ../openapi_examples/<project>/src using this worktree
+make examples                          # msgraph, github, petstore
+make examples SERVER=petstore          # one server
+```
+
+### Local runnable scripts
+
+These scripts live in this repo's `examples/` and compile directly with
+`crystal run` (they require a Microsoft Graph token in `MSGRAPH_TOKEN`):
 
 - **create_contacts.cr** — creates a Microsoft Graph personal contact
 - **list_contacts.cr** — lists Microsoft Graph personal contacts
 - **drive_example.cr** — reads the signed-in user's OneDrive via the stdlib adapter
 - **drive_fluent.cr** — OneDrive example using a small fluent wrapper
 
-Generated clients and standalone example projects are maintained in the sibling
-`../openapi_examples` checkout: `azure/`, `github/`, `petstore/`, `msgraph/`,
-`msgraph_photo/`, `msgraph_messages/`, and the union fixtures under `src/`.
-Verify all supported projects with `make example-projects`.
+```sh
+MSGRAPH_TOKEN=<token> crystal run examples/drive_example.cr
+MSGRAPH_TOKEN=<token> crystal run examples/drive_fluent.cr
+MSGRAPH_TOKEN=<token> crystal run examples/list_contacts.cr
+MSGRAPH_TOKEN=<token> crystal run examples/create_contacts.cr
+```
 
 ## Documentation
 
