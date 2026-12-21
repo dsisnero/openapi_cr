@@ -31,7 +31,8 @@ module OpenApiGenerator
       # Kiota identifies Custom and QueryParameter properties by their wire
       # name, while generated names must remain unique within a class.
       def add_property(property1 : CodeProperty, *properties) : Array(CodeProperty)
-        all_properties = [property1, *properties]
+        all_properties = [property1]
+        properties.each { |item| all_properties << item }
         all_properties.each do |property|
           disambiguate_property_name(property) if property.of_kind?(CodePropertyKind::Custom, CodePropertyKind::QueryParameter)
         end

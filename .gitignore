@@ -1,10 +1,21 @@
+# Local agent/tool settings
+.claude/
+
+# Local Crystal cache
+.crystal-cache/
+
+# Temporary working artifacts
+temp/
+
+# Porting SQLite live ledger (when adopted)
+/plans/project/
+
+# Dependency directories and build artifacts
 /lib/
 /bin/
 /.shards/
 *.dwarf
-.crystal-cache/
 /.lattice-cache/
-/temp/
 /todo/
 
 # AppleDouble files (macOS resource forks)

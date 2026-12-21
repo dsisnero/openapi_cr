@@ -1,3 +1,4 @@
+# baseline=v1.32.2 (vendor/kiota@eb0666c77234695508d65c00ab03827733d87557)
 # source_test_id	status	crystal_refs	notes
 # CommonPathSegmenterTests.cs is absent from pinned vendor/kiota v1.32.2; its behavior is characterized by spec/path_segmenters/common_path_segmenter_spec.cr.
 tests/Kiota.Builder.Tests/CodeDOM/CodeBlockTests.cs::type::CodeBlockTests	ported	spec/code_dom/code_block_class_spec.cr	find_in_child_elements, removes elements, adds using, duplicate elements

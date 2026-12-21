@@ -917,7 +917,9 @@ module OpenApiGenerator
       prop.type = prop_type
       # A non-required OpenAPI property can be absent from a payload, so it must
       # remain nilable even if its schema itself is not nullable.
-      prop_type.try(&.nullable=(schema.nullable? || referenced_schema_nullable?(schema) || !required || unwrapped_nullable))
+      if prop_type
+        prop_type.nullable = schema.nullable? || referenced_schema_nullable?(schema) || !required || unwrapped_nullable
+      end
       prop.read_only = schema.read_only || false
       prop.write_only = schema.write_only || false
       prop.required = required
@@ -1396,7 +1398,7 @@ module OpenApiGenerator
       unmapped.group_by(&.name).each do |type_name, types|
         definition = find_type_definition(root_ns, type_name)
         next unless definition
-        types.each(&.type_definition=(definition))
+        types.each { |type| type.type_definition = definition } # ameba:disable Style/VerboseBlock
       end
     end
 

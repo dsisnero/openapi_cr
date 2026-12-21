@@ -29,7 +29,7 @@ bin/openapi: $(OPENAPI_SOURCES) shard.yml shard.lock
 	@mkdir -p bin
 	CRYSTAL_CACHE_DIR=$(CURDIR)/.crystal-cache crystal build src/cli.cr -o $@ --release
 
-clean:
+clean: clean-temp
 	rm -rf .crystal-cache
 	rm -rf bin
 

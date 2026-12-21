@@ -96,7 +96,18 @@ module OpenApiGenerator
       include JSON::Serializable
 
       property name : String = ""
-      property in : String?
+
+      @[JSON::Field(key: "in")]
+      property in_parameter : String?
+
+      def in : String?
+        in_parameter
+      end
+
+      def in=(value : String?)
+        self.in_parameter = value
+      end
+
       property description : String?
       property required : Bool?
       property deprecated : Bool?

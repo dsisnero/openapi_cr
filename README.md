@@ -1,8 +1,7 @@
 # openapi_cr
 
-Crystal port of [microsoft/kiota](https://github.com/microsoft/kiota) — OpenAPI parser/resource grouper, pre-codegen CodeDOM AST, and Crystal code generator from OpenAPI descriptions.
-
-**Upstream source of truth:** `vendor/kiota` pinned at `v1.32.2` (git submodule).
+Crystal OpenAPI parser, resource grouper, pre-codegen CodeDOM AST, and Crystal
+client generator from OpenAPI descriptions.
 
 **Version:** 0.2.0 | **Crystal:** >= 1.20.2
 
@@ -62,10 +61,11 @@ See `openapi_examples/examples/` for working clients:
 
 ## Documentation
 
+- [Resuming work](docs/resuming.md) — new-session handoff and plan-based resume checklist
 - [Architecture](docs/architecture.md) — parser-to-generated-client pipeline and runtime design
 - [Generated clients](docs/generated-clients.md) — fluent request builders, typed query parameters, OData, and paging
 - [Authentication](docs/authentication.md) — bearer tokens, GitHub PATs, and Microsoft Graph device-code login
-- [Development](docs/development.md) — setup, quality gates, generation, and release workflow
+- [Development](docs/development.md) — setup, upstream notes, quality gates, generation, and release workflow
 - [Testing](docs/testing.md) — test layout and red-green-refactor workflow
 - [Coding guidelines](docs/coding-guidelines.md) — Crystal and Kiota-port conventions
 - [PR workflow](docs/pr-workflow.md) — review and commit checklist
@@ -77,8 +77,9 @@ make install   # shards install
 make format    # format Crystal source and specs
 make lint      # format check and production-source linting
 make test      # crystal spec
-make build     # shards build
+make build     # build the release CLI
 make examples  # regenerate openapi_examples clients
+make clean     # remove .crystal-cache, bin, and ./temp/*
 ```
 
 ## Architecture

@@ -1,3 +1,4 @@
+# baseline=v1.32.2 (vendor/kiota@eb0666c77234695508d65c00ab03827733d87557)
 # source_id	status	crystal_refs	notes
 # CreateModelClass and ResolveTypeForSchema are absent from pinned vendor/kiota v1.32.2 KiotaBuilder.cs.
 src/Kiota.Builder/KiotaBuilder.cs::method::CreateRequestBuilderClass	ported	src/openapi_generator/kiota_builder.cr:55	Creates CodeClass for each URL tree node

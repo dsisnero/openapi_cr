@@ -1,5 +1,9 @@
 # Detailed Parity Checklist
 
+Status: archived historical checklist (snapshot 2026-08-05). Live state is in
+[`plans/parity.md`](parity.md); active open items are in
+[`plans/parity/open-work.md`](parity/open-work.md).
+
 Upstream: microsoft/kiota (v1.32.2)
 Target: Crystal openapi_cr
 Master roadmap: [`plans/parity.md`](parity.md)

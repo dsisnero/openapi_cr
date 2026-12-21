@@ -1,0 +1,38 @@
+version: 1
+source_language: csharp
+target_language: crystal
+
+# C# discovery has no qualified names, so its fallback owner is the directory
+# leaf ("Kiota.Builder" -> "builder") while Crystal owners come from namespaces
+# ("OpenApiGenerator" / "KiotaBuilder"). Match curated declarations by name;
+# the curated scope is small and has no remaining within-scope ambiguities.
+match_owner: false
+match_inherited: false
+
+# Optional lexical normalization. Both sides default to empty.
+source:
+  strip_namespace: []
+  strip_prefix: []
+  strip_accessor: false
+  type_map: {}
+
+target:
+  strip_namespace: []
+  strip_prefix: []
+  strip_accessor: false
+  type_map: {}
+
+# Explicit renames after normalization: source: OldName / target: new_name.
+renames:
+  - source: CreateIndexer
+    target: create_indexer_for_child
+  - source: CreateProperty
+    target: create_property_for_child
+  - source: AddErrorMappingsForExecutorMethod
+    target: add_error_mappings
+
+# Many-to-one families: source: "Prefix*" / target: canonical_name.
+consolidate: []
+
+# Owner/namespace tie aliases: source: old_owner / target: new_owner.
+owner_aliases: []

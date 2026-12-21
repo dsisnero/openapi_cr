@@ -1,3 +1,4 @@
+# baseline=v1.32.2 (vendor/kiota@eb0666c77234695508d65c00ab03827733d87557)
 # source_id	kind	status	crystal_refs	documentation_refs	notes
 src/Kiota.Builder/CodeDOM/CodeElement.cs::class::CodeElement	class	ported	src/openapi_generator/code_dom/code_element.cr	-	abstract base class for all CodeDOM elements
 src/Kiota.Builder/CodeDOM/CodeTerminal.cs::class::CodeTerminal	class	ported	src/openapi_generator/code_dom/code_terminal.cr	-	leaf node base
