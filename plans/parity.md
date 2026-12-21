@@ -16,17 +16,15 @@ Detail pages: [open work](parity/open-work.md) · [vendor v1.40.0 refresh](parit
 - **Current focus:** Vendor baseline refreshed from Kiota `v1.32.2` to
   `v1.40.0` with the versioned `porting` CLI (`vendor-diff`, refresh manifest,
   baseline, export, audit, typed reconcile). The first v1.40 builder batch
-  ports primitive/default/deprecation/query-schema/HEAD/nullable-squish fixes
-  and webhook model generation with specs in
-  `spec/extensions/kiota_builder_v1_40_spec.cr` and
-  `spec/extensions/schema_extensions_spec.cr`; multipart default encoding and
-  dynamicRef binding remain queued. Details:
-  [vendor v1.40.0 refresh](parity/vendor-v1.40.0.md).
+  ports primitive/default/deprecation/query-schema/HEAD/nullable-squish fixes,
+  webhook model generation, and multipart default-encoding selection with specs
+  in `spec/extensions/kiota_builder_v1_40_spec.cr` and
+  `spec/extensions/schema_extensions_spec.cr`; dynamicRef binding remains
+  queued. Details: [vendor v1.40.0 refresh](parity/vendor-v1.40.0.md).
 - **Next up (ordered):**
-  1. Finish the remaining priority-0 `KiotaBuilder.cs` items in
+  1. Finish the remaining priority-0 `KiotaBuilder.cs` item in
      `plans/generated/parity/csharp/refresh-v1.32.2-v1.40.0/stale-completion.json`
-     (`AddRequestBuilderMethodParameters` multipart defaults,
-     `CreateModelDeclarations` dynamicRef/2020-12 binding) and configure
+     (`CreateModelDeclarations` dynamicRef/2020-12 binding) and configure
      completion policies (`missing_policies: 7`).
   2. Review the 31 changed `missing` declarations and 52 added declarations
      from the `v1.32.2 -> v1.40.0` diff as the next feature batches.
@@ -46,19 +44,19 @@ Detail pages: [open work](parity/open-work.md) · [vendor v1.40.0 refresh](parit
   - Inventory reconciliation and `porting-parity` adoption — complete; vendor
     baseline refreshed to Kiota `v1.40.0`: 797 rows (44 `ported`, 39 `partial`,
     713 `missing`, 1 `intentional_divergence`), 38 changed (7 `ported` stale,
-    31 `missing`), 52 added, 0 moved/retired; v1.40 builder fixes and webhook
-    models landed with specs; details in
+    31 `missing`), 52 added, 0 moved/retired; v1.40 builder fixes, webhook
+    models, and multipart defaults landed with specs; details in
     [vendor v1.40.0 refresh](parity/vendor-v1.40.0.md) and
     [migration record](parity/migration.md).
   - Kiota CLI compatibility — supported generate options complete; `rpc` and
     `client` management are intentionally deferred/out of scope, recorded in
     [deferred CLI](parity/deferred-cli.md).
-- **Last commit:** `820067a1` — `chore(parity): update vendor/kiota to v1.40.0`.
+- **Last commit:** `d96549c0` — `port: select multipart bodies with structured mime defaults`.
 - **Gates (last verified 2026-12-21):** `make lint` passes; `make test` passes
-  (822 examples, 0 failures); `make build`, `PROJECT=azure make example-projects`,
+  (829 examples, 0 failures); `make build`, `PROJECT=azure make example-projects`,
   and `PROJECT=local make example-projects` pass (the earlier full
   `make example-projects` and `make example-corpus` gates also passed on
-  2026-12-20). `porting inventory` ok (797 rows, revision 10); `porting audit`
+  2026-12-20). `porting inventory` ok (797 rows, revision 20); `porting audit`
   ok (`errors: []`, warnings: 63 C# test-provider diagnostics and 713 rows
   outside the curated 84-ID scope); `porting reconcile --typed` status `partial`
   (121 overall matched, 635 `unmapped_source`, 41 `ambiguous`; in-scope 59/84

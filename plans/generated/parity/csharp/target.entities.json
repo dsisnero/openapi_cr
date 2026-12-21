@@ -8255,7 +8255,15 @@
       "kind": "method",
       "file": "src/openapi_generator/extensions/operation_extensions.cr",
       "qualified_name": "OpenApiGenerator.Extensions.OpenApiOperationExtensions.request_schema",
-      "signature": "(OpenAPI::OpenApiOperation operation, Array(String) mime_types) -> OpenAPI::OpenApiSchema?"
+      "signature": "(OpenAPI::OpenApiOperation operation, Array(String) | StructuredMimeTypes mime_types) -> OpenAPI::OpenApiSchema?"
+    },
+    {
+      "id": "src/openapi_generator/extensions/operation_extensions.cr::method::OpenApiGenerator.Extensions.OpenApiOperationExtensions.valid_schemas",
+      "name": "valid_schemas",
+      "kind": "method",
+      "file": "src/openapi_generator/extensions/operation_extensions.cr",
+      "qualified_name": "OpenApiGenerator.Extensions.OpenApiOperationExtensions.valid_schemas",
+      "signature": "(Hash(String, OpenAPI::OpenApiMediaType) content, Array(String) | StructuredMimeTypes mime_types) -> Array(OpenAPI::OpenApiSchema)"
     },
     {
       "id": "src/openapi_generator/extensions/operation_extensions.cr::method::OpenApiGenerator.Extensions.OpenApiOperationExtensions.valid_schema",
@@ -8263,7 +8271,31 @@
       "kind": "method",
       "file": "src/openapi_generator/extensions/operation_extensions.cr",
       "qualified_name": "OpenApiGenerator.Extensions.OpenApiOperationExtensions.valid_schema",
-      "signature": "(Hash(String, OpenAPI::OpenApiMediaType) content, Array(String) mime_types) -> OpenAPI::OpenApiSchema?"
+      "signature": "(Hash(String, OpenAPI::OpenApiMediaType) content, Array(String) | StructuredMimeTypes mime_types) -> OpenAPI::OpenApiSchema?"
+    },
+    {
+      "id": "src/openapi_generator/extensions/operation_extensions.cr::method::OpenApiGenerator.Extensions.OpenApiOperationExtensions.valid_media_type?",
+      "name": "valid_media_type?",
+      "kind": "method",
+      "file": "src/openapi_generator/extensions/operation_extensions.cr",
+      "qualified_name": "OpenApiGenerator.Extensions.OpenApiOperationExtensions.valid_media_type?",
+      "signature": "(String mime, StructuredMimeTypes mime_types) -> Bool"
+    },
+    {
+      "id": "src/openapi_generator/extensions/operation_extensions.cr::method::OpenApiGenerator.Extensions.OpenApiOperationExtensions.multipart_form_data_schema?",
+      "name": "multipart_form_data_schema?",
+      "kind": "method",
+      "file": "src/openapi_generator/extensions/operation_extensions.cr",
+      "qualified_name": "OpenApiGenerator.Extensions.OpenApiOperationExtensions.multipart_form_data_schema?",
+      "signature": "(Hash(String, OpenAPI::OpenApiMediaType) content, Array(String) | StructuredMimeTypes mime_types) -> Bool"
+    },
+    {
+      "id": "src/openapi_generator/extensions/operation_extensions.cr::method::OpenApiGenerator.Extensions.OpenApiOperationExtensions.multipart_top_mime_type?",
+      "name": "multipart_top_mime_type?",
+      "kind": "method",
+      "file": "src/openapi_generator/extensions/operation_extensions.cr",
+      "qualified_name": "OpenApiGenerator.Extensions.OpenApiOperationExtensions.multipart_top_mime_type?",
+      "signature": "(Hash(String, OpenAPI::OpenApiMediaType) content, Array(String) | StructuredMimeTypes mime_types) -> Bool"
     },
     {
       "id": "src/openapi_generator/extensions/operation_extensions.cr::method::OpenApiGenerator.Extensions.OpenApiOperationExtensions.vendor_specific_mime_type",
@@ -8759,7 +8791,7 @@
       "kind": "method",
       "file": "src/openapi_generator/kiota_builder.cr",
       "qualified_name": "OpenApiGenerator.KiotaBuilder.initialize",
-      "signature": "(String @client_namespace_name, String @models_namespace_name, Array(String) @structured_mime_types)"
+      "signature": "(String @client_namespace_name, String @models_namespace_name, Array(String) structured_mime_types)"
     },
     {
       "id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.create_uri_space",
@@ -9362,6 +9394,86 @@
       "signature": "(OpenAPI::OpenApiUrlTreeNode node) -> CodeDOM::CodeType?"
     },
     {
+      "id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.add_request_body_parameter",
+      "name": "add_request_body_parameter",
+      "kind": "method",
+      "file": "src/openapi_generator/kiota_builder.cr",
+      "qualified_name": "OpenApiGenerator.KiotaBuilder.add_request_body_parameter",
+      "signature": "(CodeDOM::CodeMethod code_method, OpenAPI::OpenApiRequestBody body, OpenAPI::OpenApiOperation operation, OpenAPI::OpenApiUrlTreeNode current_node, String http_method) -> Nil"
+    },
+    {
+      "id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.select_request_body_media",
+      "name": "select_request_body_media",
+      "kind": "method",
+      "file": "src/openapi_generator/kiota_builder.cr",
+      "qualified_name": "OpenApiGenerator.KiotaBuilder.select_request_body_media",
+      "signature": "(Hash(String, OpenAPI::OpenApiMediaType) content) -> Tuple(String, OpenAPI::OpenApiMediaType, OpenAPI::OpenApiSchema)?"
+    },
+    {
+      "id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.build_request_body_type",
+      "name": "build_request_body_type",
+      "kind": "method",
+      "file": "src/openapi_generator/kiota_builder.cr",
+      "qualified_name": "OpenApiGenerator.KiotaBuilder.build_request_body_type",
+      "signature": "(OpenAPI::OpenApiRequestBody body, Hash(String, OpenAPI::OpenApiMediaType) content, OpenAPI::OpenApiMediaType media, OpenAPI::OpenApiSchema schema, OpenAPI::OpenApiOperation operation, OpenAPI::OpenApiUrlTreeNode current_node, String http_method) -> CodeDOM::CodeTypeBase"
+    },
+    {
+      "id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.multipart_request_body_type",
+      "name": "multipart_request_body_type",
+      "kind": "method",
+      "file": "src/openapi_generator/kiota_builder.cr",
+      "qualified_name": "OpenApiGenerator.KiotaBuilder.multipart_request_body_type",
+      "signature": "(OpenAPI::OpenApiRequestBody body, Hash(String, OpenAPI::OpenApiMediaType) content, OpenAPI::OpenApiMediaType media, OpenAPI::OpenApiSchema schema, OpenAPI::OpenApiUrlTreeNode current_node, String http_method) -> CodeDOM::CodeType?"
+    },
+    {
+      "id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.multipart_body_type",
+      "name": "multipart_body_type",
+      "kind": "method",
+      "file": "src/openapi_generator/kiota_builder.cr",
+      "qualified_name": "OpenApiGenerator.KiotaBuilder.multipart_body_type",
+      "signature": "() -> CodeDOM::CodeType"
+    },
+    {
+      "id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.create_multipart_property_type",
+      "name": "create_multipart_property_type",
+      "kind": "method",
+      "file": "src/openapi_generator/kiota_builder.cr",
+      "qualified_name": "OpenApiGenerator.KiotaBuilder.create_multipart_property_type",
+      "signature": "(OpenAPI::OpenApiSchema property_schema, OpenAPI::OpenApiUrlTreeNode current_node, String http_method) -> Nil"
+    },
+    {
+      "id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.supported_multipart_default?",
+      "name": "supported_multipart_default?",
+      "kind": "method",
+      "file": "src/openapi_generator/kiota_builder.cr",
+      "qualified_name": "OpenApiGenerator.KiotaBuilder.supported_multipart_default?",
+      "signature": "(OpenAPI::OpenApiSchema schema) -> Bool"
+    },
+    {
+      "id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.resolve_schema_for_multipart",
+      "name": "resolve_schema_for_multipart",
+      "kind": "method",
+      "file": "src/openapi_generator/kiota_builder.cr",
+      "qualified_name": "OpenApiGenerator.KiotaBuilder.resolve_schema_for_multipart",
+      "signature": "(OpenAPI::OpenApiSchema schema) -> OpenAPI::OpenApiSchema"
+    },
+    {
+      "id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.request_body_model_type",
+      "name": "request_body_model_type",
+      "kind": "method",
+      "file": "src/openapi_generator/kiota_builder.cr",
+      "qualified_name": "OpenApiGenerator.KiotaBuilder.request_body_model_type",
+      "signature": "(OpenAPI::OpenApiSchema schema, OpenAPI::OpenApiUrlTreeNode current_node, String http_method) -> CodeDOM::CodeTypeBase"
+    },
+    {
+      "id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.create_inline_request_body_model",
+      "name": "create_inline_request_body_model",
+      "kind": "method",
+      "file": "src/openapi_generator/kiota_builder.cr",
+      "qualified_name": "OpenApiGenerator.KiotaBuilder.create_inline_request_body_model",
+      "signature": "(OpenAPI::OpenApiSchema schema, OpenAPI::OpenApiUrlTreeNode current_node, String http_method) -> CodeDOM::CodeType?"
+    },
+    {
       "id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.add_body_parameter",
       "name": "add_body_parameter",
       "kind": "method",
@@ -9648,6 +9760,14 @@
       "file": "src/openapi_generator/model.cr",
       "qualified_name": "OpenApiGenerator.OpenAPI.OpenApiParameter.in=",
       "signature": "(String? value)"
+    },
+    {
+      "id": "src/openapi_generator/model.cr::type::OpenApiGenerator.OpenAPI.OpenApiEncoding",
+      "name": "OpenApiEncoding",
+      "kind": "type",
+      "file": "src/openapi_generator/model.cr",
+      "qualified_name": "OpenApiGenerator.OpenAPI.OpenApiEncoding",
+      "signature": null
     },
     {
       "id": "src/openapi_generator/model.cr::type::OpenApiGenerator.OpenAPI.OpenApiMediaType",
@@ -10496,6 +10616,102 @@
       "file": "src/openapi_generator/refiners/crystal_refiner.cr",
       "qualified_name": "OpenApiGenerator.Refiners.CrystalRefiner.add_backing_store_to_models",
       "signature": "(CodeDOM::CodeNamespace current) -> Nil"
+    },
+    {
+      "id": "src/openapi_generator/structured_mime_types.cr::namespace::OpenApiGenerator",
+      "name": "OpenApiGenerator",
+      "kind": "namespace",
+      "file": "src/openapi_generator/structured_mime_types.cr",
+      "qualified_name": "OpenApiGenerator",
+      "signature": null
+    },
+    {
+      "id": "src/openapi_generator/structured_mime_types.cr::type::OpenApiGenerator.StructuredMimeTypes",
+      "name": "StructuredMimeTypes",
+      "kind": "type",
+      "file": "src/openapi_generator/structured_mime_types.cr",
+      "qualified_name": "OpenApiGenerator.StructuredMimeTypes",
+      "signature": null
+    },
+    {
+      "id": "src/openapi_generator/structured_mime_types.cr::method::OpenApiGenerator.StructuredMimeTypes.initialize",
+      "name": "initialize",
+      "kind": "method",
+      "file": "src/openapi_generator/structured_mime_types.cr",
+      "qualified_name": "OpenApiGenerator.StructuredMimeTypes.initialize",
+      "signature": "(Enumerable(String) formats)"
+    },
+    {
+      "id": "src/openapi_generator/structured_mime_types.cr::method::OpenApiGenerator.StructuredMimeTypes.parse_entry",
+      "name": "parse_entry",
+      "kind": "method",
+      "file": "src/openapi_generator/structured_mime_types.cr",
+      "qualified_name": "OpenApiGenerator.StructuredMimeTypes.parse_entry",
+      "signature": "(String raw, Int32 index) -> Entry?"
+    },
+    {
+      "id": "src/openapi_generator/structured_mime_types.cr::method::OpenApiGenerator.StructuredMimeTypes.priority_for",
+      "name": "priority_for",
+      "kind": "method",
+      "file": "src/openapi_generator/structured_mime_types.cr",
+      "qualified_name": "OpenApiGenerator.StructuredMimeTypes.priority_for",
+      "signature": "(String media_type) -> Float64?"
+    },
+    {
+      "id": "src/openapi_generator/structured_mime_types.cr::method::OpenApiGenerator.StructuredMimeTypes.size",
+      "name": "size",
+      "kind": "method",
+      "file": "src/openapi_generator/structured_mime_types.cr",
+      "qualified_name": "OpenApiGenerator.StructuredMimeTypes.size",
+      "signature": "() -> Int32"
+    },
+    {
+      "id": "src/openapi_generator/structured_mime_types.cr::method::OpenApiGenerator.StructuredMimeTypes.empty?",
+      "name": "empty?",
+      "kind": "method",
+      "file": "src/openapi_generator/structured_mime_types.cr",
+      "qualified_name": "OpenApiGenerator.StructuredMimeTypes.empty?",
+      "signature": "() -> Bool"
+    },
+    {
+      "id": "src/openapi_generator/structured_mime_types.cr::method::OpenApiGenerator.StructuredMimeTypes.contains?",
+      "name": "contains?",
+      "kind": "method",
+      "file": "src/openapi_generator/structured_mime_types.cr",
+      "qualified_name": "OpenApiGenerator.StructuredMimeTypes.contains?",
+      "signature": "(String? media_type) -> Bool"
+    },
+    {
+      "id": "src/openapi_generator/structured_mime_types.cr::method::OpenApiGenerator.StructuredMimeTypes.first_key",
+      "name": "first_key",
+      "kind": "method",
+      "file": "src/openapi_generator/structured_mime_types.cr",
+      "qualified_name": "OpenApiGenerator.StructuredMimeTypes.first_key",
+      "signature": "() -> String?"
+    },
+    {
+      "id": "src/openapi_generator/structured_mime_types.cr::method::OpenApiGenerator.StructuredMimeTypes.normalized_media_type",
+      "name": "normalized_media_type",
+      "kind": "method",
+      "file": "src/openapi_generator/structured_mime_types.cr",
+      "qualified_name": "OpenApiGenerator.StructuredMimeTypes.normalized_media_type",
+      "signature": "(String raw) -> String"
+    },
+    {
+      "id": "src/openapi_generator/structured_mime_types.cr::method::OpenApiGenerator.StructuredMimeTypes.find_entry",
+      "name": "find_entry",
+      "kind": "method",
+      "file": "src/openapi_generator/structured_mime_types.cr",
+      "qualified_name": "OpenApiGenerator.StructuredMimeTypes.find_entry",
+      "signature": "(String media_type) -> Entry?"
+    },
+    {
+      "id": "src/openapi_generator/structured_mime_types.cr::method::OpenApiGenerator.StructuredMimeTypes.normalized_name",
+      "name": "normalized_name",
+      "kind": "method",
+      "file": "src/openapi_generator/structured_mime_types.cr",
+      "qualified_name": "OpenApiGenerator.StructuredMimeTypes.normalized_name",
+      "signature": "(Entry entry) -> String"
     },
     {
       "id": "src/openapi_generator/url_tree_node.cr::namespace::OpenApiGenerator",

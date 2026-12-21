@@ -253,4 +253,382 @@ describe "Kiota v1.40 builder conformance" do
     response_model = models.find_child_by_name("DeliveryFailedPost200Response", find_in_child_elements: false).as(CodeDOM::CodeClass)
     response_model.properties.map(&.name).should contain("accepted")
   end
+
+  it "uses MultipartBody for multipart form requests with encoding" do
+    doc = OpenAPI::OpenApiDocument.from_json(%({
+      "openapi": "3.0.1",
+      "info": {"title": "Example", "description": "Example", "version": "1.0.1"},
+      "servers": [{"url": "https://example.org"}],
+      "paths": {
+        "/directoryObject": {
+          "post": {
+            "requestBody": {
+              "content": {
+                "text/csv": {
+                  "schema": {
+                    "type": "object",
+                    "properties": {"file": {"type": "string", "format": "binary"}}
+                  },
+                  "encoding": {"file": {"style": "form"}}
+                },
+                "multipart/form-data": {
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "id": {"type": "string", "format": "uuid"},
+                      "address": {"$ref": "#/components/schemas/address"},
+                      "profileImage": {"type": "string", "format": "binary"}
+                    }
+                  },
+                  "encoding": {
+                    "id": {"contentType": "text/plain"},
+                    "address": {"contentType": "application/json"},
+                    "profileImage": {"contentType": "image/png"}
+                  }
+                }
+              }
+            },
+            "responses": {
+              "204": {"description": "No content", "content": {"application/json": {"schema": {"type": "string"}}}}
+            }
+          }
+        }
+      },
+      "components": {
+        "schemas": {
+          "address": {
+            "type": "object",
+            "properties": {"street": {"type": "string"}, "city": {"type": "string"}}
+          }
+        }
+      }
+    }))
+    builder = KiotaBuilder.new("Graph", "Models")
+    root = builder.create_source_model(builder.create_uri_space(doc))
+    rb_class = root.find_child_by_name("DirectoryObjectRequestBuilder", find_in_child_elements: true).as(CodeDOM::CodeClass)
+    post_method = rb_class.find_child_by_name("Post", find_in_child_elements: false).as(CodeDOM::CodeMethod)
+    body_parameter = post_method.parameters.find { |param| param.kind == CodeDOM::CodeParameterKind::RequestBody }.not_nil!
+    body_parameter.type.try(&.name).should eq("MultipartBody")
+    models = builder.models_namespace.not_nil!
+    models.find_child_by_name("Address", find_in_child_elements: false).should_not be_nil
+  end
+
+  it "uses MultipartBody for single-content multipart requests without encoding" do
+    doc = OpenAPI::OpenApiDocument.from_json(%({
+      "openapi": "3.0.1",
+      "info": {"title": "Example", "version": "1.0.1"},
+      "servers": [{"url": "https://example.org"}],
+      "paths": {
+        "/directoryObject": {
+          "post": {
+            "requestBody": {
+              "content": {
+                "multipart/form-data": {
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "id": {"type": "string", "format": "uuid"},
+                      "address": {"$ref": "#/components/schemas/address"},
+                      "profileImage": {"type": "string", "format": "binary"}
+                    }
+                  }
+                }
+              }
+            },
+            "responses": {
+              "204": {"description": "No content", "content": {"application/json": {"schema": {"type": "string"}}}}
+            }
+          }
+        }
+      },
+      "components": {
+        "schemas": {
+          "address": {
+            "type": "object",
+            "properties": {"street": {"type": "string"}, "city": {"type": "string"}}
+          }
+        }
+      }
+    }))
+    builder = KiotaBuilder.new("Graph", "Models")
+    root = builder.create_source_model(builder.create_uri_space(doc))
+    rb_class = root.find_child_by_name("DirectoryObjectRequestBuilder", find_in_child_elements: true).as(CodeDOM::CodeClass)
+    post_method = rb_class.find_child_by_name("Post", find_in_child_elements: false).as(CodeDOM::CodeMethod)
+    body_parameter = post_method.parameters.find { |param| param.kind == CodeDOM::CodeParameterKind::RequestBody }.not_nil!
+    body_parameter.type.try(&.name).should eq("MultipartBody")
+    builder.models_namespace.not_nil!.find_child_by_name("Address", find_in_child_elements: false).should_not be_nil
+  end
+
+  it "does not materialize JSON multipart models when JSON is not a structured mime type" do
+    doc = OpenAPI::OpenApiDocument.from_json(%({
+      "openapi": "3.0.1",
+      "info": {"title": "Example", "version": "1.0.1"},
+      "servers": [{"url": "https://example.org"}],
+      "paths": {
+        "/directoryObject": {
+          "post": {
+            "requestBody": {
+              "content": {
+                "multipart/form-data": {
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "id": {"type": "string", "format": "uuid"},
+                      "address": {"$ref": "#/components/schemas/address"},
+                      "profileImage": {"type": "string", "format": "binary"}
+                    }
+                  }
+                }
+              }
+            },
+            "responses": {
+              "204": {"description": "No content", "content": {"application/json": {"schema": {"type": "string"}}}}
+            }
+          }
+        }
+      },
+      "components": {
+        "schemas": {
+          "address": {
+            "type": "object",
+            "properties": {"street": {"type": "string"}, "city": {"type": "string"}}
+          }
+        }
+      }
+    }))
+    builder = KiotaBuilder.new("Graph", "Models", ["multipart/form-data;q=1"])
+    root = builder.create_source_model(builder.create_uri_space(doc))
+    rb_class = root.find_child_by_name("DirectoryObjectRequestBuilder", find_in_child_elements: true).as(CodeDOM::CodeClass)
+    post_method = rb_class.find_child_by_name("Post", find_in_child_elements: false).as(CodeDOM::CodeMethod)
+    body_parameter = post_method.parameters.find { |param| param.kind == CodeDOM::CodeParameterKind::RequestBody }.not_nil!
+    body_parameter.type.try(&.name).should eq("MultipartBody")
+    builder.models_namespace.not_nil!.find_child_by_name("Address", find_in_child_elements: false).should be_nil
+  end
+
+  it "creates a request body model when multiple content types include multipart without multipart priority" do
+    doc = OpenAPI::OpenApiDocument.from_json(%({
+      "openapi": "3.0.1",
+      "info": {"title": "Example", "version": "1.0.1"},
+      "servers": [{"url": "https://example.org"}],
+      "paths": {
+        "/directoryObject": {
+          "post": {
+            "requestBody": {
+              "content": {
+                "multipart/form-data": {
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "id": {"type": "string", "format": "uuid"},
+                      "address": {"$ref": "#/components/schemas/address"},
+                      "profileImage": {"type": "string", "format": "binary"}
+                    }
+                  }
+                },
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "id": {"type": "string", "format": "uuid"},
+                      "address": {"$ref": "#/components/schemas/address"},
+                      "profileImage": {"type": "string", "format": "binary"}
+                    }
+                  }
+                }
+              }
+            },
+            "responses": {
+              "204": {"description": "No content", "content": {"application/json": {"schema": {"type": "string"}}}}
+            }
+          }
+        }
+      },
+      "components": {
+        "schemas": {
+          "address": {
+            "type": "object",
+            "properties": {"street": {"type": "string"}, "city": {"type": "string"}}
+          }
+        }
+      }
+    }))
+    builder = KiotaBuilder.new("Graph", "Models")
+    root = builder.create_source_model(builder.create_uri_space(doc))
+    rb_class = root.find_child_by_name("DirectoryObjectRequestBuilder", find_in_child_elements: true).as(CodeDOM::CodeClass)
+    post_method = rb_class.find_child_by_name("Post", find_in_child_elements: false).as(CodeDOM::CodeMethod)
+    body_parameter = post_method.parameters.find { |param| param.kind == CodeDOM::CodeParameterKind::RequestBody }.not_nil!
+    body_parameter.type.try(&.name).try(&.downcase).should eq("directoryobjectpostrequestbody")
+    builder.models_namespace.not_nil!.find_child_by_name("Address", find_in_child_elements: false).should_not be_nil
+  end
+
+  it "creates a request body model when multiple content types include multipart priority forms without encoding" do
+    doc = OpenAPI::OpenApiDocument.from_json(%({
+      "openapi": "3.0.1",
+      "info": {"title": "Example", "version": "1.0.1"},
+      "servers": [{"url": "https://example.org"}],
+      "paths": {
+        "/directoryObject": {
+          "post": {
+            "requestBody": {
+              "content": {
+                "multipart/form-data": {
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "id": {"type": "string", "format": "uuid"},
+                      "address": {"$ref": "#/components/schemas/address"},
+                      "profileImage": {"type": "string", "format": "binary"}
+                    }
+                  }
+                },
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "id": {"type": "string", "format": "uuid"},
+                      "address": {"$ref": "#/components/schemas/address"},
+                      "profileImage": {"type": "string", "format": "binary"}
+                    }
+                  }
+                }
+              }
+            },
+            "responses": {
+              "204": {"description": "No content", "content": {"application/json": {"schema": {"type": "string"}}}}
+            }
+          }
+        }
+      },
+      "components": {
+        "schemas": {
+          "address": {
+            "type": "object",
+            "properties": {"street": {"type": "string"}, "city": {"type": "string"}}
+          }
+        }
+      }
+    }))
+    builder = KiotaBuilder.new("Graph", "Models", ["application/json;q=0.1", "multipart/form-data;q=1"])
+    root = builder.create_source_model(builder.create_uri_space(doc))
+    rb_class = root.find_child_by_name("DirectoryObjectRequestBuilder", find_in_child_elements: true).as(CodeDOM::CodeClass)
+    post_method = rb_class.find_child_by_name("Post", find_in_child_elements: false).as(CodeDOM::CodeMethod)
+    body_parameter = post_method.parameters.find { |param| param.kind == CodeDOM::CodeParameterKind::RequestBody }.not_nil!
+    body_parameter.type.try(&.name).try(&.downcase).should eq("directoryobjectpostrequestbody")
+    builder.models_namespace.not_nil!.find_child_by_name("Address", find_in_child_elements: false).should_not be_nil
+  end
+
+  it "uses MultipartBody when multiple content types include multipart priority forms with encoding" do
+    doc = OpenAPI::OpenApiDocument.from_json(%({
+      "openapi": "3.0.1",
+      "info": {"title": "Example", "version": "1.0.1"},
+      "servers": [{"url": "https://example.org"}],
+      "paths": {
+        "/directoryObject": {
+          "post": {
+            "requestBody": {
+              "content": {
+                "multipart/form-data": {
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "id": {"type": "string", "format": "uuid"},
+                      "address": {"$ref": "#/components/schemas/address"},
+                      "profileImage": {"type": "string", "format": "binary"}
+                    }
+                  },
+                  "encoding": {
+                    "id": {"contentType": "text/plain"},
+                    "address": {"contentType": "application/json"},
+                    "profileImage": {"contentType": "image/png"}
+                  }
+                },
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "id": {"type": "string", "format": "uuid"},
+                      "address": {"$ref": "#/components/schemas/address"},
+                      "profileImage": {"type": "string", "format": "binary"}
+                    }
+                  }
+                }
+              }
+            },
+            "responses": {
+              "204": {"description": "No content", "content": {"application/json": {"schema": {"type": "string"}}}}
+            }
+          }
+        }
+      },
+      "components": {
+        "schemas": {
+          "address": {
+            "type": "object",
+            "properties": {"street": {"type": "string"}, "city": {"type": "string"}}
+          }
+        }
+      }
+    }))
+    builder = KiotaBuilder.new("Graph", "Models", ["application/json;q=0.1", "multipart/form-data;q=1"])
+    root = builder.create_source_model(builder.create_uri_space(doc))
+    rb_class = root.find_child_by_name("DirectoryObjectRequestBuilder", find_in_child_elements: true).as(CodeDOM::CodeClass)
+    post_method = rb_class.find_child_by_name("Post", find_in_child_elements: false).as(CodeDOM::CodeMethod)
+    body_parameter = post_method.parameters.find { |param| param.kind == CodeDOM::CodeParameterKind::RequestBody }.not_nil!
+    body_parameter.type.try(&.name).should eq("MultipartBody")
+    builder.models_namespace.not_nil!.find_child_by_name("Address", find_in_child_elements: false).should_not be_nil
+  end
+
+  it "preserves multipart models with partial encoding" do
+    {
+      "{}"                                               => true,
+      %({"template":{"contentType":"text/html"}})        => true,
+      %({"info":{}})                                     => true,
+      %({"info":{"contentType":"application/json"}})     => true,
+      %({"info":{"contentType":"application/x-custom"}}) => false,
+    }.each do |encoding, expected_model|
+      doc = OpenAPI::OpenApiDocument.from_json(%({
+        "openapi": "3.0.3",
+        "info": {"title": "Multipart encoding", "version": "1.0"},
+        "paths": {
+          "/users": {
+            "post": {
+              "requestBody": {
+                "content": {
+                  "multipart/form-data": {
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "info": {"$ref": "#/components/schemas/UserInfo"},
+                        "template": {"type": "string", "format": "binary"}
+                      }
+                    },
+                    "encoding": #{encoding}
+                  }
+                }
+              },
+              "responses": {"201": {"description": "Created"}}
+            }
+          }
+        },
+        "components": {
+          "schemas": {
+            "UserInfo": {"type": "object", "properties": {"firstName": {"type": "string"}}}
+          }
+        }
+      }))
+      builder = KiotaBuilder.new("Graph", "Models")
+      root = builder.create_source_model(builder.create_uri_space(doc))
+      rb_class = root.find_child_by_name("UsersRequestBuilder", find_in_child_elements: true).as(CodeDOM::CodeClass)
+      post_method = rb_class.find_child_by_name("Post", find_in_child_elements: false).as(CodeDOM::CodeMethod)
+      body_parameter = post_method.parameters.find { |param| param.kind == CodeDOM::CodeParameterKind::RequestBody }.not_nil!
+      body_parameter.type.try(&.name).should eq("MultipartBody")
+      info = builder.models_namespace.not_nil!.find_child_by_name("UserInfo", find_in_child_elements: false).as?(CodeDOM::CodeClass)
+      if expected_model
+        info.should_not be_nil
+        info.not_nil!.properties.map(&.name).should contain("firstName")
+      else
+        info.should be_nil
+      end
+    end
+  end
 end

@@ -33,26 +33,54 @@ module OpenApiGenerator
         response
       end
 
-      def self.request_schema(operation : OpenAPI::OpenApiOperation, mime_types : Array(String) = ["application/json"]) : OpenAPI::OpenApiSchema?
+      def self.request_schema(operation : OpenAPI::OpenApiOperation, mime_types : Array(String) | StructuredMimeTypes = ["application/json"]) : OpenAPI::OpenApiSchema?
         rb = operation.request_body_obj
         return nil unless rb
         return nil unless rb.content
         valid_schema(rb.content, mime_types)
       end
 
-      def self.valid_schema(content : Hash(String, OpenAPI::OpenApiMediaType), mime_types : Array(String)) : OpenAPI::OpenApiSchema?
+      def self.valid_schemas(content : Hash(String, OpenAPI::OpenApiMediaType), mime_types : Array(String) | StructuredMimeTypes) : Array(OpenAPI::OpenApiSchema)
+        types = mime_types.is_a?(StructuredMimeTypes) ? mime_types : StructuredMimeTypes.new(mime_types)
+        content.compact_map do |mime, media_type|
+          next unless schema = media_type.schema
+          valid_media_type?(mime, types) ? schema : nil
+        end
+      end
+
+      def self.valid_schema(content : Hash(String, OpenAPI::OpenApiMediaType), mime_types : Array(String) | StructuredMimeTypes) : OpenAPI::OpenApiSchema?
+        types = mime_types.is_a?(StructuredMimeTypes) ? mime_types : StructuredMimeTypes.new(mime_types)
         content.each do |mime, media_type|
-          next unless media_type.schema
-          clean_mime = mime.split(';', 2).first.strip.downcase
-          normalized_mime = vendor_specific_mime_type(clean_mime)
-          if mime_types.any? do |mime_type|
-               configured_mime = mime_type.split(';', 2).first.strip.downcase
-               clean_mime == configured_mime || normalized_mime == configured_mime
-             end
-            return media_type.schema
-          end
+          next unless schema = media_type.schema
+          return schema if valid_media_type?(mime, types)
         end
         nil
+      end
+
+      def self.valid_media_type?(mime : String, mime_types : StructuredMimeTypes) : Bool
+        clean_mime = mime.split(';', 2).first.strip
+        normalized_mime = vendor_specific_mime_type(clean_mime)
+        mime_types.contains?(clean_mime) || mime_types.contains?(normalized_mime)
+      end
+
+      def self.multipart_form_data_schema?(content : Hash(String, OpenAPI::OpenApiMediaType), mime_types : Array(String) | StructuredMimeTypes) : Bool
+        types = mime_types.is_a?(StructuredMimeTypes) ? mime_types : StructuredMimeTypes.new(mime_types)
+        first = valid_schemas(content, types).first?
+        return false unless first
+        multipart = valid_schemas(content, StructuredMimeTypes.new(["multipart/form-data"])).first?
+        !multipart.nil? && multipart.same?(first)
+      end
+
+      def self.multipart_top_mime_type?(content : Hash(String, OpenAPI::OpenApiMediaType), mime_types : Array(String) | StructuredMimeTypes) : Bool
+        types = mime_types.is_a?(StructuredMimeTypes) ? mime_types : StructuredMimeTypes.new(mime_types)
+        return false if types.empty?
+        return false unless content.has_key?("multipart/form-data")
+        return true if content.size == 1
+        other_structured = content.keys.any? do |key|
+          key != "multipart/form-data" && types.contains?(key)
+        end
+        return true unless other_structured
+        types.first_key == "multipart/form-data"
       end
 
       # Kiota treats vendor-specific JSON types (for example

@@ -134,11 +134,20 @@ module OpenApiGenerator
       property ref : String?
     end
 
+    class OpenApiEncoding
+      include JSON::Serializable
+
+      @[JSON::Field(key: "contentType")]
+      property content_type : String?
+      property style : String?
+      property explode : Bool?
+    end
+
     class OpenApiMediaType
       include JSON::Serializable
 
       property schema : OpenApiSchema?
-      property encoding : Hash(String, JSON::Any)?
+      property encoding : Hash(String, OpenApiEncoding)?
     end
 
     class OpenApiRequestBody

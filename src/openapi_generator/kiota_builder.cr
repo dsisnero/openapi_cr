@@ -26,9 +26,12 @@ module OpenApiGenerator
     @materialized_component_names : Set(String)
     @models_being_materialized : Set(String)
     @webhook_models : Set(String)
+    @multipart_properties_models : Set(String)
+    @structured_mime_types : StructuredMimeTypes
 
     def initialize(@client_namespace_name : String = "ApiClient", @models_namespace_name : String = "Models",
-                   @structured_mime_types : Array(String) = ["application/json", "text/plain", "application/x-www-form-urlencoded", "multipart/form-data"])
+                   structured_mime_types : Array(String) = ["application/json", "text/plain", "application/x-www-form-urlencoded", "multipart/form-data"])
+      @structured_mime_types = StructuredMimeTypes.new(structured_mime_types)
       @class_map = {} of String => CodeDOM::CodeClass
       @component_schemas = {} of String => OpenAPI::OpenApiSchema
       @component_schemas_by_class_name = {} of String => OpenAPI::OpenApiSchema
@@ -38,6 +41,7 @@ module OpenApiGenerator
       @materialized_component_names = Set(String).new
       @models_being_materialized = Set(String).new
       @webhook_models = Set(String).new
+      @multipart_properties_models = Set(String).new
     end
 
     def create_uri_space(doc : OpenAPI::OpenApiDocument) : OpenAPI::OpenApiUrlTreeNode
@@ -131,6 +135,7 @@ module OpenApiGenerator
       @model_creation_depth = 0
       @materialized_component_names.clear
       @webhook_models.clear
+      @multipart_properties_models.clear
       if rn = @root_namespace
         code_namespace = rn.add_namespace(@client_namespace_name)
         @models_namespace = rn.add_namespace(@models_namespace_name)
@@ -715,23 +720,7 @@ module OpenApiGenerator
       end
 
       if body = operation.request_body_obj
-        content_type = content_type_from_body(body)
-        if content_type && (media = body.content[content_type]?)
-          if body_schema = media.schema
-            if target = unwrap_lonely_nullable_any_of(body_schema)
-              add_body_parameter(code_method, target)
-            elsif ((one_of = body_schema.one_of) && !one_of.empty?) || ((any_of = body_schema.any_of) && !any_of.empty?)
-              composed_name = "#{to_pascal_case(node_navigation_name(current_node))}RequestBody#{intersection_schema?(body_schema) ? "Intersection" : "Union"}"
-              body_param = CodeDOM::CodeParameter.new(name: "body")
-              body_param.kind = CodeDOM::CodeParameterKind::RequestBody
-              body_param.type = create_composed_type(body_schema, composed_name)
-              code_method.add_parameter(body_param)
-            else
-              add_body_parameter(code_method, body_schema)
-            end
-            code_method.content_type = content_type
-          end
-        end
+        add_request_body_parameter(code_method, body, operation, current_node, http_method)
       end
 
       if params = operation.parameters
@@ -1535,6 +1524,184 @@ module OpenApiGenerator
       resolve_type_for_schema(schema)
     end
 
+    private def add_request_body_parameter(
+      code_method : CodeDOM::CodeMethod,
+      body : OpenAPI::OpenApiRequestBody,
+      operation : OpenAPI::OpenApiOperation,
+      current_node : OpenAPI::OpenApiUrlTreeNode,
+      http_method : String,
+    ) : Nil
+      content = body.content
+      return if content.nil? || content.empty?
+
+      content_type, media, body_schema = if selected = select_request_body_media(content)
+                                           selected
+                                         else
+                                           fallback_content_type = content_type_from_body(body)
+                                           return unless fallback_content_type
+                                           fallback_media = content[fallback_content_type]?
+                                           return unless fallback_media
+                                           fallback_schema = fallback_media.schema
+                                           return unless fallback_schema
+                                           {fallback_content_type, fallback_media, fallback_schema}
+                                         end
+
+      body_param = CodeDOM::CodeParameter.new(name: "body")
+      body_param.kind = CodeDOM::CodeParameterKind::RequestBody
+      body_param.type = build_request_body_type(body, content, media, body_schema, operation, current_node, http_method)
+      code_method.add_parameter(body_param)
+      code_method.content_type = content_type
+    end
+
+    private def select_request_body_media(content : Hash(String, OpenAPI::OpenApiMediaType)) : Tuple(String, OpenAPI::OpenApiMediaType, OpenAPI::OpenApiSchema)?
+      selected_schema = nil
+      content.each do |mime, media|
+        next unless schema = media.schema
+        next unless Extensions::OpenApiOperationExtensions.valid_media_type?(mime, @structured_mime_types)
+        selected_schema = schema
+        break
+      end
+      return nil unless schema = selected_schema
+
+      matching_keys = content.compact_map do |mime, media|
+        media_schema = media.schema
+        mime if media_schema && media_schema.same?(schema)
+      end
+      content_type = select_structured_mime_type(matching_keys) || matching_keys.first?
+      return nil unless content_type
+      media = content[content_type]?
+      return nil unless media
+      {content_type, media, schema}
+    end
+
+    private def build_request_body_type(
+      body : OpenAPI::OpenApiRequestBody,
+      content : Hash(String, OpenAPI::OpenApiMediaType),
+      media : OpenAPI::OpenApiMediaType,
+      schema : OpenAPI::OpenApiSchema,
+      operation : OpenAPI::OpenApiOperation,
+      current_node : OpenAPI::OpenApiUrlTreeNode,
+      http_method : String,
+    ) : CodeDOM::CodeTypeBase
+      if multipart = multipart_request_body_type(body, content, media, schema, current_node, http_method)
+        return multipart
+      end
+      request_body_model_type(schema, current_node, http_method)
+    end
+
+    # ameba:disable Metrics/CyclomaticComplexity
+    private def multipart_request_body_type(
+      body : OpenAPI::OpenApiRequestBody,
+      content : Hash(String, OpenAPI::OpenApiMediaType),
+      media : OpenAPI::OpenApiMediaType,
+      schema : OpenAPI::OpenApiSchema,
+      current_node : OpenAPI::OpenApiUrlTreeNode,
+      http_method : String,
+    ) : CodeDOM::CodeType?
+      properties = schema.properties
+      return nil unless properties
+      return nil unless Extensions::OpenApiOperationExtensions.multipart_form_data_schema?(content, @structured_mime_types)
+      return nil unless Extensions::OpenApiOperationExtensions.multipart_top_mime_type?(content, @structured_mime_types)
+
+      encoding = media.encoding
+      if encoding && !encoding.empty?
+        properties.each do |property_name, property_schema|
+          selected = if property_encoding = encoding[property_name]?
+                       content_type = property_encoding.content_type
+                       if content_type.nil? || content_type.empty?
+                         supported_multipart_default?(property_schema)
+                       else
+                         @structured_mime_types.contains?(content_type)
+                       end
+                     else
+                       supported_multipart_default?(property_schema)
+                     end
+          create_multipart_property_type(property_schema, current_node, http_method) if selected
+        end
+        return multipart_body_type
+      end
+
+      if content.size == 1 && properties.values.any? { |property_schema| supported_multipart_default?(property_schema) }
+        properties.each_value do |property_schema|
+          create_multipart_property_type(property_schema, current_node, http_method) if supported_multipart_default?(property_schema)
+        end
+        return multipart_body_type
+      end
+
+      nil
+    end
+
+    private def multipart_body_type : CodeDOM::CodeType
+      type = CodeDOM::CodeType.new(name: "MultipartBody")
+      type.external = true
+      type
+    end
+
+    private def create_multipart_property_type(property_schema : OpenAPI::OpenApiSchema, current_node : OpenAPI::OpenApiUrlTreeNode, http_method : String) : Nil
+      type = if property_schema.ref
+               resolve_type_for_schema(property_schema)
+             elsif inline_object_schema?(property_schema)
+               create_inline_request_body_model(property_schema, current_node, http_method)
+             else
+               resolve_type_for_schema(property_schema)
+             end
+      if code_type = type.as?(CodeDOM::CodeType)
+        if definition = code_type.type_definition
+          @multipart_properties_models << definition.name
+        end
+      end
+    end
+
+    private def supported_multipart_default?(schema : OpenAPI::OpenApiSchema) : Bool
+      resolved = resolve_schema_for_multipart(schema)
+      if Extensions::OpenApiSchemaExtensions.object?(resolved) && @structured_mime_types.contains?("application/json")
+        return true
+      end
+      if primitive = Extensions::OpenApiSchemaExtensions.get_primitive_type(resolved, resolved.format)
+        primitive_name = primitive.name.downcase
+        return true if primitive_name == "binary" || primitive_name == "base64"
+        return true if @structured_mime_types.contains?("text/plain")
+      end
+      false
+    end
+
+    private def resolve_schema_for_multipart(schema : OpenAPI::OpenApiSchema) : OpenAPI::OpenApiSchema
+      return schema unless reference = schema.ref
+      schema_name = reference.split('/').last
+      @component_schemas[schema_name]? || @component_schemas[schema_name.split('.').last]? || schema
+    end
+
+    # ameba:disable Metrics/CyclomaticComplexity
+    private def request_body_model_type(schema : OpenAPI::OpenApiSchema, current_node : OpenAPI::OpenApiUrlTreeNode, http_method : String) : CodeDOM::CodeTypeBase
+      if target = unwrap_lonely_nullable_any_of(schema)
+        return resolve_type_for_schema(target) || CodeDOM::CodeType.new(name: "object")
+      end
+      if ((one_of = schema.one_of) && !one_of.empty?) || ((any_of = schema.any_of) && !any_of.empty?)
+        composed_name = "#{to_pascal_case(node_navigation_name(current_node))}RequestBody#{intersection_schema?(schema) ? "Intersection" : "Union"}"
+        return create_composed_type(schema, composed_name)
+      end
+      return resolve_type_for_schema(schema) || CodeDOM::CodeType.new(name: "object") unless schema.ref.nil?
+      if inline_object_schema?(schema)
+        return create_inline_request_body_model(schema, current_node, http_method) || CodeDOM::CodeType.new(name: "object")
+      end
+      resolve_type_for_schema(schema) || CodeDOM::CodeType.new(name: "object")
+    end
+
+    private def create_inline_request_body_model(schema : OpenAPI::OpenApiSchema, current_node : OpenAPI::OpenApiUrlTreeNode, http_method : String) : CodeDOM::CodeType?
+      models = @models_namespace
+      return nil unless models
+      class_name = "#{to_pascal_case(node_navigation_name(current_node))}#{http_method.downcase.capitalize}RequestBody"
+      definition = model_definition(class_name)
+      model = if definition.is_a?(CodeDOM::CodeClass)
+                definition
+              else
+                remember_model_definition(create_model_class(models, schema, class_name)).as(CodeDOM::CodeClass)
+              end
+      type = CodeDOM::CodeType.new(name: class_name, namespace_name: @models_namespace_name)
+      type.type_definition = model
+      type
+    end
+
     private def add_body_parameter(code_method : CodeDOM::CodeMethod, schema : OpenAPI::OpenApiSchema) : Nil
       body_param = CodeDOM::CodeParameter.new(name: "body")
       body_param.kind = CodeDOM::CodeParameterKind::RequestBody
@@ -1617,9 +1784,12 @@ module OpenApiGenerator
     end
 
     private def select_structured_mime_type(content_types : Enumerable(String)) : String?
-      @structured_mime_types.each do |configured|
-        media_type = configured.split(';', 2).first.strip.downcase
-        if selected = content_types.find { |candidate| candidate.downcase == media_type }
+      candidates = content_types.to_a
+      @structured_mime_types.entries.each do |entry|
+        if selected = candidates.find do |candidate|
+             parsed = StructuredMimeTypes.parse_entry(candidate)
+             parsed ? parsed.key == entry.key : false
+           end
           return selected
         end
       end
@@ -1660,6 +1830,7 @@ module OpenApiGenerator
       end
 
       in_use = @webhook_models.dup
+      @multipart_properties_models.each { |name| in_use << name }
       queue = in_use.to_a
       collect_request_executor_type_references(root_ns, models_ns, model_definitions, in_use, queue)
       queue_index = 0

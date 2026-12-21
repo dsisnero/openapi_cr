@@ -16165,7 +16165,7 @@
     {
       "source_id": "src/Kiota.Builder/Extensions/OpenApiOperationExtensions.cs::method::IsMultipartFormDataSchema",
       "kind": "method",
-      "inventory_status": "missing",
+      "inventory_status": "partial",
       "map_status": "unmapped",
       "divergence": "-",
       "target_name": "-",
@@ -16175,7 +16175,7 @@
     {
       "source_id": "src/Kiota.Builder/Extensions/OpenApiOperationExtensions.cs::method::IsMultipartTopMimeType",
       "kind": "method",
-      "inventory_status": "missing",
+      "inventory_status": "partial",
       "map_status": "unmapped",
       "divergence": "-",
       "target_name": "-",
@@ -18030,7 +18030,7 @@
     {
       "source_id": "src/Kiota.Builder/KiotaBuilder.cs::method::IsSupportedMultipartDefault",
       "kind": "method",
-      "inventory_status": "missing",
+      "inventory_status": "partial",
       "map_status": "unmapped",
       "divergence": "-",
       "target_name": "-",
@@ -22280,7 +22280,7 @@
     {
       "source_id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::SupportsMultiPartFormAsRequestBodyWithDefaultMimeTypesAsync",
       "kind": "method",
-      "inventory_status": "missing",
+      "inventory_status": "partial",
       "map_status": "unmapped",
       "divergence": "-",
       "target_name": "-",
@@ -22290,7 +22290,7 @@
     {
       "source_id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::SupportsMultiPartFormAsRequestBodyWithoutEncodingWithDefaultMimeTypesAsync",
       "kind": "method",
-      "inventory_status": "missing",
+      "inventory_status": "partial",
       "map_status": "unmapped",
       "divergence": "-",
       "target_name": "-",
@@ -22300,7 +22300,7 @@
     {
       "source_id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::SupportsMultiPartFormAsRequestBodyWithoutEncodingWithDefaultMimeTypesAsyncWithNonDefaultMimeTypesAsync",
       "kind": "method",
-      "inventory_status": "missing",
+      "inventory_status": "partial",
       "map_status": "unmapped",
       "divergence": "-",
       "target_name": "-",
@@ -22310,7 +22310,7 @@
     {
       "source_id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::SupportsMultipleContentTypesAsRequestBodyWithDefaultMimeTypesAsync",
       "kind": "method",
-      "inventory_status": "missing",
+      "inventory_status": "partial",
       "map_status": "unmapped",
       "divergence": "-",
       "target_name": "-",
@@ -22320,7 +22320,7 @@
     {
       "source_id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::SupportsMultipleContentTypesAsRequestBodyWithMultipartPriorityAndEncodingAsync",
       "kind": "method",
-      "inventory_status": "missing",
+      "inventory_status": "partial",
       "map_status": "unmapped",
       "divergence": "-",
       "target_name": "-",
@@ -22330,7 +22330,7 @@
     {
       "source_id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::SupportsMultipleContentTypesAsRequestBodyWithMultipartPriorityNoEncodingAsync",
       "kind": "method",
-      "inventory_status": "missing",
+      "inventory_status": "partial",
       "map_status": "unmapped",
       "divergence": "-",
       "target_name": "-",

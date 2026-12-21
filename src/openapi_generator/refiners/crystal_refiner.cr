@@ -270,7 +270,7 @@ module OpenApiGenerator
       end
 
       private def primitives
-        {"string", "integer", "int32", "int64", "number", "float64", "boolean", "bool", "nil", "void", "object", "array", "bytes"}
+        {"string", "integer", "int32", "int64", "number", "float64", "boolean", "bool", "nil", "void", "object", "array", "bytes", "multipartbody"}
       end
 
       private def to_pascal_case(str : String) : String

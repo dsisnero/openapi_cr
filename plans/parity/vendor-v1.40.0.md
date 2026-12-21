@@ -74,18 +74,22 @@ lists **7 priority-0 changed `ported` methods** (all in
 - `AddPropertyForQueryParameter` — singleton `allOf` schema unwrapping ported
 - `CreateModelDeclarations` — nullable `oneOf`/`anyOf` reference squish ported;
   dynamicRef binding remains pending
-- `AddRequestBuilderMethodParameters` — multipart default-encoding selection
-  remains pending
+- `AddRequestBuilderMethodParameters` — multipart structured-mime priority,
+  encoding/default property selection, and multipart model retention ported;
+  covering specs in `spec/extensions/kiota_builder_v1_40_spec.cr`
 
 Webhook model generation (`CreateWebhookModels` / `TrackWebhookModels`) from
 the added declarations was also ported and covered by
 `spec/extensions/kiota_builder_v1_40_spec.cr`; those ledger rows are now
+`partial`. Multipart helper declarations (`IsSupportedMultipartDefault`,
+`IsMultipartFormDataSchema`, `IsMultipartTopMimeType`) and the upstream
+multipart request-body tests are also characterized there and tracked as
 `partial`. The remaining changed/added declarations are tracked for the next
 baseline porting batches.
 
 ## Gates
 
-- `porting inventory --config porting.json`: 797 rows, revision 10.
+- `porting inventory --config porting.json`: 797 rows, revision 20.
 - `porting audit --config porting.json --language csharp`: ok, `errors: []`,
   `missing: []`, `stale: []`; warnings: 63 test-provider diagnostics and 713
   ledger rows outside the curated 84-ID scope.
@@ -93,4 +97,4 @@ baseline porting batches.
   635 `unmapped_source`, 41 `ambiguous`; in-scope 59/84 matched, 25 explained
   `unmapped_source`, 0 in-scope `ambiguous`; 705 `missing_signature`
   diagnostics expected for discovery-only C#. Snapshots were regenerated.
-- `make lint`: pass; `make test`: 822 examples, 0 failures, 0 errors.
+- `make lint`: pass; `make test`: 829 examples, 0 failures, 0 errors.

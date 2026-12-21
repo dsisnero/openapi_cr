@@ -39,6 +39,7 @@ require "./openapi_generator/enums"
 require "./openapi_generator/model"
 require "./openapi_generator/url_tree_node"
 
+require "./openapi_generator/structured_mime_types"
 require "./openapi_generator/extensions/url_tree_node_extensions"
 require "./openapi_generator/extensions/schema_extensions"
 require "./openapi_generator/extensions/operation_extensions"
