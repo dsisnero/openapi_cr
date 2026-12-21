@@ -36,8 +36,9 @@ Detail pages: [open work](parity/open-work.md) · [reachability](parity/reachabi
     types and passing the compile gate; see
     [legacy Graph migration](parity/legacy-msgraph.md).
   - Inventory reconciliation and `porting-parity` adoption — complete; store
-    revision 0, 745 rows (44 imported `ported`, 36 `partial`, 664 `missing`,
-    1 `intentional_divergence`); details in [migration record](parity/migration.md).
+    revision 3, 745 rows (44 `ported`, 39 `partial`, 661 `missing` outside the
+    curated scope, 1 `intentional_divergence`; no in-scope rows are `missing`);
+    details in [migration record](parity/migration.md).
   - Kiota CLI compatibility — supported generate options complete; `rpc` and
     `client` management are intentionally deferred/out of scope, recorded in
     [deferred CLI](parity/deferred-cli.md).
@@ -45,7 +46,7 @@ Detail pages: [open work](parity/open-work.md) · [reachability](parity/reachabi
 - **Gates (last verified 2026-12-20):** `make lint` passes; `make test` passes
   (810 examples, 0 failures); `make example-projects` (including full `msgraph`),
   `make example-corpus`, and `make build` pass. `porting inventory` ok
-  (745 rows, revision 0);
+  (745 rows, revision 3);
   `porting audit` ok (`errors: []`, warnings: 63 C# test-provider diagnostics and
   661 rows outside the curated 84-ID scope); `porting reconcile --typed` status
   `partial` (59/84 in-scope matched, 25 explained `unmapped_source` rows in

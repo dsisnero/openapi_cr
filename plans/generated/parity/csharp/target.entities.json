@@ -8842,6 +8842,14 @@
       "signature": "(String parent_name) -> Nil"
     },
     {
+      "id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.descendant_schema_class_names",
+      "name": "descendant_schema_class_names",
+      "kind": "method",
+      "file": "src/openapi_generator/kiota_builder.cr",
+      "qualified_name": "OpenApiGenerator.KiotaBuilder.descendant_schema_class_names",
+      "signature": "(String parent_name) -> Set(String)"
+    },
+    {
       "id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.model_definition",
       "name": "model_definition",
       "kind": "method",

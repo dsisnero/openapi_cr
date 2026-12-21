@@ -71,6 +71,31 @@ with the other legacy TSV ledgers and `scripts/check_*` helpers.
   C#. Completion policy remains disabled; imported `ported` statuses are legacy
   decisions, not completion receipts.
 
+## Ledger reconciliation follow-up (revision 3)
+
+Three in-scope rows that were still marked `missing` from the legacy ledger are
+implemented in Crystal and were reconciled through `porting update` to `partial`
+with implementation and test references:
+
+- `src/Kiota.Builder/CodeDOM/CodeMethod.cs::type::PagingInformation` →
+  `src/openapi_generator/code_dom/code_method.cr` and
+  `spec/extensions/kiota_builder_spec.cr`
+- `src/Kiota.Builder/PathSegmenters/IPathSegmenter.cs::interface::IPathSegmenter` →
+  `src/openapi_generator/path_segmenters/i_path_segmenter.cr` and
+  `spec/path_segmenters/common_path_segmenter_spec.cr`
+- `src/Kiota.Builder/PathSegmenters/CommonPathSegmenter.cs::type::CommonPathSegmenter` →
+  `src/openapi_generator/path_segmenters/common_path_segmenter.cr` and
+  `spec/path_segmenters/common_path_segmenter_spec.cr`
+
+Current store state after export: revision 3; 44 `ported`, 39 `partial`,
+661 `missing`, 1 `intentional_divergence`; no in-scope rows remain `missing`.
+Exported manifest SHA-256:
+`ab9086de86847b47b7e7c4b2a2e1392e001f1b661340e139f580d23e1c22b648`.
+Audit remains `ok: true` with 0 errors. Reconcile report SHA-256 after the
+ledger update: `baa4b1474d4a4c0e1bc3464775a45736c65278cc383bdff0f62db9e500a6771a`.
+Completion policy remains disabled, so these are `partial` references rather
+than execution-certified `ported` receipts.
+
 ## Explained in-scope unmapped_source rows
 
 - **18 test classes** `tests/Kiota.Builder.Tests/...::type::*Tests`: Crystal

@@ -1287,10 +1287,21 @@
         "name": "PagingInformation"
       },
       "decision": {
-        "recorded_status": "missing",
-        "notes": "Kiota paging metadata has no Crystal CodeDOM replacement; track separately if generator paging metadata needs it"
+        "recorded_status": "partial",
+        "notes": "Crystal CodeDOM::PagingInformation tracks item_name, next_link_name and operation_name with clone; wired through KiotaBuilder x-ms-pageable metadata and covered by paging specs."
       },
-      "references": []
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/openapi_generator/code_dom/code_method.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "test",
+          "locator": "spec/extensions/kiota_builder_spec.cr",
+          "scheme": "path"
+        }
+      ]
     },
     {
       "id": "src/Kiota.Builder/CodeDOM/CodeNamespace.cs::constructor::CodeNamespace",
@@ -5124,10 +5135,21 @@
         "name": "CommonPathSegmenter"
       },
       "decision": {
-        "recorded_status": "missing",
-        "notes": "shared path segmentation"
+        "recorded_status": "partial",
+        "notes": "Crystal abstract CommonPathSegmenter implements path construction, namespace segmentation, normalization, and file output path handling."
       },
-      "references": []
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/openapi_generator/path_segmenters/common_path_segmenter.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "test",
+          "locator": "spec/path_segmenters/common_path_segmenter_spec.cr",
+          "scheme": "path"
+        }
+      ]
     },
     {
       "id": "src/Kiota.Builder/PathSegmenters/IPathSegmenter.cs::interface::IPathSegmenter",
@@ -5136,10 +5158,21 @@
         "name": "IPathSegmenter"
       },
       "decision": {
-        "recorded_status": "missing",
-        "notes": "path segmenter interface"
+        "recorded_status": "partial",
+        "notes": "Crystal module OpenApiGenerator::PathSegmenters::IPathSegmenter defines the get_path contract implemented by CommonPathSegmenter/CrystalPathSegmenter."
       },
-      "references": []
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/openapi_generator/path_segmenters/i_path_segmenter.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "test",
+          "locator": "spec/path_segmenters/common_path_segmenter_spec.cr",
+          "scheme": "path"
+        }
+      ]
     },
     {
       "id": "src/Kiota.Builder/PathSegmenters/IPathSegmenter.cs::method::GetPath",
