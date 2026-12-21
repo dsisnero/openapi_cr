@@ -23,11 +23,11 @@ stdlib_path=$(crystal env CRYSTAL_PATH)
 # Prefer the current openapi checkout over any stale lib/openapi symlink.
 export CRYSTAL_PATH="$repo_root/src:$repo_root/lib:$examples_root/lib:$stdlib_path"
 
-supported_projects=(azure github petstore msgraph_photo msgraph_messages union petunion)
+supported_projects=(azure github petstore msgraph msgraph_photo msgraph_messages union petunion)
 case "$selection" in
-  all|azure|github|petstore|msgraph_photo|msgraph_messages|union|petunion) ;;
+  all|azure|github|petstore|msgraph|msgraph_photo|msgraph_messages|union|petunion) ;;
   *)
-    echo "OPENAPI_EXAMPLE_PROJECT must be all, azure, github, petstore, msgraph_photo, msgraph_messages, union, or petunion" >&2
+    echo "OPENAPI_EXAMPLE_PROJECT must be all, azure, github, petstore, msgraph, msgraph_photo, msgraph_messages, union, or petunion" >&2
     exit 1
     ;;
 esac
@@ -70,6 +70,12 @@ if run_project petstore; then
   (cd "$examples_root" && crystal build petstore/src/pet_store.cr -o "$tmp_dir/petstore")
 fi
 
+if run_project msgraph; then
+  echo "==> msgraph (generated-current full Graph, require/name migrated)"
+  require_path msgraph/src/ms_graph.cr
+  (cd "$examples_root" && crystal build msgraph/src/ms_graph.cr -o "$tmp_dir/msgraph")
+fi
+
 if run_project msgraph_photo; then
   echo "==> msgraph_photo (generated-current bounded)"
   require_path msgraph_photo/src/main.cr
@@ -107,8 +113,7 @@ if run_project petunion; then
 fi
 
 echo "==> excluded projects"
-echo "  msgraph (stale full Graph client: fails to compile with undefined constant BaselineParameterType; regenerate in isolation instead of overwriting ../openapi_examples)"
-echo "  openapi_examples root target src/openapi_examples.cr (stale legacy full-Graph entrypoint tied to duplicate src/msgraph path; use bounded msgraph_photo/msgraph_messages)"
+echo "  openapi_examples root target src/openapi_examples.cr (stale legacy full-Graph entrypoint tied to duplicate src/msgraph path; use msgraph/ or bounded msgraph_photo/msgraph_messages)"
 echo "  compiled artifacts cleanup_contacts, create_contacts, openapi_examples, msgraph_query_params, query_params_example, pet_store, git_hub_client, gh_auth, bin/* (no source project entrypoint)"
 echo "  helper scripts and spec inputs fix_requires.cr, fix_inherit.sh, *.json (not example projects)"
 

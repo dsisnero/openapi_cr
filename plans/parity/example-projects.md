@@ -25,6 +25,7 @@ projects with their reason.
 | Azure ARM CLI | `azure/` | manually maintained | `crystal spec azure/spec`; `crystal build azure/src/main.cr` | pass (5 specs) |
 | GitHub client and examples | `github/src/`, `github/examples/`, `github/spec/` | generated-current | build client, `github_example.cr`, `gh_auth.cr`; `crystal spec github/spec` | pass (2 specs) |
 | Petstore client | `petstore/src/` | generated-current | `crystal build petstore/src/pet_store.cr` | pass |
+| Full Microsoft Graph client | `msgraph/src/` | generated-current (migrated legacy full Graph) | `crystal build msgraph/src/ms_graph.cr` | pass |
 | Bounded Graph photo | `msgraph_photo/src/` | generated-current (bounded) | `crystal build msgraph_photo/src/main.cr` | pass |
 | Bounded Graph messages | `msgraph_messages/src/` | generated-current (bounded) | `cd msgraph_messages && crystal build src/main.cr` | pass |
 | Union E2E fixtures | `src/union/`, `src/union_client/`, `test_union_client.cr` | generated-current fixtures | build/run `test_union_client.cr`; build both clients | pass (`ALL TESTS PASSED`) |
@@ -34,16 +35,17 @@ projects with their reason.
 
 | Item | Classification | Reason |
 |---|---|---|
-| `msgraph/` (full Graph client, `ms_graph.cr`) | stale | Fails compile: `undefined constant BaselineParameterType`; duplicate legacy layout also exists under `src/msgraph/`. Use the bounded Graph projects or the isolated regeneration target below. |
-| `src/openapi_examples.cr` (root `openapi_examples` target) | stale | Legacy full-Graph entrypoint depending on the duplicate `src/msgraph/api_client` path; superseded by bounded `msgraph_photo`/`msgraph_messages`. |
+| `src/openapi_examples.cr` (root `openapi_examples` target) | stale | Legacy full-Graph entrypoint depending on the duplicate `src/msgraph/api_client` path; superseded by `msgraph/` or bounded `msgraph_photo`/`msgraph_messages`. |
 | `cleanup_contacts`, `create_contacts`, `openapi_examples`, `msgraph_query_params`, `query_params_example`, `pet_store`, `git_hub_client`, `gh_auth`, `bin/*` | unsupported | Compiled artifacts with no source project entrypoint. |
 | `fix_requires.cr`, `fix_inherit.sh`, `*.json` | unsupported | Maintenance helpers and specification inputs, not example projects. |
 | `src/github/`, `src/petstore/`, `src/msgraph/` duplicates | unsupported | Untracked legacy-layout duplicates; supported generated clients live under `github/` and `petstore/`. |
 
 ## Isolated full Graph regeneration
 
-The stale full Graph project was regenerated without touching the external
-checkout:
+The legacy full Graph tree was also migrated in place to current require
+resolution and numeric types (see [legacy Graph migration](legacy-msgraph.md)),
+and is now a supported compile gate. For a fresh full regeneration without
+touching the external checkout, use the isolated target:
 
 ```bash
 make example-full-graph
