@@ -16,6 +16,7 @@ module OpenApiGenerator
     @doc : OpenAPI::OpenApiDocument?
     @class_map : Hash(String, CodeDOM::CodeClass)
     @component_schemas : Hash(String, OpenAPI::OpenApiSchema)
+    @component_schemas_by_class_name : Hash(String, OpenAPI::OpenApiSchema)
     @derived_schema_names : Hash(String, Array(String))
     # Kiota keeps its declarations in indexed namespaces. Keep the equivalent
     # index here: repeatedly scanning the Models namespace turns a reachable
@@ -29,6 +30,7 @@ module OpenApiGenerator
                    @structured_mime_types : Array(String) = ["application/json", "text/plain", "application/x-www-form-urlencoded", "multipart/form-data"])
       @class_map = {} of String => CodeDOM::CodeClass
       @component_schemas = {} of String => OpenAPI::OpenApiSchema
+      @component_schemas_by_class_name = {} of String => OpenAPI::OpenApiSchema
       @derived_schema_names = Hash(String, Array(String)).new { |hash, key| hash[key] = [] of String }
       @model_definitions = {} of String => CodeDOM::CodeElement
       @model_creation_depth = 0
@@ -156,6 +158,7 @@ module OpenApiGenerator
     # from constructing every component model.
     private def initialize_component_indexes : Nil
       @component_schemas.clear
+      @component_schemas_by_class_name.clear
       @derived_schema_names.clear
       return unless doc = @doc
 
@@ -165,6 +168,7 @@ module OpenApiGenerator
       schemas.each do |schema_name, schema|
         @component_schemas[schema_name] = schema
         @component_schemas[schema_name.split('.').last] ||= schema
+        @component_schemas_by_class_name[to_pascal_case(schema_name.split('.').last)] ||= schema
       end
       schemas.each do |schema_name, schema|
         schema.all_of.try do |members|
@@ -221,11 +225,39 @@ module OpenApiGenerator
     end
 
     private def materialize_derived_models(parent_name : String) : Nil
+      if parent_schema = @component_schemas_by_class_name[parent_name]?
+        if (discriminator = parent_schema.discriminator) &&
+           (mapping = discriminator.mapping) &&
+           !mapping.empty?
+          descendants = descendant_schema_class_names(parent_name)
+          mapping.each_value do |reference|
+            mapped_class = to_pascal_case(reference.split('/').last.split('.').last)
+            next unless descendants.includes?(mapped_class)
+
+            materialize_component_by_reference(reference)
+          end
+          return
+        end
+      end
+
       @derived_schema_names[parent_name]?.try do |schema_names|
         schema_names.each do |schema_name|
           materialize_component_by_reference("#/components/schemas/#{schema_name}") if @component_schemas.has_key?(schema_name)
         end
       end
+    end
+
+    private def descendant_schema_class_names(parent_name : String) : Set(String)
+      descendants = Set(String).new
+      pending = Array(String).new
+      @derived_schema_names[parent_name]?.try { |schema_names| pending.concat(schema_names) }
+      while schema_name = pending.shift?
+        class_name = to_pascal_case(schema_name.split('.').last)
+        next unless descendants.add?(class_name)
+
+        @derived_schema_names[class_name]?.try { |schema_names| pending.concat(schema_names) }
+      end
+      descendants
     end
 
     private def model_definition(name : String) : CodeDOM::CodeElement?

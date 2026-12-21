@@ -674,6 +674,100 @@ describe "Model trimming" do
     models.find_child_by_name("Group", find_in_child_elements: false).should be_nil
     directory_object.discriminator_mapping.should eq({"user" => "User"})
   end
+
+  it "materializes recursive response-model closure without unrelated siblings" do
+    doc = OpenAPI::OpenApiDocument.from_json(%({
+      "openapi": "3.0.1",
+      "info": {"title": "Test", "version": "1.0.0"},
+      "paths": {
+        "/nodes": {"get": {"responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/NodeA"}}}}}}}
+      },
+      "components": {"schemas": {
+        "NodeA": {"type": "object", "properties": {"next": {"$ref": "#/components/schemas/NodeB"}}},
+        "NodeB": {"type": "object", "properties": {"back": {"$ref": "#/components/schemas/NodeA"}}},
+        "Unused": {"type": "object", "properties": {"value": {"type": "string"}}}
+      }}
+    }))
+    builder = KiotaBuilder.new("Client", "Models")
+    builder.create_source_model(builder.create_uri_space(doc))
+    models = builder.models_namespace.not_nil!
+
+    node_a = models.find_child_by_name("NodeA", find_in_child_elements: false).as(CodeDOM::CodeClass)
+    node_b = models.find_child_by_name("NodeB", find_in_child_elements: false).as(CodeDOM::CodeClass)
+    models.find_child_by_name("Unused", find_in_child_elements: false).should be_nil
+    node_a.properties.find { |property| property.name == "next" }.not_nil!.type.not_nil!.name.should eq("NodeB")
+    node_b.properties.find { |property| property.name == "back" }.not_nil!.type.not_nil!.name.should eq("NodeA")
+  end
+
+  it "materializes discriminator-mapped derived closure without unmapped sibling expansion" do
+    doc = OpenAPI::OpenApiDocument.from_json(%({
+      "openapi": "3.0.1",
+      "info": {"title": "Test", "version": "1.0.0"},
+      "paths": {
+        "/directory": {"get": {"responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/DirectoryObject"}}}}}}}
+      },
+      "components": {"schemas": {
+        "DirectoryObject": {
+          "type": "object",
+          "discriminator": {"propertyName": "@type", "mapping": {"#user": "#/components/schemas/User"}}
+        },
+        "User": {
+          "allOf": [
+            {"$ref": "#/components/schemas/DirectoryObject"},
+            {"type": "object", "properties": {"manager": {"$ref": "#/components/schemas/SharedPerson"}}}
+          ]
+        },
+        "Group": {
+          "allOf": [
+            {"$ref": "#/components/schemas/DirectoryObject"},
+            {"type": "object", "properties": {"members": {"$ref": "#/components/schemas/UnmappedResource"}}}
+          ]
+        },
+        "SharedPerson": {"type": "object", "properties": {"name": {"type": "string"}}},
+        "UnmappedResource": {"type": "object"},
+        "Unused": {"type": "object"}
+      }}
+    }))
+    builder = KiotaBuilder.new("Client", "Models")
+    builder.create_source_model(builder.create_uri_space(doc))
+    models = builder.models_namespace.not_nil!
+
+    directory_object = models.find_child_by_name("DirectoryObject", find_in_child_elements: false).as(CodeDOM::CodeClass)
+    models.find_child_by_name("User", find_in_child_elements: false).should_not be_nil
+    models.find_child_by_name("SharedPerson", find_in_child_elements: false).should_not be_nil
+    models.find_child_by_name("Group", find_in_child_elements: false).should be_nil
+    models.find_child_by_name("UnmappedResource", find_in_child_elements: false).should be_nil
+    models.find_child_by_name("Unused", find_in_child_elements: false).should be_nil
+    directory_object.discriminator_mapping.should eq({"user" => "User"})
+  end
+
+  it "shares response-model closure across operations without unrelated siblings" do
+    doc = OpenAPI::OpenApiDocument.from_json(%({
+      "openapi": "3.0.1",
+      "info": {"title": "Test", "version": "1.0.0"},
+      "paths": {
+        "/people": {"get": {"responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Person"}}}}}}},
+        "/teams": {"get": {"responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Team"}}}}}}}
+      },
+      "components": {"schemas": {
+        "Person": {"type": "object", "properties": {"shared": {"$ref": "#/components/schemas/SharedContext"}}},
+        "Team": {"type": "object", "properties": {"shared": {"$ref": "#/components/schemas/SharedContext"}}},
+        "SharedContext": {"type": "object", "properties": {"parent": {"$ref": "#/components/schemas/SharedContext"}}},
+        "DerivedContext": {"allOf": [{"$ref": "#/components/schemas/SharedContext"}, {"type": "object", "properties": {"label": {"type": "string"}}}]},
+        "Unused": {"type": "object"}
+      }}
+    }))
+    builder = KiotaBuilder.new("Client", "Models")
+    builder.create_source_model(builder.create_uri_space(doc))
+    models = builder.models_namespace.not_nil!
+
+    models.find_child_by_name("Person", find_in_child_elements: false).should_not be_nil
+    models.find_child_by_name("Team", find_in_child_elements: false).should_not be_nil
+    shared = models.find_child_by_name("SharedContext", find_in_child_elements: false).as(CodeDOM::CodeClass)
+    models.find_child_by_name("DerivedContext", find_in_child_elements: false).should_not be_nil
+    models.find_child_by_name("Unused", find_in_child_elements: false).should be_nil
+    shared.properties.find { |property| property.name == "parent" }.not_nil!.type.not_nil!.name.should eq("SharedContext")
+  end
 end
 
 describe "Operation error mappings" do

@@ -3,21 +3,10 @@
 Status: live detail for open items referenced from [parity.md](../parity.md).
 Updated: 2026-12-20. Completed history and evidence live in
 [completed.md](completed.md), the completed legacy-ledger migration lives in
-[migration.md](migration.md), and the completed example-repository gate lives in
-[example-projects.md](example-projects.md). Do not duplicate archived narratives
-here.
-
-## Feature 33 residual: bounded reachability specs
-
-Scope: make operation-scoped generation robust for broad real-world schemas,
-with Microsoft Graph `/me` as the regression target and Kiota reachability as
-the behavioral contract.
-
-- [ ] Add red specs for recursive, discriminator-derived, and shared
-      response-model closure without sibling over-expansion.
-
-Completed context is in [completed.md](completed.md) under Feature 33
-(`perf: bound broad Graph operation generation`).
+[migration.md](migration.md), the completed example-repository gate lives in
+[example-projects.md](example-projects.md), and the completed Feature 33
+residual specs live in [reachability.md](reachability.md). Do not duplicate
+archived narratives here.
 
 ## Feature 3 residual: legacy example migration
 
