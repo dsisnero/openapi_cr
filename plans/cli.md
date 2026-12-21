@@ -17,8 +17,8 @@ Target: openapi CLI (Crystal)
 | `login` | Authenticate to registries | [x] | `github --pat TOKEN` |
 | `logout` | Log out of registries | [x] | `github` subcommand |
 | `update` | Update clients using lock files | [ ] | `-o`, `--co`; needs lock file support |
-| `rpc` | JSON-RPC server mode | won't port | Experimental feature |
-| `client` | Manage Kiota config | won't port | Kiota-specific |
+| `rpc` | JSON-RPC server mode | won't port | Experimental feature; see `plans/parity/deferred-cli.md` |
+| `client` | Manage Kiota config | won't port | Kiota workspace-specific; deferred until required (see `plans/parity/deferred-cli.md`) |
 
 ## `generate` Options
 

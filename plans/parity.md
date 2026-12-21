@@ -9,20 +9,20 @@ Legacy provenance ledgers: [`csharp_port_inventory.tsv`](inventory/csharp_port_i
 [`csharp_source_parity.tsv`](inventory/csharp_source_parity.tsv),
 [`csharp_test_parity.tsv`](inventory/csharp_test_parity.tsv),
 [`kiota_builder_port_inventory.tsv`](inventory/kiota_builder_port_inventory.tsv)
-Detail pages: [open work](parity/open-work.md) · [reachability](parity/reachability.md) · [example projects](parity/example-projects.md) · [legacy Graph migration](parity/legacy-msgraph.md) · [migration record](parity/migration.md) · [completed history](parity/completed.md) · [historical checklist](parity_latest.md)
+Detail pages: [open work](parity/open-work.md) · [reachability](parity/reachability.md) · [example projects](parity/example-projects.md) · [legacy Graph migration](parity/legacy-msgraph.md) · [deferred CLI](parity/deferred-cli.md) · [migration record](parity/migration.md) · [completed history](parity/completed.md) · [historical checklist](parity_latest.md)
 
 ## Where we are
 
-- **Current focus:** No active implementation chunk is queued. The one-time
+- **Current focus:** No open implementation chunk is queued. The one-time
   `porting-parity` adoption, Feature 34 example-repository gate, Feature 33
   reachability residual, and Feature 3 legacy full Graph migration are complete;
-  the only remaining roadmap item is deferred Feature 6 (`rpc`/`client` CLI
-  management when required) in [open work](parity/open-work.md). The versioned
-  `porting` CLI owns the live SQLite ledger at `plans/project/`, with
-  `plans/inventory/csharp_baseline.json` as the seed/review export and
-  `plans/parity_rules.yml` as normalization rules.
+  Feature 6 `rpc`/`client` management is closed as an intentional deferral in
+  [deferred CLI](parity/deferred-cli.md). The versioned `porting` CLI owns the
+  live SQLite ledger at `plans/project/`, with `plans/inventory/csharp_baseline.json`
+  as the seed/review export and `plans/parity_rules.yml` as normalization rules.
 - **Next up (ordered):**
-  1. Treat Feature 6 `rpc`/`client` management as future work only when needed.
+  1. None queued; reopen deferred `rpc`/`client` CLI management only if
+     explicitly required.
 - **Area status:**
   - OpenAPI model, CodeDOM, URL tree, Crystal generator/runtime — complete per
     the feature history in [completed history](parity/completed.md).
@@ -38,9 +38,10 @@ Detail pages: [open work](parity/open-work.md) · [reachability](parity/reachabi
   - Inventory reconciliation and `porting-parity` adoption — complete; store
     revision 0, 745 rows (44 imported `ported`, 36 `partial`, 664 `missing`,
     1 `intentional_divergence`); details in [migration record](parity/migration.md).
-  - Kiota CLI compatibility — supported generate options complete; deferred
-    `rpc`/`client` items are tracked in [open work](parity/open-work.md).
-- **Last commit:** `21d3e8a7` — `port: bound discriminator-derived model closure`.
+  - Kiota CLI compatibility — supported generate options complete; `rpc` and
+    `client` management are intentionally deferred/out of scope, recorded in
+    [deferred CLI](parity/deferred-cli.md).
+- **Last commit:** `24bb30a5` — `test: migrate legacy full Graph example tree`.
 - **Gates (last verified 2026-12-20):** `make lint` passes; `make test` passes
   (810 examples, 0 failures); `make example-projects` (including full `msgraph`),
   `make example-corpus`, and `make build` pass. `porting inventory` ok
@@ -66,11 +67,9 @@ Detail pages: [open work](parity/open-work.md) · [reachability](parity/reachabi
 
 ## Open work
 
-The live, detailed checklists for the remaining checkboxes are in
-[`plans/parity/open-work.md`](parity/open-work.md). Open or update only the
-section needed for the current task.
-
-- Feature 6 residual: `rpc` and `client` management only when required.
+No open parity work remains. The closed Feature 6 deferral decision is recorded
+in [`plans/parity/deferred-cli.md`](parity/deferred-cli.md); see
+[`plans/parity/open-work.md`](parity/open-work.md) for the handoff.
 
 ## Completed work and history
 
@@ -84,6 +83,8 @@ section needed for the current task.
   isolated full Graph regeneration evidence.
 - [`plans/parity/legacy-msgraph.md`](parity/legacy-msgraph.md) — Feature 3
   residual migration of the legacy full Graph example and compile gate evidence.
+- [`plans/parity/deferred-cli.md`](parity/deferred-cli.md) — Feature 6 residual
+  decision deferring experimental `rpc` and workspace `client` management.
 - [`plans/parity/migration.md`](parity/migration.md) — completed legacy TSV to
   `porting-parity` migration record (import reports, hashes, gates, explained
   unmapped rows, parser-compatibility repairs).
