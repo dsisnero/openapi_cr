@@ -22,7 +22,7 @@ projects with their reason.
 
 | Project | Path(s) | Classification | Verification gate | Result |
 |---|---|---|---|---|
-| Azure ARM CLI | `azure/` | manually maintained | `crystal spec azure/spec`; `crystal build azure/src/main.cr` | pass (5 specs) |
+| Azure ARM CLI | `azure/` | manually maintained | `crystal spec azure/spec`; `crystal build azure/src/main.cr` | pass (15 specs) |
 | GitHub client and examples | `github/src/`, `github/examples/`, `github/spec/` | generated-current | build client, `github_example.cr`, `gh_auth.cr`; `crystal spec github/spec` | pass (2 specs) |
 | Petstore client | `petstore/src/` | generated-current | `crystal build petstore/src/pet_store.cr` | pass |
 | Full Microsoft Graph client | `msgraph/src/` | generated-current (migrated legacy full Graph) | `crystal build msgraph/src/ms_graph.cr` | pass |
