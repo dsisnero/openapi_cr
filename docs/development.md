@@ -150,6 +150,19 @@ For a bounded client that is fast to compile and suitable for a focused smoke
 test, invoke the CLI with `-i '/path#METHOD'`. Keep an example program outside
 the generated output so regeneration does not overwrite it.
 
+Verify supported projects in the separately checked-out examples without
+modifying that repository, and report excluded stale/artifact projects with
+reasons:
+
+```bash
+make example-projects                  # all supported projects
+PROJECT=azure make example-projects    # one project
+make example-full-graph                # isolated stale full Graph regeneration in temp/
+```
+
+Project classifications and per-project compile/run gates are recorded in
+[plans/parity/example-projects.md](../plans/parity/example-projects.md).
+
 ## Microsoft Graph Smoke Tests
 
 The companion `msgraph_messages` example is generated from `GET /me/messages`.

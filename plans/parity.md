@@ -9,34 +9,37 @@ Legacy provenance ledgers: [`csharp_port_inventory.tsv`](inventory/csharp_port_i
 [`csharp_source_parity.tsv`](inventory/csharp_source_parity.tsv),
 [`csharp_test_parity.tsv`](inventory/csharp_test_parity.tsv),
 [`kiota_builder_port_inventory.tsv`](inventory/kiota_builder_port_inventory.tsv)
-Detail pages: [open work](parity/open-work.md) · [migration record](parity/migration.md) · [completed history](parity/completed.md) · [historical checklist](parity_latest.md)
+Detail pages: [open work](parity/open-work.md) · [example projects](parity/example-projects.md) · [migration record](parity/migration.md) · [completed history](parity/completed.md) · [historical checklist](parity_latest.md)
 
 ## Where we are
 
-- **Current focus:** Feature 34 (example-repository regeneration and
-  compatibility gate) in [open work](parity/open-work.md). The one-time
-  `porting-parity` adoption is complete; the versioned `porting` CLI owns the
-  live SQLite ledger at `plans/project/`, with `plans/inventory/csharp_baseline.json`
-  as the seed/review export and `plans/parity_rules.yml` as normalization rules.
+- **Current focus:** Feature 33 residual (red specs for recursive,
+  discriminator-derived, and shared response-model closure) in
+  [open work](parity/open-work.md). The one-time `porting-parity` adoption and
+  Feature 34 example-repository gate are complete; the versioned `porting` CLI
+  owns the live SQLite ledger at `plans/project/`, with
+  `plans/inventory/csharp_baseline.json` as the seed/review export and
+  `plans/parity_rules.yml` as normalization rules.
 - **Next up (ordered):**
-  1. Finish Feature 34 (example-repository regeneration and compatibility gate)
-     in [open work](parity/open-work.md).
-  2. Finish the remaining Feature 33 red specs for recursive,
+  1. Finish the remaining Feature 33 red specs for recursive,
      discriminator-derived, and shared response-model closure.
-  3. Finish the Feature 3 legacy full `../openapi_examples/msgraph` migration.
-  4. Treat Feature 6 `rpc`/`client` management as future work only when needed.
+  2. Finish the Feature 3 legacy full `../openapi_examples/msgraph` migration.
+  3. Treat Feature 6 `rpc`/`client` management as future work only when needed.
 - **Area status:**
   - OpenAPI model, CodeDOM, URL tree, Crystal generator/runtime — complete per
     the feature history in [completed history](parity/completed.md).
-  - Example corpus and example-repository gate — open; see [open work](parity/open-work.md).
+  - Example corpus and example-repository gate — complete; classification,
+    isolated full Graph regeneration, and `make example-projects` details are
+    in [example projects](parity/example-projects.md).
   - Inventory reconciliation and `porting-parity` adoption — complete; store
     revision 0, 745 rows (44 imported `ported`, 36 `partial`, 664 `missing`,
     1 `intentional_divergence`); details in [migration record](parity/migration.md).
   - Kiota CLI compatibility — supported generate options complete; deferred
     `rpc`/`client` items are tracked in [open work](parity/open-work.md).
-- **Last commit:** `822e084c` — `fix(parity): normalize C# ledgers for porting import`.
+- **Last commit:** `32169cab` — `chore(parity): adopt porting-parity workflow`.
 - **Gates (last verified 2026-12-20):** `make lint` passes; `make test` passes
-  (807 examples, 0 failures). `porting inventory` ok (745 rows, revision 0);
+  (807 examples, 0 failures); `make example-projects`, `make example-corpus`,
+  and `make build` pass. `porting inventory` ok (745 rows, revision 0);
   `porting audit` ok (`errors: []`, warnings: 63 C# test-provider diagnostics and
   661 rows outside the curated 84-ID scope); `porting reconcile --typed` status
   `partial` (59/84 in-scope matched, 25 explained `unmapped_source` rows in
@@ -62,7 +65,6 @@ The live, detailed checklists for the remaining checkboxes are in
 [`plans/parity/open-work.md`](parity/open-work.md). Open or update only the
 section needed for the current task.
 
-- Feature 34: example-repository regeneration and compatibility gate.
 - Feature 33 residual: red specs for recursive, discriminator-derived, and
   shared response-model closure without sibling over-expansion.
 - Feature 3 residual: legacy full `../openapi_examples/msgraph` migration.
@@ -73,6 +75,9 @@ section needed for the current task.
 - [`plans/parity/completed.md`](parity/completed.md) — archived snapshot of the
   completed work summary and features 1–41 (preserved checklists, evidence and
   commit references).
+- [`plans/parity/example-projects.md`](parity/example-projects.md) — Feature 34
+  example-project classification, verification gates, excluded projects, and
+  isolated full Graph regeneration evidence.
 - [`plans/parity/migration.md`](parity/migration.md) — completed legacy TSV to
   `porting-parity` migration record (import reports, hashes, gates, explained
   unmapped rows, parser-compatibility repairs).

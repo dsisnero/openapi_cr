@@ -1,4 +1,4 @@
-.PHONY: install update format lint test build clean clean-temp generate compare examples example-corpus hooks
+.PHONY: install update format lint test build clean clean-temp generate compare examples example-corpus example-projects example-full-graph hooks
 
 OPENAPI_SOURCES := $(shell find src -type f -name '*.cr')
 
@@ -124,3 +124,17 @@ examples:
 # openapi_examples corpus. Output stays in a temporary directory.
 example-corpus:
 	OPENAPI_EXAMPLE="$(EXAMPLE)" ./scripts/verify_openapi_examples.sh
+
+# Verify supported projects in the separately checked-out openapi_examples repo
+# without modifying it. Excluded stale/artifact projects are reported with reasons.
+PROJECT ?= all
+example-projects:
+	OPENAPI_EXAMPLE_PROJECT="$(PROJECT)" ./scripts/verify_openapi_example_projects.sh
+
+# Regenerate the stale full Graph client into an ignored isolated target so
+# unrelated work in ../openapi_examples is never overwritten.
+example-full-graph: bin/openapi
+	rm -rf ./temp/msgraph-full
+	mkdir -p ./temp/msgraph-full
+	./bin/openapi generate -d examples/msgraph/msgraph_v1_latest.json -o ./temp/msgraph-full --client-name MsGraph --models-name Models
+	@echo "Full Microsoft Graph client generated in ./temp/msgraph-full"
