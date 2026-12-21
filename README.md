@@ -112,7 +112,9 @@ crystal build msgraph_messages/src/main.cr -o bin/msgraph_messages
 
 See [`../openapi_examples/README.md`](../openapi_examples/README.md) for the
 project-by-project build/run instructions and token requirements, including the
-Azure example's `azure/README.md`.
+Azure example's `azure/README.md`. The Azure ARM CLI uses the generated
+`AzureResources` client from `azure/openapi/resources.json`; regenerate it with
+`make -C azure generate` in `../openapi_examples`.
 
 ### Verify and regenerate examples from this repo
 
@@ -136,18 +138,29 @@ make examples SERVER=petstore          # one server
 ### Local runnable scripts
 
 These scripts live in this repo's `examples/` and compile directly with
-`crystal run` (they require a Microsoft Graph token in `MSGRAPH_TOKEN`):
+`crystal run` (they require a Microsoft Graph token in `MSGRAPH_TOKEN`). They
+use the generated `LocalGraphClient` in `examples/msgraph/local_client/`,
+generated from the bounded Microsoft Graph schema
+`examples/msgraph/local_examples.json`:
 
 - **create_contacts.cr** — creates a Microsoft Graph personal contact
 - **list_contacts.cr** — lists Microsoft Graph personal contacts
-- **drive_example.cr** — reads the signed-in user's OneDrive via the stdlib adapter
-- **drive_fluent.cr** — OneDrive example using a small fluent wrapper
+- **drive_example.cr** — reads the signed-in user's OneDrive
+- **drive_fluent.cr** — OneDrive example using generated fluent builders
 
 ```sh
 MSGRAPH_TOKEN=<token> crystal run examples/drive_example.cr
 MSGRAPH_TOKEN=<token> crystal run examples/drive_fluent.cr
 MSGRAPH_TOKEN=<token> crystal run examples/list_contacts.cr
 MSGRAPH_TOKEN=<token> crystal run examples/create_contacts.cr
+```
+
+Regenerate the local Graph client after changing the bounded schema:
+
+```sh
+./bin/openapi generate -d examples/msgraph/local_examples.json \
+  -o examples/msgraph/local_client --client-name LocalGraphClient \
+  --models-name Models
 ```
 
 ## Documentation

@@ -1,0 +1,225 @@
+{
+  "openapi": "3.0.4",
+  "info": {
+    "title": "Microsoft Graph local examples (bounded)",
+    "description": "Bounded subset of the Microsoft Graph v1.0 API used by the openapi_cr local examples: current user, OneDrive drive and root children, and personal contacts. Derived from the Microsoft Graph v1.0 OpenAPI description for practical example regeneration.",
+    "version": "v1.0"
+  },
+  "servers": [{"url": "https://graph.microsoft.com/v1.0"}],
+  "paths": {
+    "/me": {
+      "get": {
+        "operationId": "me.user.GetUser",
+        "summary": "Get a user",
+        "responses": {
+          "200": {
+            "description": "Retrieved user",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/user"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/drive": {
+      "get": {
+        "operationId": "me.GetDrive",
+        "summary": "Get Drive",
+        "responses": {
+          "200": {
+            "description": "Retrieved drive",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/drive"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/contacts": {
+      "get": {
+        "operationId": "me.ListContacts",
+        "summary": "List contacts",
+        "parameters": [
+          {
+            "name": "$top",
+            "in": "query",
+            "description": "Show only the first n items.",
+            "schema": {"type": "integer", "format": "int32"}
+          },
+          {
+            "name": "$orderby",
+            "in": "query",
+            "description": "Order items by property values.",
+            "schema": {"type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Retrieved contacts",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/contact_collection_response"}
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "me.CreateContact",
+        "summary": "Create a contact",
+        "requestBody": {
+          "description": "New contact",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/contact"}
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created contact",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/contact"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/drives/{drive-id}/items/{driveItem-id}/children": {
+      "get": {
+        "operationId": "drives.items.ListChildren",
+        "summary": "List children of a driveItem",
+        "parameters": [
+          {
+            "name": "drive-id",
+            "in": "path",
+            "required": true,
+            "description": "The unique identifier of the drive.",
+            "schema": {"type": "string"}
+          },
+          {
+            "name": "driveItem-id",
+            "in": "path",
+            "required": true,
+            "description": "The unique identifier of the drive item; use 'root' for the drive root.",
+            "schema": {"type": "string"}
+          },
+          {
+            "name": "$top",
+            "in": "query",
+            "description": "Show only the first n items.",
+            "schema": {"type": "integer", "format": "int32"}
+          },
+          {
+            "name": "$orderby",
+            "in": "query",
+            "description": "Order items by property values.",
+            "schema": {"type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Retrieved children",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/drive_item_collection_response"}
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "user": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string"},
+          "displayName": {"type": "string"},
+          "mail": {"type": "string"},
+          "userPrincipalName": {"type": "string"}
+        }
+      },
+      "drive": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string"},
+          "name": {"type": "string"},
+          "driveType": {"type": "string"}
+        }
+      },
+      "driveItem": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string"},
+          "name": {"type": "string"},
+          "size": {"type": "integer", "format": "int64"},
+          "folder": {"$ref": "#/components/schemas/folder"},
+          "file": {"$ref": "#/components/schemas/file"}
+        }
+      },
+      "folder": {
+        "type": "object",
+        "properties": {
+          "childCount": {"type": "integer", "format": "int32"}
+        }
+      },
+      "file": {
+        "type": "object",
+        "properties": {
+          "mimeType": {"type": "string"}
+        }
+      },
+      "drive_item_collection_response": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "array",
+            "items": {"$ref": "#/components/schemas/driveItem"}
+          }
+        }
+      },
+      "contact": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string"},
+          "displayName": {"type": "string"},
+          "givenName": {"type": "string"},
+          "surname": {"type": "string"},
+          "middleName": {"type": "string"},
+          "businessPhones": {"type": "array", "items": {"type": "string"}},
+          "homePhones": {"type": "array", "items": {"type": "string"}},
+          "mobilePhone": {"type": "string"},
+          "emailAddresses": {
+            "type": "array",
+            "items": {"$ref": "#/components/schemas/email_address"}
+          }
+        }
+      },
+      "email_address": {
+        "type": "object",
+        "properties": {
+          "name": {"type": "string"},
+          "address": {"type": "string"}
+        }
+      },
+      "contact_collection_response": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "array",
+            "items": {"$ref": "#/components/schemas/contact"}
+          }
+        }
+      }
+    }
+  }
+}

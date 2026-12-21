@@ -22,7 +22,7 @@ projects with their reason.
 
 | Project | Path(s) | Classification | Verification gate | Result |
 |---|---|---|---|---|
-| Azure ARM CLI | `azure/` | manually maintained | `crystal spec azure/spec`; `crystal build azure/src/main.cr` | pass (15 specs) |
+| Azure ARM CLI | `azure/openapi/resources.json`, `azure/src/generated/`, CLI wrapper in `azure/src/` | generated client from bounded Azure ARM 2021-04-01 OpenAPI schema + manually maintained CLI/auth wrapper | `crystal spec azure/spec`; `crystal build azure/src/main.cr` | pass (15 specs) |
 | GitHub client and examples | `github/src/`, `github/examples/`, `github/spec/` | generated-current | build client, `github_example.cr`, `gh_auth.cr`; `crystal spec github/spec` | pass (2 specs) |
 | Petstore client | `petstore/src/` | generated-current | `crystal build petstore/src/pet_store.cr` | pass |
 | Full Microsoft Graph client | `msgraph/src/` | generated-current (migrated legacy full Graph) | `crystal build msgraph/src/ms_graph.cr` | pass |
@@ -31,7 +31,7 @@ projects with their reason.
 | Root OpenAPI examples entrypoint | `src/openapi_examples.cr`, `spec/`, `msgraph/src/` | manually maintained entrypoint over migrated Graph | build root; `crystal spec spec` | pass (3 specs) |
 | Union E2E fixtures | `src/union/`, `src/union_client/`, `test_union_client.cr` | generated-current fixtures | build/run `test_union_client.cr`; build both clients | pass (`ALL TESTS PASSED`) |
 | Petstore union fixture | `src/petunion/`, `test_petstore_union.cr` | generated-current fixtures | build/run `test_petstore_union.cr` | pass (`ALL TESTS PASSED`) |
-| Local OpenAPI Cr examples | `examples/*.cr`, `examples/msgraph/client/` | manually maintained examples | compile all scripts + generated Graph client | pass |
+| Local OpenAPI Cr examples | `examples/*.cr`, `examples/msgraph/local_examples.json`, `examples/msgraph/local_client/`, `examples/msgraph/client/` | generated `LocalGraphClient` from bounded Graph schema + manually maintained scripts; full legacy Graph client also compiles | compile all scripts + generated Graph clients | pass |
 
 ## Excluded projects and artifacts
 

@@ -1,0 +1,7 @@
+{
+  "openapi": "/Volumes/extreme_ssd/repos/github.com/dsisnero/openapi_cr/examples/msgraph/local_examples.json",
+  "output": "/Volumes/extreme_ssd/repos/github.com/dsisnero/openapi_cr/examples/msgraph/local_client",
+  "client_name": "LocalGraphClient",
+  "models_name": "Models",
+  "hash": "363f7e52efc5b6838d1e83a311bebb49abfb82ac2bb33c8df5c94e7a99dbc9d6"
+}

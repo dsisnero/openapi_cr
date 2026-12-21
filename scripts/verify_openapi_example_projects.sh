@@ -45,9 +45,11 @@ require_path() {
 }
 
 if run_project azure; then
-  echo "==> azure (manually maintained)"
+  echo "==> azure (generated AzureResources client + CLI wrapper)"
   require_path azure/spec
   require_path azure/src/main.cr
+  require_path azure/openapi/resources.json
+  require_path azure/src/generated/azure_resources.cr
   (cd "$examples_root" && crystal spec azure/spec)
   (cd "$examples_root" && crystal build azure/src/main.cr -o "$tmp_dir/azure")
 fi
@@ -122,7 +124,15 @@ if run_project petunion; then
 fi
 
 if run_project local; then
-  echo "==> local examples (openapi_cr examples/*.cr and examples/msgraph/client)"
+  echo "==> local examples (openapi_cr examples/*.cr and generated Graph clients)"
+  if [[ ! -f "$repo_root/examples/msgraph/local_examples.json" ]]; then
+    echo "Missing local Graph example schema: $repo_root/examples/msgraph/local_examples.json" >&2
+    exit 1
+  fi
+  if [[ ! -f "$repo_root/examples/msgraph/local_client/local_graph_client.cr" ]]; then
+    echo "Missing generated local Graph client: $repo_root/examples/msgraph/local_client/local_graph_client.cr" >&2
+    exit 1
+  fi
   for source in "$repo_root"/examples/*.cr; do
     name=$(basename "$source" .cr)
     CRYSTAL_PATH="$repo_root/src:$repo_root/lib:$stdlib_path" \
