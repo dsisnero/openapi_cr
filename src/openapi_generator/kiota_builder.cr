@@ -25,6 +25,7 @@ module OpenApiGenerator
     @model_creation_depth : Int32
     @materialized_component_names : Set(String)
     @models_being_materialized : Set(String)
+    @webhook_models : Set(String)
 
     def initialize(@client_namespace_name : String = "ApiClient", @models_namespace_name : String = "Models",
                    @structured_mime_types : Array(String) = ["application/json", "text/plain", "application/x-www-form-urlencoded", "multipart/form-data"])
@@ -36,6 +37,7 @@ module OpenApiGenerator
       @model_creation_depth = 0
       @materialized_component_names = Set(String).new
       @models_being_materialized = Set(String).new
+      @webhook_models = Set(String).new
     end
 
     def create_uri_space(doc : OpenAPI::OpenApiDocument) : OpenAPI::OpenApiUrlTreeNode
@@ -128,11 +130,13 @@ module OpenApiGenerator
       @model_definitions.clear
       @model_creation_depth = 0
       @materialized_component_names.clear
+      @webhook_models.clear
       if rn = @root_namespace
         code_namespace = rn.add_namespace(@client_namespace_name)
         @models_namespace = rn.add_namespace(@models_namespace_name)
         trace_source_model_phase("initialize component indexes") { initialize_component_indexes }
         trace_source_model_phase("create request builders") { create_request_builder_class(code_namespace, root, root) }
+        trace_source_model_phase("create webhook models") { create_webhook_models }
         trace_source_model_phase("map type definitions") { map_type_definitions(rn) }
         trace_source_model_phase("trim unused models") { trim_unused_models(rn) }
         rn
@@ -374,6 +378,62 @@ module OpenApiGenerator
                      current_namespace.find_or_add_namespace(child_ns_name)
                    end
         create_request_builder_class(child_ns, child, root_node)
+      end
+    end
+
+    private def create_webhook_models : Nil
+      webhooks = @doc.try(&.webhooks)
+      return if webhooks.nil? || webhooks.empty?
+      models = @models_namespace
+      return unless models
+
+      webhooks.each do |webhook_name, path_item|
+        path_item.operations.each do |http_method, operation|
+          operation_suffix = http_method.downcase.capitalize
+          base_name = to_pascal_case(webhook_name)
+          if request_schema = Extensions::OpenApiOperationExtensions.request_schema(operation, @structured_mime_types)
+            track_webhook_schema_model(models, request_schema, "#{base_name}#{operation_suffix}RequestBody")
+          end
+          (operation.responses || {} of String => OpenAPI::OpenApiResponse).each do |status_code, response|
+            if response_schema = webhook_response_schema(response)
+              track_webhook_schema_model(models, response_schema, "#{base_name}#{operation_suffix}#{status_code.upcase}Response")
+            end
+          end
+        end
+      end
+    end
+
+    private def webhook_response_schema(response : OpenAPI::OpenApiResponse) : OpenAPI::OpenApiSchema?
+      resolved = Extensions::OpenApiOperationExtensions.resolve_response_ref(response, @doc.try(&.components))
+      if content = resolved.content
+        if schema = Extensions::OpenApiOperationExtensions.valid_schema(content, @structured_mime_types)
+          return schema
+        end
+      end
+      resolved.schema
+    end
+
+    private def track_webhook_schema_model(models : CodeDOM::CodeNamespace, schema : OpenAPI::OpenApiSchema, inline_name : String) : Nil
+      if schema.ref
+        if type = resolve_type_for_schema(schema)
+          if definition = type.type_definition
+            @webhook_models << definition.name
+          end
+        end
+        return
+      end
+      if Extensions::OpenApiSchemaExtensions.object?(schema) || Extensions::OpenApiSchemaExtensions.has_any_property?(schema)
+        definition = model_definition(inline_name)
+        unless definition
+          definition = remember_model_definition(create_model_class(models, schema, inline_name))
+        end
+        @webhook_models << definition.name
+      else
+        if type = resolve_type_for_schema(schema)
+          if definition = type.type_definition
+            @webhook_models << definition.name
+          end
+        end
       end
     end
 
@@ -1599,7 +1659,7 @@ module OpenApiGenerator
         derived_models_by_parent[parent_name] << model_class.name unless parent_name.empty?
       end
 
-      in_use = Set(String).new
+      in_use = @webhook_models.dup
       queue = in_use.to_a
       collect_request_executor_type_references(root_ns, models_ns, model_definitions, in_use, queue)
       queue_index = 0

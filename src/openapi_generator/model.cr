@@ -286,6 +286,7 @@ module OpenApiGenerator
       property info : OpenApiInfo?
       property servers : Array(OpenApiServer)?
       property paths : Hash(String, OpenApiPathItem)?
+      property webhooks : Hash(String, OpenApiPathItem)?
       property components : OpenApiComponents?
       property definitions : Hash(String, OpenApiSchema)?
       property parameters : Hash(String, OpenApiParameter)?

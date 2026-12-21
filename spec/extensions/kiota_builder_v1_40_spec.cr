@@ -185,4 +185,72 @@ describe "Kiota v1.40 builder conformance" do
     union.types.map(&.name).should contain("string")
     union.types.map(&.name).should contain("int64")
   end
+
+  it "generates models referenced by webhook schemas" do
+    doc = OpenAPI::OpenApiDocument.from_json(%({
+      "openapi": "3.1.0",
+      "info": {"title": "Webhook API", "version": "1.0.0"},
+      "paths": {},
+      "webhooks": {
+        "orderCreated": {
+          "post": {
+            "requestBody": {
+              "required": true,
+              "content": {"application/json": {"schema": {"$ref": "#/components/schemas/OrderCreated"}}}
+            },
+            "responses": {
+              "200": {
+                "description": "Accepted",
+                "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WebhookAcknowledgement"}}}
+              }
+            }
+          }
+        }
+      },
+      "components": {
+        "schemas": {
+          "OrderCreated": {"type": "object", "required": ["orderId"], "properties": {"orderId": {"type": "string"}}},
+          "WebhookAcknowledgement": {"type": "object", "properties": {"accepted": {"type": "boolean"}}}
+        }
+      }
+    }))
+    doc.webhooks.not_nil!.has_key?("orderCreated").should be_true
+    builder = KiotaBuilder.new("Webhook", "Models")
+    builder.create_source_model(builder.create_uri_space(doc))
+    models = builder.models_namespace.not_nil!
+    order = models.find_child_by_name("OrderCreated", find_in_child_elements: false).as(CodeDOM::CodeClass)
+    order.properties.map(&.name).should contain("orderId")
+    ack = models.find_child_by_name("WebhookAcknowledgement", find_in_child_elements: false).as(CodeDOM::CodeClass)
+    ack.properties.map(&.name).should contain("accepted")
+  end
+
+  it "generates models for inline webhook schemas" do
+    doc = OpenAPI::OpenApiDocument.from_json(%({
+      "openapi": "3.1.0",
+      "info": {"title": "Webhook API", "version": "1.0.0"},
+      "paths": {},
+      "webhooks": {
+        "deliveryFailed": {
+          "post": {
+            "requestBody": {
+              "content": {"application/json": {"schema": {"type": "object", "properties": {"reason": {"type": "string"}}}}}
+            },
+            "responses": {
+              "200": {
+                "description": "Accepted",
+                "content": {"application/json": {"schema": {"type": "object", "properties": {"accepted": {"type": "boolean"}}}}}
+              }
+            }
+          }
+        }
+      }
+    }))
+    builder = KiotaBuilder.new("Webhook", "Models")
+    builder.create_source_model(builder.create_uri_space(doc))
+    models = builder.models_namespace.not_nil!
+    request_model = models.find_child_by_name("DeliveryFailedPostRequestBody", find_in_child_elements: false).as(CodeDOM::CodeClass)
+    request_model.properties.map(&.name).should contain("reason")
+    response_model = models.find_child_by_name("DeliveryFailedPost200Response", find_in_child_elements: false).as(CodeDOM::CodeClass)
+    response_model.properties.map(&.name).should contain("accepted")
+  end
 end

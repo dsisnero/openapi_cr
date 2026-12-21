@@ -3259,9 +3259,13 @@
       "source_name": "CreateWebhookModels",
       "source_kind": "method",
       "canonical": "create_webhook_models",
-      "status": "unmapped_source",
+      "target_id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.create_webhook_models",
+      "target_name": "OpenApiGenerator.KiotaBuilder.create_webhook_models",
+      "target_kind": "method",
+      "status": "matched",
       "basis": "direct",
-      "source_owner": "builder"
+      "source_owner": "builder",
+      "target_owner": "kiota_builder"
     },
     {
       "source_id": "src/Kiota.Builder/KiotaBuilder.cs::method::CreateWithUrlMethod",
@@ -9990,11 +9994,13 @@
     },
     {
       "source_id": "src/Kiota.Builder/KiotaBuilder.cs::method::CreateWebhookModels",
+      "target_id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.create_webhook_models",
       "status": "surface_unmodeled",
       "arity_match": false,
       "source_arity": 0,
       "target_arity": 0,
       "return_type_match": false,
+      "target_return": "Nil",
       "details": "missing or conflicting method surface evidence"
     },
     {
@@ -17568,11 +17574,14 @@
     {
       "source_id": "src/Kiota.Builder/KiotaBuilder.cs::method::CreateWebhookModels",
       "kind": "method",
-      "inventory_status": "missing",
-      "map_status": "unmapped",
+      "inventory_status": "partial",
+      "map_status": "matched",
       "divergence": "-",
-      "target_name": "-",
+      "target_name": "OpenApiGenerator.KiotaBuilder.create_webhook_models",
       "entity_id": "src/Kiota.Builder/KiotaBuilder.cs::method::CreateWebhookModels",
+      "target_id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.create_webhook_models",
+      "target_file": "src/openapi_generator/kiota_builder.cr",
+      "target_owner": "kiota_builder",
       "basis": "direct"
     },
     {
@@ -18487,7 +18496,7 @@
     {
       "source_id": "src/Kiota.Builder/KiotaBuilder.cs::method::TrackWebhookModels",
       "kind": "method",
-      "inventory_status": "missing",
+      "inventory_status": "partial",
       "map_status": "unmapped",
       "divergence": "-",
       "target_name": "-",
@@ -21191,7 +21200,7 @@
     {
       "source_id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::GeneratesModelsForInlineWebhookSchemasAsync",
       "kind": "method",
-      "inventory_status": "missing",
+      "inventory_status": "partial",
       "map_status": "unmapped",
       "divergence": "-",
       "target_name": "-",
@@ -21201,7 +21210,7 @@
     {
       "source_id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::GeneratesModelsReferencedByWebhookSchemasAsync",
       "kind": "method",
-      "inventory_status": "missing",
+      "inventory_status": "partial",
       "map_status": "unmapped",
       "divergence": "-",
       "target_name": "-",

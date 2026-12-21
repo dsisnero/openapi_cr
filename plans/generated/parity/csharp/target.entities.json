@@ -8914,6 +8914,30 @@
       "signature": "(CodeDOM::CodeNamespace current_namespace, OpenAPI::OpenApiUrlTreeNode current_node, OpenAPI::OpenApiUrlTreeNode root_node)"
     },
     {
+      "id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.create_webhook_models",
+      "name": "create_webhook_models",
+      "kind": "method",
+      "file": "src/openapi_generator/kiota_builder.cr",
+      "qualified_name": "OpenApiGenerator.KiotaBuilder.create_webhook_models",
+      "signature": "() -> Nil"
+    },
+    {
+      "id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.webhook_response_schema",
+      "name": "webhook_response_schema",
+      "kind": "method",
+      "file": "src/openapi_generator/kiota_builder.cr",
+      "qualified_name": "OpenApiGenerator.KiotaBuilder.webhook_response_schema",
+      "signature": "(OpenAPI::OpenApiResponse response) -> OpenAPI::OpenApiSchema?"
+    },
+    {
+      "id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.track_webhook_schema_model",
+      "name": "track_webhook_schema_model",
+      "kind": "method",
+      "file": "src/openapi_generator/kiota_builder.cr",
+      "qualified_name": "OpenApiGenerator.KiotaBuilder.track_webhook_schema_model",
+      "signature": "(CodeDOM::CodeNamespace models, OpenAPI::OpenApiSchema schema, String inline_name) -> Nil"
+    },
+    {
       "id": "src/openapi_generator/kiota_builder.cr::method::OpenApiGenerator.KiotaBuilder.create_indexer_for_child",
       "name": "create_indexer_for_child",
       "kind": "method",
