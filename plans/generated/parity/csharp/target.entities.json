@@ -194,6 +194,14 @@
       "signature": "(String key) -> String"
     },
     {
+      "id": "src/cli.cr::method::OpenApiGenerator.DownloadCommand.preferred_download_url",
+      "name": "preferred_download_url",
+      "kind": "method",
+      "file": "src/cli.cr",
+      "qualified_name": "OpenApiGenerator.DownloadCommand.preferred_download_url",
+      "signature": "(String key, Hash(String, JSON::Any) api) -> String"
+    },
+    {
       "id": "src/cli.cr::type::OpenApiGenerator.AuthCommand",
       "name": "AuthCommand",
       "kind": "type",
@@ -9671,7 +9679,7 @@
       "kind": "method",
       "file": "src/openapi_generator/model.cr",
       "qualified_name": "OpenApiGenerator.OpenAPI.OpenApiDocument.resolve_parameter_references",
-      "signature": "(Array(OpenApiParameter)? parameters, Hash(String, OpenApiParameter) component_parameters) -> Array(OpenApiParameter)?"
+      "signature": "(Array(OpenApiParameter)? parameters, Hash(String, OpenApiParameter) component_parameters, Hash(String, OpenApiParameter) swagger_parameters) -> Array(OpenApiParameter)?"
     },
     {
       "id": "src/openapi_generator/model.cr::method::OpenApiGenerator.OpenAPI.OpenApiDocument.from_yaml_file",

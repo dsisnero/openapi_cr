@@ -1,6 +1,6 @@
 # OpenAPI Examples Project Classification
 
-Status: completed snapshot for Feature 34 (2026-12-20). Live handoff:
+Status: completed snapshot for Feature 34 (updated 2026-12-21). Live handoff:
 [parity.md](../parity.md). External checkout checked:
 `../openapi_examples` (override with `OPENAPI_EXAMPLES_DIR`).
 
@@ -68,5 +68,5 @@ regeneration when needed.
   `PROJECT=root` and `PROJECT=local`; local `examples/*.cr` and
   `examples/msgraph/client` compile gates pass)
 - `make example-corpus` — pass
-- `make format`, `make lint`, `make test` — pass (810 examples, 0 failures)
+- `make format`, `make lint`, `make test` — pass (811 examples, 0 failures)
 - `make build` — release CLI built (refreshes `bin/openapi`)

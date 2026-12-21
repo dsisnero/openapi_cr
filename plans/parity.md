@@ -42,17 +42,18 @@ Detail pages: [open work](parity/open-work.md) · [reachability](parity/reachabi
   - Kiota CLI compatibility — supported generate options complete; `rpc` and
     `client` management are intentionally deferred/out of scope, recorded in
     [deferred CLI](parity/deferred-cli.md).
-- **Last commit:** `24bb30a5` — `test: migrate legacy full Graph example tree`.
-- **Gates (last verified 2026-12-20):** `make lint` passes; `make test` passes
-  (810 examples, 0 failures); `make example-projects` (including full `msgraph`),
-  `make example-corpus`, and `make build` pass. `porting inventory` ok
-  (745 rows, revision 3);
-  `porting audit` ok (`errors: []`, warnings: 63 C# test-provider diagnostics and
-  661 rows outside the curated 84-ID scope); `porting reconcile --typed` status
-  `partial` (59/84 in-scope matched, 25 explained `unmapped_source` rows in
-  [migration record](parity/migration.md), no in-scope `ambiguous`). Completion
-  policy remains disabled; imported `ported` rows are legacy decisions, not
-  completion receipts.
+- **Last commit:** `5d336925` — `fix: support official Swagger schemas and registry downloads`.
+- **Gates (last verified 2026-12-21):** `make lint` passes; `make test` passes
+  (811 examples, 0 failures); `make build`, `PROJECT=azure make example-projects`,
+  and `PROJECT=local make example-projects` pass (the earlier full
+  `make example-projects` and `make example-corpus` gates also passed on
+  2026-12-20). `porting inventory` ok (745 rows, revision 3); `porting audit`
+  ok (`errors: []`, warnings: 63 C# test-provider diagnostics and 661 rows
+  outside the curated 84-ID scope); `porting reconcile --typed` status `partial`
+  (59/84 in-scope matched, 25 explained `unmapped_source` rows in
+  [migration record](parity/migration.md), no in-scope `ambiguous`); the typed
+  target snapshot was regenerated. Completion policy remains disabled; imported
+  `ported` rows are legacy decisions, not completion receipts.
 - **Gotchas:** Keep the replacement gates on the versioned `porting` CLI; never
   use the retired TSV drift scripts as a C# gate, and never edit the exported
   manifest to change status. Legacy TSVs remain provenance only. Use the 63
@@ -113,4 +114,4 @@ in [`plans/parity/deferred-cli.md`](parity/deferred-cli.md); see
 - Update the SQLite ledger through `porting update`/`complete`, then run `export` to `plans/inventory/csharp_baseline.json`; never hand-edit the export.
 - Keep this file within **200 lines / 16,000 bytes**; move detailed checklists, references and history into `plans/parity/` and update the links above.
 
-Last updated: 2026-12-20
+Last updated: 2026-12-21
