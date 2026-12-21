@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "baseline": {
-    "source_revision": "eb0666c77234695508d65c00ab03827733d87557",
-    "source_manifest_sha256": "26799521d79bc2aca614204cbb66e385b24acc44b1c720022a8b1546b217a59c",
+    "source_revision": "baf6a48ac357dd890745fd6fba110510a4f13a41",
+    "source_manifest_sha256": "f0de2fe07a4a009d87acd023232fc573d16ff74aa2d4d4015979e3c9bef99575",
     "parser_mode": "tree-sitter",
     "parser_version": "15",
     "tool": "porting",
@@ -1436,6 +1436,17 @@
       "references": []
     },
     {
+      "id": "src/Kiota.Builder/CodeDOM/CodeNamespace.cs::method::HasClassNamedAfterItself",
+      "subject": {
+        "kind": "method",
+        "name": "HasClassNamedAfterItself"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
       "id": "src/Kiota.Builder/CodeDOM/CodeNamespace.cs::method::InitRootNamespace",
       "subject": {
         "kind": "method",
@@ -2144,6 +2155,17 @@
       "references": []
     },
     {
+      "id": "src/Kiota.Builder/CodeDOM/ProprietableBlock.cs::method::AddTypeParameter",
+      "subject": {
+        "kind": "method",
+        "name": "AddTypeParameter"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
       "id": "src/Kiota.Builder/CodeDOM/ProprietableBlock.cs::method::ContainsMember",
       "subject": {
         "kind": "method",
@@ -2688,6 +2710,17 @@
       "references": []
     },
     {
+      "id": "src/Kiota.Builder/Extensions/OpenApiSchemaExtensions.cs::method::IsNullOnly",
+      "subject": {
+        "kind": "method",
+        "name": "IsNullOnly"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
       "id": "src/Kiota.Builder/Extensions/OpenApiSchemaExtensions.cs::method::IsODataPrimitiveType",
       "subject": {
         "kind": "method",
@@ -2982,6 +3015,17 @@
       "references": []
     },
     {
+      "id": "src/Kiota.Builder/Extensions/OpenApiUrlTreeNodeExtensions.cs::method::DisambiguateStaticSegments",
+      "subject": {
+        "kind": "method",
+        "name": "DisambiguateStaticSegments"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
       "id": "src/Kiota.Builder/Extensions/OpenApiUrlTreeNodeExtensions.cs::method::DoesNodeBelongToItemSubnamespace",
       "subject": {
         "kind": "method",
@@ -3246,6 +3290,17 @@
       "references": []
     },
     {
+      "id": "src/Kiota.Builder/Extensions/OpenApiUrlTreeNodeExtensions.cs::method::NeedsExplodedExpansion",
+      "subject": {
+        "kind": "method",
+        "name": "NeedsExplodedExpansion"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
       "id": "src/Kiota.Builder/Extensions/OpenApiUrlTreeNodeExtensions.cs::method::PathParametersRegex",
       "subject": {
         "kind": "method",
@@ -3405,6 +3460,17 @@
       "subject": {
         "kind": "method",
         "name": "AddDiscriminatorMethod"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::AddDynamicBindingTypeParameters",
+      "subject": {
+        "kind": "method",
+        "name": "AddDynamicBindingTypeParameters"
       },
       "decision": {
         "recorded_status": "missing"
@@ -3641,6 +3707,17 @@
       "references": []
     },
     {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::ContainsDynamicReference",
+      "subject": {
+        "kind": "method",
+        "name": "ContainsDynamicReference"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
       "id": "src/Kiota.Builder/KiotaBuilder.cs::method::CreateCollectionModelDeclaration",
       "subject": {
         "kind": "method",
@@ -3696,6 +3773,17 @@
       "subject": {
         "kind": "method",
         "name": "CreateInheritedModelDeclarationAndType"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::CreateInheritedModelDeclarationCore",
+      "subject": {
+        "kind": "method",
+        "name": "CreateInheritedModelDeclarationCore"
       },
       "decision": {
         "recorded_status": "missing"
@@ -3904,10 +3992,32 @@
       ]
     },
     {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::CreateWebhookModels",
+      "subject": {
+        "kind": "method",
+        "name": "CreateWebhookModels"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
       "id": "src/Kiota.Builder/KiotaBuilder.cs::method::CreateWithUrlMethod",
       "subject": {
         "kind": "method",
         "name": "CreateWithUrlMethod"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::ExtractAnchorName",
+      "subject": {
+        "kind": "method",
+        "name": "ExtractAnchorName"
       },
       "decision": {
         "recorded_status": "missing"
@@ -3981,6 +4091,17 @@
       "references": []
     },
     {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::GetActiveDynamicBindingSuffix",
+      "subject": {
+        "kind": "method",
+        "name": "GetActiveDynamicBindingSuffix"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
       "id": "src/Kiota.Builder/KiotaBuilder.cs::method::GetAllInnerClasses",
       "subject": {
         "kind": "method",
@@ -4025,10 +4146,32 @@
       "references": []
     },
     {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::GetClassNameNotUsedByComponent",
+      "subject": {
+        "kind": "method",
+        "name": "GetClassNameNotUsedByComponent"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
       "id": "src/Kiota.Builder/KiotaBuilder.cs::method::GetCodeTypeForMapping",
       "subject": {
         "kind": "method",
         "name": "GetCodeTypeForMapping"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::GetComponentModelNames",
+      "subject": {
+        "kind": "method",
+        "name": "GetComponentModelNames"
       },
       "decision": {
         "recorded_status": "missing"
@@ -4073,6 +4216,17 @@
       "subject": {
         "kind": "method",
         "name": "GetDerivedDefinitions"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::GetDerivedPluginOperationId",
+      "subject": {
+        "kind": "method",
+        "name": "GetDerivedPluginOperationId"
       },
       "decision": {
         "recorded_status": "missing"
@@ -4179,6 +4333,17 @@
       "subject": {
         "kind": "method",
         "name": "GetLanguagesInformationInternal"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::GetModelClassDescription",
+      "subject": {
+        "kind": "method",
+        "name": "GetModelClassDescription"
       },
       "decision": {
         "recorded_status": "missing"
@@ -4567,6 +4732,17 @@
       "references": []
     },
     {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::LogInvalidDefaultValue",
+      "subject": {
+        "kind": "method",
+        "name": "LogInvalidDefaultValue"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
       "id": "src/Kiota.Builder/KiotaBuilder.cs::method::LogKiotaVersion",
       "subject": {
         "kind": "method",
@@ -4809,10 +4985,32 @@
       "references": []
     },
     {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::SetPropertyDefaultValue",
+      "subject": {
+        "kind": "method",
+        "name": "SetPropertyDefaultValue"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
       "id": "src/Kiota.Builder/KiotaBuilder.cs::method::StopLogAndReset",
       "subject": {
         "kind": "method",
         "name": "StopLogAndReset"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::TrackWebhookModels",
+      "subject": {
+        "kind": "method",
+        "name": "TrackWebhookModels"
       },
       "decision": {
         "recorded_status": "missing"
@@ -4831,6 +5029,50 @@
       "references": []
     },
     {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::TryGetDynamicBindingSuffix",
+      "subject": {
+        "kind": "method",
+        "name": "TryGetDynamicBindingSuffix"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::TryNormalizeStringDefaultValue",
+      "subject": {
+        "kind": "method",
+        "name": "TryNormalizeStringDefaultValue"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::UnmarkDerivedErrorDefinitions",
+      "subject": {
+        "kind": "method",
+        "name": "UnmarkDerivedErrorDefinitions"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::UnwrapQueryParameterSchema",
+      "subject": {
+        "kind": "method",
+        "name": "UnwrapQueryParameterSchema"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
       "id": "src/Kiota.Builder/KiotaBuilder.cs::method::UpdateConfigurationFromOpenApiDocument",
       "subject": {
         "kind": "method",
@@ -4842,10 +5084,32 @@
       "references": []
     },
     {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::ValidateWorkspaceOutputPath",
+      "subject": {
+        "kind": "method",
+        "name": "ValidateWorkspaceOutputPath"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
       "id": "src/Kiota.Builder/KiotaBuilder.cs::method::filterUnmappedTypeDefinitions",
       "subject": {
         "kind": "method",
         "name": "filterUnmappedTypeDefinitions"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::type::DynamicScopeFrame",
+      "subject": {
+        "kind": "type",
+        "name": "DynamicScopeFrame"
       },
       "decision": {
         "recorded_status": "missing"
@@ -4875,6 +5139,17 @@
       "subject": {
         "kind": "constructor",
         "name": "OpenApiDocumentDownloadService"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/Kiota.Builder/OpenApiDocumentDownloadService.cs::method::CreateExternalReferencesClient",
+      "subject": {
+        "kind": "method",
+        "name": "CreateExternalReferencesClient"
       },
       "decision": {
         "recorded_status": "missing"
@@ -4952,6 +5227,17 @@
       "subject": {
         "kind": "method",
         "name": "LogOpenApiError"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "src/Kiota.Builder/OpenApiDocumentDownloadService.cs::method::LogOpenApiParsingCriticalError",
+      "subject": {
+        "kind": "method",
+        "name": "LogOpenApiParsingCriticalError"
       },
       "decision": {
         "recorded_status": "missing"
@@ -6755,6 +7041,17 @@
       ]
     },
     {
+      "id": "tests/Kiota.Builder.Tests/Extensions/OpenApiUrlTreeNodeExtensionsTests.cs::method::CleanupDescriptionStripsLineTerminators",
+      "subject": {
+        "kind": "method",
+        "name": "CleanupDescriptionStripsLineTerminators"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
       "id": "tests/Kiota.Builder.Tests/Extensions/OpenApiUrlTreeNodeExtensionsTests.cs::method::CleanupParametersFromPathGeneratesDifferentResultsWithPrefixPresent",
       "subject": {
         "kind": "method",
@@ -6821,6 +7118,17 @@
       "references": []
     },
     {
+      "id": "tests/Kiota.Builder.Tests/Extensions/OpenApiUrlTreeNodeExtensionsTests.cs::method::GeneratesExplodedSyntaxForRequiredExplodedArrayQueryParameter",
+      "subject": {
+        "kind": "method",
+        "name": "GeneratesExplodedSyntaxForRequiredExplodedArrayQueryParameter"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
       "id": "tests/Kiota.Builder.Tests/Extensions/OpenApiUrlTreeNodeExtensionsTests.cs::method::GeneratesOnlyOptionalQueryParametersInOperation",
       "subject": {
         "kind": "method",
@@ -6880,6 +7188,17 @@
       "subject": {
         "kind": "method",
         "name": "GeneratesRequiredQueryParametersAndOptionalMixInPathItem"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/Extensions/OpenApiUrlTreeNodeExtensionsTests.cs::method::GeneratesRequiredScalarAndRequiredExplodedArrayAndOptionalMix",
+      "subject": {
+        "kind": "method",
+        "name": "GeneratesRequiredScalarAndRequiredExplodedArrayAndOptionalMix"
       },
       "decision": {
         "recorded_status": "missing"
@@ -7118,6 +7437,28 @@
       "references": []
     },
     {
+      "id": "tests/Kiota.Builder.Tests/Extensions/OpenApiUrlTreeNodeExtensionsTests.cs::method::KeepsExplodedSyntaxForOptionalExplodedArrayQueryParameter",
+      "subject": {
+        "kind": "method",
+        "name": "KeepsExplodedSyntaxForOptionalExplodedArrayQueryParameter"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/Extensions/OpenApiUrlTreeNodeExtensionsTests.cs::method::KeepsRequiredSyntaxForRequiredScalarQueryParameterWithExplode",
+      "subject": {
+        "kind": "method",
+        "name": "KeepsRequiredSyntaxForRequiredScalarQueryParameterWithExplode"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
       "id": "tests/Kiota.Builder.Tests/Extensions/OpenApiUrlTreeNodeExtensionsTests.cs::method::SanitizesAtSign",
       "subject": {
         "kind": "method",
@@ -7305,6 +7646,17 @@
       "subject": {
         "kind": "method",
         "name": "AddsQueryParameterTypesAsModelsAsync"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::AllOfInheritanceModelReferencedViaComposedTypeKeepsItsPropertiesAsync",
+      "subject": {
+        "kind": "method",
+        "name": "AllOfInheritanceModelReferencedViaComposedTypeKeepsItsPropertiesAsync"
       },
       "decision": {
         "recorded_status": "missing"
@@ -7686,6 +8038,17 @@
       "references": []
     },
     {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::DoesntMarkErrorDefinitionDerivingFromAnotherErrorDefinitionAsync",
+      "subject": {
+        "kind": "method",
+        "name": "DoesntMarkErrorDefinitionDerivingFromAnotherErrorDefinitionAsync"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
       "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::DoesntThrowOnMissingServerForV2Async",
       "subject": {
         "kind": "method",
@@ -7774,6 +8137,28 @@
       "references": []
     },
     {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::GeneratesModelsForInlineWebhookSchemasAsync",
+      "subject": {
+        "kind": "method",
+        "name": "GeneratesModelsForInlineWebhookSchemasAsync"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::GeneratesModelsReferencedByWebhookSchemasAsync",
+      "subject": {
+        "kind": "method",
+        "name": "GeneratesModelsReferencedByWebhookSchemasAsync"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
       "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::GeneratesNamesapacesWhenRequired",
       "subject": {
         "kind": "method",
@@ -7800,6 +8185,17 @@
       "subject": {
         "kind": "method",
         "name": "GeneratesNavigationPropertiesForSimplePathsSiblingToIndexNodes"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::GeneratesVoidReturnTypeForHeadRequests",
+      "subject": {
+        "kind": "method",
+        "name": "GeneratesVoidReturnTypeForHeadRequests"
       },
       "decision": {
         "recorded_status": "missing"
@@ -8148,6 +8544,28 @@
       "references": []
     },
     {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::InlinePropertySchemaDoesNotOverwriteComponentWithTheSameNameAsync",
+      "subject": {
+        "kind": "method",
+        "name": "InlinePropertySchemaDoesNotOverwriteComponentWithTheSameNameAsync"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::InlinePropertySchemaSuffixDoesNotTakeASiblingInlinePropertyNameAsync",
+      "subject": {
+        "kind": "method",
+        "name": "InlinePropertySchemaSuffixDoesNotTakeASiblingInlinePropertyNameAsync"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
       "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::InlineSchemaWithSingleAllOfReferenceAsync",
       "subject": {
         "kind": "method",
@@ -8207,6 +8625,28 @@
       "subject": {
         "kind": "method",
         "name": "JsonNullSentinelIsNotDefaultValue"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::KeepsBaseClassOfErrorDefinitionDerivingFromAnotherErrorDefinitionAsync",
+      "subject": {
+        "kind": "method",
+        "name": "KeepsBaseClassOfErrorDefinitionDerivingFromAnotherErrorDefinitionAsync"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::KeepsErrorDefinitionDerivingFromANonErrorBaseAsync",
+      "subject": {
+        "kind": "method",
+        "name": "KeepsErrorDefinitionDerivingFromANonErrorBaseAsync"
       },
       "decision": {
         "recorded_status": "missing"
@@ -8357,10 +8797,43 @@
       "references": []
     },
     {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::MarksTheNavigationPropertyToADeprecatedPathAsync",
+      "subject": {
+        "kind": "method",
+        "name": "MarksTheNavigationPropertyToADeprecatedPathAsync"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
       "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::MergesIntersectionTypesAsync",
       "subject": {
         "kind": "method",
         "name": "MergesIntersectionTypesAsync"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::ModelClassDescriptionIgnoresReferenceLevelDescriptionAsync",
+      "subject": {
+        "kind": "method",
+        "name": "ModelClassDescriptionIgnoresReferenceLevelDescriptionAsync"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::ModelClassDescriptionUsesReferenceTargetDescriptionAsync",
+      "subject": {
+        "kind": "method",
+        "name": "ModelClassDescriptionUsesReferenceTargetDescriptionAsync"
       },
       "decision": {
         "recorded_status": "missing"
@@ -8423,6 +8896,17 @@
       "references": []
     },
     {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::NormalizesCompatiblePrimitiveDefaultsAndOmitsInvalidOnes",
+      "subject": {
+        "kind": "method",
+        "name": "NormalizesCompatiblePrimitiveDefaultsAndOmitsInvalidOnes"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
       "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::NullableReferenceWrapperUnwrapsToReferencedSchemaAsync",
       "subject": {
         "kind": "method",
@@ -8438,6 +8922,17 @@
       "subject": {
         "kind": "method",
         "name": "NullableReferenceWrapperWithDiscriminatorIsNotUnwrappedAsync"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::NumericStringScalarUnionsMapToNumericTypes",
+      "subject": {
+        "kind": "method",
+        "name": "NumericStringScalarUnionsMapToNumericTypes"
       },
       "decision": {
         "recorded_status": "missing"
@@ -8566,6 +9061,28 @@
       "references": []
     },
     {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::PreservesMultiMemberOneOfWithNull",
+      "subject": {
+        "kind": "method",
+        "name": "PreservesMultiMemberOneOfWithNull"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::RegistersModelLifecycleBeforePublishingClass",
+      "subject": {
+        "kind": "method",
+        "name": "RegistersModelLifecycleBeforePublishingClass"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
       "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::ReplacesAllIndexesWithWildcard",
       "subject": {
         "kind": "method",
@@ -8577,10 +9094,32 @@
       "references": []
     },
     {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::SanitizesGenerationConfigurationFromKiotaExtensionAsync",
+      "subject": {
+        "kind": "method",
+        "name": "SanitizesGenerationConfigurationFromKiotaExtensionAsync"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
       "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::SetsReadonlyProperties",
       "subject": {
         "kind": "method",
         "name": "SetsReadonlyProperties"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::SingleUnionPreservesInheritedPropertiesAsync",
+      "subject": {
+        "kind": "method",
+        "name": "SingleUnionPreservesInheritedPropertiesAsync"
       },
       "decision": {
         "recorded_status": "missing"
@@ -8636,6 +9175,39 @@
       "subject": {
         "kind": "method",
         "name": "SquishesLonelyNullablesBothAnyOf"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::SquishesLonelyNullablesOneOf",
+      "subject": {
+        "kind": "method",
+        "name": "SquishesLonelyNullablesOneOf"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::SquishesNullableOneOfReferenceProperty",
+      "subject": {
+        "kind": "method",
+        "name": "SquishesNullableOneOfReferenceProperty"
+      },
+      "decision": {
+        "recorded_status": "missing"
+      },
+      "references": []
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::SquishesNullableOneOfReferencePropertyNullBranchFirst",
+      "subject": {
+        "kind": "method",
+        "name": "SquishesNullableOneOfReferencePropertyNullBranchFirst"
       },
       "decision": {
         "recorded_status": "missing"

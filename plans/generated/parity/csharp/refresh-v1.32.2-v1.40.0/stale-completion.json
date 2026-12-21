@@ -1,0 +1,185 @@
+{
+  "version": 1,
+  "count": 7,
+  "by_kind": {
+    "method": 7
+  },
+  "by_priority": {
+    "0": 7
+  },
+  "rows": [
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::AddPropertyForQueryParameter",
+      "kind": "method",
+      "priority": 0,
+      "change": "changed",
+      "source_path": "src/Kiota.Builder/KiotaBuilder.cs",
+      "old_source_path": "src/Kiota.Builder/KiotaBuilder.cs",
+      "recorded_status": "ported",
+      "old_signature": "",
+      "new_signature": "",
+      "old_content_sha256": "0f89a9dce975cdba1476723fbe2cf12c22f30e2af356b2a0b85ad6c0bcd44554",
+      "new_content_sha256": "ae0c028500220238e31cf0780dcb3d5d8e2fb586889b9befaa442879a3f20571",
+      "old_id": null,
+      "reasons": [
+        "content changed"
+      ],
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/openapi_generator/kiota_builder.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::AddRequestBuilderMethodParameters",
+      "kind": "method",
+      "priority": 0,
+      "change": "changed",
+      "source_path": "src/Kiota.Builder/KiotaBuilder.cs",
+      "old_source_path": "src/Kiota.Builder/KiotaBuilder.cs",
+      "recorded_status": "ported",
+      "old_signature": "",
+      "new_signature": "",
+      "old_content_sha256": "bc679f5f45abea97b1f495d0591fbd308090879dc11b1b4331b70054a05c6b4a",
+      "new_content_sha256": "44df1f027a0635ffec2feec7d9a65ec32c34d5ba72e84d6864883793badcc657",
+      "old_id": null,
+      "reasons": [
+        "content changed"
+      ],
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/openapi_generator/codegen/writers/method_writer.cr",
+          "scheme": "path"
+        },
+        {
+          "role": "implementation",
+          "locator": "src/openapi/http/request_info.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::CreateModelDeclarations",
+      "kind": "method",
+      "priority": 0,
+      "change": "changed",
+      "source_path": "src/Kiota.Builder/KiotaBuilder.cs",
+      "old_source_path": "src/Kiota.Builder/KiotaBuilder.cs",
+      "recorded_status": "ported",
+      "old_signature": "",
+      "new_signature": "",
+      "old_content_sha256": "7bb8ec64087dff6f259df127cca21b805c20544073b09879828da0a7556e0689",
+      "new_content_sha256": "60b4cff7206802096a743440bf16e2cebbbd5194bcda5666c4d4390c3034ded5",
+      "old_id": null,
+      "reasons": [
+        "content changed"
+      ],
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/openapi_generator/kiota_builder.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::CreateProperty",
+      "kind": "method",
+      "priority": 0,
+      "change": "changed",
+      "source_path": "src/Kiota.Builder/KiotaBuilder.cs",
+      "old_source_path": "src/Kiota.Builder/KiotaBuilder.cs",
+      "recorded_status": "ported",
+      "old_signature": "",
+      "new_signature": "",
+      "old_content_sha256": "6749c4c67cb79118a06c1dc9a5bf4388d33db56fef4ade852e37f5f001f0a0ee",
+      "new_content_sha256": "765b99520bfe87c66273bb2e208179833c2a8c1759fdfc15e367a8464279d5e0",
+      "old_id": null,
+      "reasons": [
+        "content changed"
+      ],
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/openapi_generator/kiota_builder.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::CreateRequestBuilderClass",
+      "kind": "method",
+      "priority": 0,
+      "change": "changed",
+      "source_path": "src/Kiota.Builder/KiotaBuilder.cs",
+      "old_source_path": "src/Kiota.Builder/KiotaBuilder.cs",
+      "recorded_status": "ported",
+      "old_signature": "",
+      "new_signature": "",
+      "old_content_sha256": "1610fa02c536e56c8be39953c49d6603a8228c54c8c4a7bdfcded527e018c4d9",
+      "new_content_sha256": "84bd0abe0168a6ee283fb9aadbfe37c76c3a287426318430fe51a048786661a7",
+      "old_id": null,
+      "reasons": [
+        "content changed"
+      ],
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/openapi_generator/kiota_builder.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::GetExecutorMethodReturnType",
+      "kind": "method",
+      "priority": 0,
+      "change": "changed",
+      "source_path": "src/Kiota.Builder/KiotaBuilder.cs",
+      "old_source_path": "src/Kiota.Builder/KiotaBuilder.cs",
+      "recorded_status": "ported",
+      "old_signature": "",
+      "new_signature": "",
+      "old_content_sha256": "4f1bc628d1052456aac8c3e42044c51029cb5049a8a23fb088b9d264fc836965",
+      "new_content_sha256": "abd71a1f5fa9657d2ab48196327c67d136d47e83b7b26704a5f4f549a40c70ea",
+      "old_id": null,
+      "reasons": [
+        "content changed"
+      ],
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/openapi_generator/kiota_builder.cr",
+          "scheme": "path"
+        }
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::GetPrimitiveType",
+      "kind": "method",
+      "priority": 0,
+      "change": "changed",
+      "source_path": "src/Kiota.Builder/KiotaBuilder.cs",
+      "old_source_path": "src/Kiota.Builder/KiotaBuilder.cs",
+      "recorded_status": "ported",
+      "old_signature": "",
+      "new_signature": "",
+      "old_content_sha256": "dc30d075762b93e1bf68c5b8e1adcbaac25e850ef806caccd70dbe7026dbb07a",
+      "new_content_sha256": "5d233bf8722800207d3ce222ae8d475bf76010d43b56774ee0156d2817be8d78",
+      "old_id": null,
+      "reasons": [
+        "content changed"
+      ],
+      "references": [
+        {
+          "role": "implementation",
+          "locator": "src/openapi_generator/extensions/schema_extensions.cr",
+          "scheme": "path"
+        }
+      ]
+    }
+  ]
+}

@@ -7,8 +7,8 @@
 
 Crystal port of the Kiota Builder (C#) from
 [microsoft/kiota](https://github.com/microsoft/kiota), vendored at
-`vendor/kiota` (release `v1.32.2`, commit
-`eb0666c77234695508d65c00ab03827733d87557`).
+`vendor/kiota` (release `v1.40.0`, commit
+`baf6a48ac357dd890745fd6fba110510a4f13a41`).
 
 ## Commands
 
@@ -110,7 +110,7 @@ See [docs/resuming.md](docs/resuming.md) for the full resume checklist.
   lives in the SQLite store (`plans/project/`), with the reviewable export at
   `plans/inventory/csharp_baseline.json`; do not copy row status into the plan.
 - The export and store are **current-state** artifacts of the pinned baseline
-  (`vendor/kiota` `v1.32.2`). Re-base them when the target release changes;
+  (`vendor/kiota` `v1.40.0`). Re-base them when the target release changes;
   never append across versions, and use reviewed `refresh`/`migrate` flows
   instead of hand-editing the manifest.
 - Keep the live entrypoint within **200 lines / 16,000 UTF-8 bytes**; inspect
@@ -148,7 +148,7 @@ must be committed as **one** atomic commit before starting the next feature:
 
 For porting features, start with `port:` and a one-line feature name, then
 bullets for what changed, then the upstream revision
-(`microsoft/kiota v1.32.2 (eb0666c77234695508d65c00ab03827733d87557)`). Include
+(`microsoft/kiota v1.40.0 (baf6a48ac357dd890745fd6fba110510a4f13a41)`). Include
 new/changed files, divergences, and the gate results so a new session can
 resume from the commit alone. Non-porting changes (docs, tooling, fixes,
 features) may use the Conventional Commit prefixes in

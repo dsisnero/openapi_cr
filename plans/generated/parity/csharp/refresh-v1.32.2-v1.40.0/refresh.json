@@ -1,0 +1,14 @@
+{
+  "workflow": {
+    "refresh": {
+      "old_manifest": {
+        "path": "plans/generated/parity/csharp/refresh-v1.32.2-v1.40.0/old_manifest.json",
+        "sha256": "ab9086de86847b47b7e7c4b2a2e1392e001f1b661340e139f580d23e1c22b648"
+      },
+      "new_manifest": {
+        "path": "plans/generated/parity/csharp/refresh-v1.32.2-v1.40.0/new_manifest.json",
+        "sha256": "3dd1e91df503795f4afb58f13b5c571603301a89c15c329678fb840088aba579"
+      }
+    }
+  }
+}

@@ -32,8 +32,8 @@ covering the OpenAPI parser/reader, resource grouping, pre-codegen CodeDOM AST,
 and Crystal-only code generation.
 
 **Upstream behavior is the source of truth.** The upstream source is pinned as a
-git submodule at `vendor/kiota` (release `v1.32.2`, commit
-`eb0666c77234695508d65c00ab03827733d87557`). Port behavior first, then express it
+git submodule at `vendor/kiota` (release `v1.40.0`, commit
+`baf6a48ac357dd890745fd6fba110510a4f13a41`). Port behavior first, then express it
 with Crystal idioms.
 
 Key upstream locations:
@@ -92,7 +92,7 @@ See [architecture.md](architecture.md) for the pipeline and directory layout.
 - `examples/` — sample OpenAPI descriptions and example clients
 - `docs/` — architecture, generated-client, authentication and contributor guides
 - `plans/parity.md` — live parity handoff; detail pages live in `plans/parity/`
-- `plans/inventory/*.tsv` — legacy C# parity ledgers for the `v1.32.2` baseline
+- `plans/inventory/*.tsv` — legacy C# parity ledgers for the original `v1.32.2` baseline
 - `vendor/kiota` — pinned upstream submodule (source of truth)
 - `temp/` — ignored scratch output for local generation and experiments
 

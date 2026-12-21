@@ -1,8 +1,10 @@
 # Porting-Parity Migration Record
 
-Status: completed snapshot (2026-12-20). Live handoff: [parity.md](../parity.md).
-This page records the one-time migration from the legacy C# TSV ledgers to the
-versioned `porting-parity` SQLite workflow.
+Status: historical completed snapshot for the original `v1.32.2` baseline
+(2026-12-20; current pin is `v1.40.0`, see
+[vendor-v1.40.0.md](vendor-v1.40.0.md)). Live handoff:
+[parity.md](../parity.md). This page records the one-time migration from the
+legacy C# TSV ledgers to the versioned `porting-parity` SQLite workflow.
 
 ## Tooling and configuration
 
@@ -144,6 +146,6 @@ initialize from the committed export:
 ```bash
 SKILL_DIR="${SKILL_DIR:-$HOME/.config/opencode/skills/porting-parity}"
 PORTING_BIN="$(sh "$SKILL_DIR/scripts/resolve.sh")"
-printf '%s\n' '{"version": 1, "store": "project", "seed": "plans/inventory/csharp_baseline.json"}' > temp/init.json
+printf '%s\n' '{"version": 1, "store": "project", "seed": "plans/inventory/csharp_baseline.json", "completion": true, "reviewed_migration": true}' > temp/init.json
 "$PORTING_BIN" initialize --config porting.json --request temp/init.json
 ```

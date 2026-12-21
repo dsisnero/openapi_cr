@@ -48,7 +48,7 @@ export before running parity gates:
 ```bash
 SKILL_DIR="${SKILL_DIR:-$HOME/.config/opencode/skills/porting-parity}"
 PORTING_BIN="$(sh "$SKILL_DIR/scripts/resolve.sh")"
-printf '%s\n' '{"version": 1, "store": "project", "seed": "plans/inventory/csharp_baseline.json"}' > temp/init.json
+printf '%s\n' '{"version": 1, "store": "project", "seed": "plans/inventory/csharp_baseline.json", "completion": true, "reviewed_migration": true}' > temp/init.json
 "$PORTING_BIN" initialize --config porting.json --request temp/init.json
 ```
 

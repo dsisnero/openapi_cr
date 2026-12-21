@@ -1,0 +1,1552 @@
+{
+  "from": "eb0666c77234695508d65c00ab03827733d87557",
+  "to": "baf6a48ac357dd890745fd6fba110510a4f13a41",
+  "ledger_revision": "eb0666c77234695508d65c00ab03827733d87557",
+  "language": "csharp",
+  "tracked": 745,
+  "compared": 745,
+  "unchanged": 707,
+  "changed": 38,
+  "moved": 0,
+  "retired": 0,
+  "added": 52,
+  "added_outside_scope": 0,
+  "tracked_path_roots": [
+    "src",
+    "tests"
+  ],
+  "files": {
+    "from": "eb0666c77234695508d65c00ab03827733d87557",
+    "to": "baf6a48ac357dd890745fd6fba110510a4f13a41",
+    "changed": 11,
+    "added": 0,
+    "deleted": 0,
+    "renamed": 0,
+    "modified": 11,
+    "by_category": {
+      "source": 8,
+      "tests": 3
+    },
+    "data_files": [],
+    "sample": [
+      {
+        "status": "M",
+        "path": "src/Kiota.Builder/CodeDOM/CodeMethod.cs",
+        "category": "source",
+        "old_path": null
+      },
+      {
+        "status": "M",
+        "path": "src/Kiota.Builder/CodeDOM/CodeNamespace.cs",
+        "category": "source",
+        "old_path": null
+      },
+      {
+        "status": "M",
+        "path": "src/Kiota.Builder/CodeDOM/ProprietableBlock.cs",
+        "category": "source",
+        "old_path": null
+      },
+      {
+        "status": "M",
+        "path": "src/Kiota.Builder/Extensions/OpenApiSchemaExtensions.cs",
+        "category": "source",
+        "old_path": null
+      },
+      {
+        "status": "M",
+        "path": "src/Kiota.Builder/Extensions/OpenApiUrlTreeNodeExtensions.cs",
+        "category": "source",
+        "old_path": null
+      },
+      {
+        "status": "M",
+        "path": "src/Kiota.Builder/KiotaBuilder.cs",
+        "category": "source",
+        "old_path": null
+      },
+      {
+        "status": "M",
+        "path": "src/Kiota.Builder/OpenApiDocumentDownloadService.cs",
+        "category": "source",
+        "old_path": null
+      },
+      {
+        "status": "M",
+        "path": "src/Kiota.Builder/PathSegmenters/CommonPathSegmenter.cs",
+        "category": "source",
+        "old_path": null
+      },
+      {
+        "status": "M",
+        "path": "tests/Kiota.Builder.Tests/Extensions/OpenApiSchemaExtensionsTests.cs",
+        "category": "tests",
+        "old_path": null
+      },
+      {
+        "status": "M",
+        "path": "tests/Kiota.Builder.Tests/Extensions/OpenApiUrlTreeNodeExtensionsTests.cs",
+        "category": "tests",
+        "old_path": null
+      },
+      {
+        "status": "M",
+        "path": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs",
+        "category": "tests",
+        "old_path": null
+      }
+    ]
+  },
+  "units": [
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::AddPropertyForQueryParameter",
+      "change": "changed",
+      "priority": 0,
+      "recorded_status": "ported",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "0f89a9dce975cdba1476723fbe2cf12c22f30e2af356b2a0b85ad6c0bcd44554",
+      "new_content_sha256": "ae0c028500220238e31cf0780dcb3d5d8e2fb586889b9befaa442879a3f20571",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::AddRequestBuilderMethodParameters",
+      "change": "changed",
+      "priority": 0,
+      "recorded_status": "ported",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "bc679f5f45abea97b1f495d0591fbd308090879dc11b1b4331b70054a05c6b4a",
+      "new_content_sha256": "44df1f027a0635ffec2feec7d9a65ec32c34d5ba72e84d6864883793badcc657",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::CreateModelDeclarations",
+      "change": "changed",
+      "priority": 0,
+      "recorded_status": "ported",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "7bb8ec64087dff6f259df127cca21b805c20544073b09879828da0a7556e0689",
+      "new_content_sha256": "60b4cff7206802096a743440bf16e2cebbbd5194bcda5666c4d4390c3034ded5",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::CreateProperty",
+      "change": "changed",
+      "priority": 0,
+      "recorded_status": "ported",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "6749c4c67cb79118a06c1dc9a5bf4388d33db56fef4ade852e37f5f001f0a0ee",
+      "new_content_sha256": "765b99520bfe87c66273bb2e208179833c2a8c1759fdfc15e367a8464279d5e0",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::CreateRequestBuilderClass",
+      "change": "changed",
+      "priority": 0,
+      "recorded_status": "ported",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "1610fa02c536e56c8be39953c49d6603a8228c54c8c4a7bdfcded527e018c4d9",
+      "new_content_sha256": "84bd0abe0168a6ee283fb9aadbfe37c76c3a287426318430fe51a048786661a7",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::GetExecutorMethodReturnType",
+      "change": "changed",
+      "priority": 0,
+      "recorded_status": "ported",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "4f1bc628d1052456aac8c3e42044c51029cb5049a8a23fb088b9d264fc836965",
+      "new_content_sha256": "abd71a1f5fa9657d2ab48196327c67d136d47e83b7b26704a5f4f549a40c70ea",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::GetPrimitiveType",
+      "change": "changed",
+      "priority": 0,
+      "recorded_status": "ported",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "dc30d075762b93e1bf68c5b8e1adcbaac25e850ef806caccd70dbe7026dbb07a",
+      "new_content_sha256": "5d233bf8722800207d3ce222ae8d475bf76010d43b56774ee0156d2817be8d78",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/Extensions/OpenApiSchemaExtensions.cs::method::FlattenEmptyEntries",
+      "change": "changed",
+      "priority": 2,
+      "recorded_status": "missing",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "99d59059f332fa728e6f54d6f7026612bce29b41df01e8875313657621e91c50",
+      "new_content_sha256": "34a070217b307ec303e2c9b4f5f8394f8567d856026f1b0cbe11fd9bc6b49411",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/Extensions/OpenApiSchemaExtensions.cs::method::IsSemanticallyMeaningful",
+      "change": "changed",
+      "priority": 2,
+      "recorded_status": "missing",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "768de561d22a6ff9655b6b54620e56cec6de96b2a459ff78198835c42ea5014f",
+      "new_content_sha256": "2240b0025af8d775fe6519a96d5788ee5b79dcb8c091b5637220953746fd696e",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/Extensions/OpenApiSchemaExtensions.cs::method::MergeSingleExclusiveUnionInheritanceOrIntersectionSchemaEntries",
+      "change": "changed",
+      "priority": 2,
+      "recorded_status": "missing",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "d3cd65faedaed9e3e9c7fd7e5ae72e2ef78da46ae4d9e7c676af278f2ad62f96",
+      "new_content_sha256": "5e71fa023204c494d7b27abc916ea2eb335c3ca470234ab3235a229f0af84669",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/Extensions/OpenApiSchemaExtensions.cs::method::MergeSingleInclusiveUnionInheritanceOrIntersectionSchemaEntries",
+      "change": "changed",
+      "priority": 2,
+      "recorded_status": "missing",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "30ca7769c3ed7d95a704e9183ca28b864cdb48295fc1998849c2e2ca7f1bb6b8",
+      "new_content_sha256": "c5f76e72a750fe770bb23016af763fc636a5b4eddaad1d47cca536f731b0bae0",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/Extensions/OpenApiUrlTreeNodeExtensions.cs::method::GetNamespaceFromPath",
+      "change": "changed",
+      "priority": 2,
+      "recorded_status": "missing",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "44ab329ec0b1527ee256a60d2839501087b495670bfa2afa730e547887b8ec6a",
+      "new_content_sha256": "90ec437931529dfa7b6f2ab7ec1032895643ae6fd5a39586c7d24b77e0d52e8e",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/Extensions/OpenApiUrlTreeNodeExtensions.cs::method::GetNodeNamespaceFromPath",
+      "change": "changed",
+      "priority": 2,
+      "recorded_status": "missing",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "35f39f8a7bb097ad29ba0750facceeed512a9a095a5fbf052deaa79f70cb9042",
+      "new_content_sha256": "733aa69e650e96aa913449c482de24d2f16265f885696b5aca4c9cdbbf7a07f8",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/Extensions/OpenApiUrlTreeNodeExtensions.cs::method::GetUrlTemplate",
+      "change": "changed",
+      "priority": 2,
+      "recorded_status": "missing",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "8dcccfc5764e49ee5edd2572b1037bcdd92010e52f1907edb1c06fb7cc91ff2a",
+      "new_content_sha256": "b03f10cef91e7ec2d292f9357fe8512ace9fedf01d48986f846bf03258a07bed",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/Extensions/OpenApiUrlTreeNodeExtensions.cs::method::descriptionCleanupRegex",
+      "change": "changed",
+      "priority": 2,
+      "recorded_status": "missing",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "8448ba28358eb560fced57076eda1efcc40213818d59e3e0d63ffc16f4b15844",
+      "new_content_sha256": "d671b3091693655636b04354cecc4e50ba45063ef2078c2af3365cd598ae482b",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::AddModelClass",
+      "change": "changed",
+      "priority": 2,
+      "recorded_status": "missing",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "1fc0d1b74bfdcf8f677569eaaff5b23e9371004bd857a58f0b08e8c69acc4a11",
+      "new_content_sha256": "3d74de0424f9d88724bfd604ea85fd435a792496549431d9a47840e6699b3a0b",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::ApplyLanguageRefinementAsync",
+      "change": "changed",
+      "priority": 2,
+      "recorded_status": "missing",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "921d0f97c3a87ccc7a957a9fdb19ede6d3d0f2a96f49fb5e7de9110a4399c821",
+      "new_content_sha256": "d0e9947b869127f1b304fb7c55961038de99211d6a5a16faee3ae17c63c04b57",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::CleanOutputDirectoryAsync",
+      "change": "changed",
+      "priority": 2,
+      "recorded_status": "missing",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "966d0a20718980738eef63f73a59eb734d00b5a0e4cad6d070abce5a501e99ea",
+      "new_content_sha256": "3b1253ebb628eca0c5f035771d1221b0e5566c931bf1b6698bbff6d099411713",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::CleanUpInternalState",
+      "change": "changed",
+      "priority": 2,
+      "recorded_status": "missing",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "5f24332213483bdd23f28bc7f2232a92b5284e6372285d8af5806e3f5bd51f04",
+      "new_content_sha256": "51a3782e689fe6b6a4b38d04e0a9f7018e03212d7ac63fa6b5cfb8f5e75e8c8b",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::CleanupOperationIdForPlugins",
+      "change": "changed",
+      "priority": 2,
+      "recorded_status": "missing",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "4655b491b3f919a64623451ec7967d260a78133a84855d48201727396d3af956",
+      "new_content_sha256": "06a59fa0e96b968a776739da26420036e1ae38d14e0a1a660e7b1370503d8852",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::CreateCollectionModelDeclaration",
+      "change": "changed",
+      "priority": 2,
+      "recorded_status": "missing",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "528720212a9a1f7958c68031868a60f1cbabb5c03e9fc34aa6e221af271e65dc",
+      "new_content_sha256": "ee16ebdc16c803cf0912e1d4867a81aa969e396ec9e9d3d154ef60c337ee327a",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::CreateComposedModelDeclaration",
+      "change": "changed",
+      "priority": 2,
+      "recorded_status": "missing",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "ee6e5aeded9cf103e0e9123993b1c9e77cf65be821ff6fac056d3acb61551427",
+      "new_content_sha256": "63f853f80f4179dd99c596de6428ec55435a80a6f0eda19ac43c56084c0ed193",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::CreateInheritedModelDeclaration",
+      "change": "changed",
+      "priority": 2,
+      "recorded_status": "missing",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "3a38c338842e7eed8e4f837f87932d1d014ecdd78c70588641b24a8d3db8c3bc",
+      "new_content_sha256": "f0e36aa741c512c6898a265cb99c6b4bbd6dffa8a8ae637ee66d13c68a403a3d",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::CreateInheritedModelDeclarationAndType",
+      "change": "changed",
+      "priority": 2,
+      "recorded_status": "missing",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "5dd2352e82d929db04ffd7786648cd1f9f4cbd949d168a63c64af3ac8a51bbc6",
+      "new_content_sha256": "9f0d1a38ac0d81035aa8d07ba133832c03b0437bde3428e83524a863d528e4cd",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::CreateModelDeclarationAndType",
+      "change": "changed",
+      "priority": 2,
+      "recorded_status": "missing",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "c371a072af4b26cf763079483ba42ae6fe397f7184b7089d1f815cc8dfa7c98a",
+      "new_content_sha256": "e28c783a1fd4315d00305f9d586fff7c4009bb6a4caf7a7224768335dd5d5bbd",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::CreatePropertiesForModelClass",
+      "change": "changed",
+      "priority": 2,
+      "recorded_status": "missing",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "be6473309c85ed63ac6d91a201f50eac9b224749a8f69b888159a6390b8e734f",
+      "new_content_sha256": "33c3959ea39ca7c38d568c275e0bb27c6e49aa2952298a61ba4e940e9b681b99",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::CreateSourceModel",
+      "change": "changed",
+      "priority": 2,
+      "recorded_status": "missing",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "639faf8785dbd7a5d1648ced475ca45d39852b1aa61841ce9035fe770aa8f3a5",
+      "new_content_sha256": "41b011c5961ef2a09306f581bc235b1f699cfdae370f163575b672f28e11274f",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::FilterPathsByPatterns",
+      "change": "changed",
+      "priority": 2,
+      "recorded_status": "missing",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "2ec591a1b37aecdf27a5f9c6b4ae1a771920254c1dc18fc5c95f2043f4c659c7",
+      "new_content_sha256": "f8f6a392648968f12cfd435e5f39e816b207578f3f72c10a193c2413348bdf50",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::GetApiManifestDetailsAsync",
+      "change": "changed",
+      "priority": 2,
+      "recorded_status": "missing",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "2a1d89a91c37055a8e64e771d8405eb9d72caa33576bd95e9cc993f21148efa6",
+      "new_content_sha256": "1238a085c858fdfb12be91ffe512af2e0853ffdffb2bc18d95742fa68bd8fdfd",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::GetExecutorMethodDefaultReturnType",
+      "change": "changed",
+      "priority": 2,
+      "recorded_status": "missing",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "739bb612c102be527a622603faf99dd617f69fe82a1c84da889c7ea398c4ecb5",
+      "new_content_sha256": "404db8c18bbfd6a723d3013133d84d7befc956fc771a06cdbf41d6bf5552b6c1",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::SetApiRootUrl",
+      "change": "changed",
+      "priority": 2,
+      "recorded_status": "missing",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "11135deaea12717c015f96213b4a3f2ad6143273d267458b00fa2bfcc28149a5",
+      "new_content_sha256": "b4a753a41795ea1e3cffe56324f2dc6fd8ecc3a6e492f99536d6bf63d84f2ff5",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::TrimInheritedModels",
+      "change": "changed",
+      "priority": 2,
+      "recorded_status": "missing",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "cfc16155f04e914ea34c4162d397367d71f76fd186424edf2998726845809dc2",
+      "new_content_sha256": "12ea7d45cf68a1dfc548c9d9220b89997ce633a544885a762d4824e7858d3cd0",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/OpenApiDocumentDownloadService.cs::method::GetDocumentWithResultFromStreamAsync",
+      "change": "changed",
+      "priority": 2,
+      "recorded_status": "missing",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "f97198d311249b546fbf9e34ca73db16d421433092e3b79dbc14eebf8a2c8b67",
+      "new_content_sha256": "5a61dfcd0526b2795fe0ed8f5d86b1fb2eb3ffb711f3e23228476deaffbe0649",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/OpenApiDocumentDownloadService.cs::method::LoadStreamAsync",
+      "change": "changed",
+      "priority": 2,
+      "recorded_status": "missing",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "afe9d391ba5a1106a7b6df306830e3dcc15736adeaad269638a94e70d1f0acb7",
+      "new_content_sha256": "42592540cb152e5ca75c18c9bc191866eb76cf343c468bcfbb274a7f17c80fd1",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/PathSegmenters/CommonPathSegmenter.cs::method::GetPath",
+      "change": "changed",
+      "priority": 2,
+      "recorded_status": "missing",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "0f6a0111ae6c38b4ce9ba63d8625ffb1ec6dfacf8f1dd91bd84142e9de4c5ae9",
+      "new_content_sha256": "d5a4a47674b0cc8f44e2a10c962fc5e0995692c4ddc0e0ce1e66aa9b102f09ea",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/Extensions/OpenApiSchemaExtensionsTests.cs::method::IsIntersection",
+      "change": "changed",
+      "priority": 2,
+      "recorded_status": "missing",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "4b229c816dae304b0a4ee5114881c724d478d904e8a73add9fc0513aecf06cec",
+      "new_content_sha256": "6ff27e9b59f78e5c0427ee3be26cf4a142e7f58aa96bd2e9e064276ce84a6eb2",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::ParsesKiotaExtensionAsync",
+      "change": "changed",
+      "priority": 2,
+      "recorded_status": "missing",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "890ae09920c0626efeeec6a11042db12f43002810e8464dc64d8550760e8f2d1",
+      "new_content_sha256": "7c647794002efbf5b4814cc0da5d86ec883782962afd22d149e59f1a9f47b576",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::SupportsExternalReferences",
+      "change": "changed",
+      "priority": 2,
+      "recorded_status": "missing",
+      "kind": "method",
+      "old_signature": "",
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": "fe8d1fa6bae8412d88f6048a600b003925f03adf466f90f7658869390ae517ef",
+      "new_content_sha256": "af7c6d39e28aed139d3ed71160996cac4aba1af48258a80deb7fa92aa5c2d873",
+      "reasons": [
+        "content changed"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/CodeDOM/CodeNamespace.cs::method::HasClassNamedAfterItself",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "2f95ae170341a1501de48bfd1b8b19c4cc27738af36feb61c9c9d265d230e195",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/CodeDOM/ProprietableBlock.cs::method::AddTypeParameter",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "ed341ff91d0e1c286740dc9c18a46403ccfcba42d24af61c3bb2bf62975fcb49",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/Extensions/OpenApiSchemaExtensions.cs::method::IsNullOnly",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "bdad60b36ad939d8ae03ef5ea785fcb1e52a429a64a8e7ec6a975e79209060fe",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/Extensions/OpenApiUrlTreeNodeExtensions.cs::method::DisambiguateStaticSegments",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "4a244d079df54b3cebd71044c20ca893021cc3ce746203630f216abafca6eddf",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/Extensions/OpenApiUrlTreeNodeExtensions.cs::method::NeedsExplodedExpansion",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "93054bd6ef419c310106c47bb400c25f2991ec4b862965540c4eaa11419a2e82",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::AddDynamicBindingTypeParameters",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "d74ba685d9ea113a7fd3603d670a0ab42a41d844aaf90d5306f4f691ce7b8e3d",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::ContainsDynamicReference",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "4cd4a8a37f375470af5a2c959b4f87c3d2f842679776ec6e238d7b7a940ddda3",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::CreateInheritedModelDeclarationCore",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "c26c8551a3efc5547549f3f4e8196616a56276d42496c5bd85c99819cd0104d2",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::CreateWebhookModels",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "f430fcd60a1b50d5121da8e941ba641159923aec52d278572a1f0dc49198892d",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::ExtractAnchorName",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "70aae9e0504b5ab9348f6bcfe85a61693ee4ceccad5fe7d39a3ae2db70df6769",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::GetActiveDynamicBindingSuffix",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "241ea2dd148bc738225b4b3b2717595dc280823821951ecfeaa327165a7ad099",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::GetClassNameNotUsedByComponent",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "2d1dda45e2e03106290ea61c472110fabed66e6d0735bb6642a6e5e8676fd684",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::GetComponentModelNames",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "bc9412b21a924c036bb416a0faacc85be95a370ca88cc417b81384ad3899752f",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::GetDerivedPluginOperationId",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "ec0c3b3b2d246f4de823793ab52ca3e54cbdbe3b3790b2dfa7d4b392dd1456c0",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::GetModelClassDescription",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "f53af037ec7ead6cc212fde462e04c6b72634fe48154d287dc6caa5866d38a40",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::LogInvalidDefaultValue",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "a0f65fbc858a4e0fe190b51584b2c68e6fca0e659a975eb368d2ceda31803994",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::SetPropertyDefaultValue",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "7a8403d2ff66e359b8ebd199ca8051087fa436c37abb9620ee311e418c33ff3c",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::TrackWebhookModels",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "a1c8c83d5395ffb1ef0816e385843b64b1ef090527a2337cead970b5267d0192",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::TryGetDynamicBindingSuffix",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "a50d891a90ccf1ed7ebb873ebb9a06d073255892ae0fc9f6515ac3f979714324",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::TryNormalizeStringDefaultValue",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "47b77572a1ebf614b4ff275825a84aa4a662b30a3571753fc71c1a12e92480ff",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::UnmarkDerivedErrorDefinitions",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "70bc2d94fe079dfebe0d86a1b6f4ac4aa287bc336a47cf8a7d9941330abf1e1a",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::UnwrapQueryParameterSchema",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "b0d1fd2bee4f412923fca38618a3e624db638e0ac4b5fca81348a64af1246453",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::method::ValidateWorkspaceOutputPath",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "9a81a9d3e630faa4b471e6e3fb7531d929b0f54e6bf02e8a359efe97bce4b70e",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/KiotaBuilder.cs::type::DynamicScopeFrame",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "type",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": null,
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/OpenApiDocumentDownloadService.cs::method::CreateExternalReferencesClient",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "6700cdc3a0c410438cd9eb192c4d0dfde2e699fa1e679497db49de6d08ac88ec",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "src/Kiota.Builder/OpenApiDocumentDownloadService.cs::method::LogOpenApiParsingCriticalError",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "188abea465ca701c8ba6f13beee2c2c8bcbb1b20730fe4633640417c17d248a6",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/Extensions/OpenApiUrlTreeNodeExtensionsTests.cs::method::CleanupDescriptionStripsLineTerminators",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "66522d34e22f633d870b0f1ad80977c735ba280046e713afdb12b435e73461dd",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/Extensions/OpenApiUrlTreeNodeExtensionsTests.cs::method::GeneratesExplodedSyntaxForRequiredExplodedArrayQueryParameter",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "64c0c6be98839895eaed3d7146e1ab38fd0648712acd849312cc46f58a4b6adf",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/Extensions/OpenApiUrlTreeNodeExtensionsTests.cs::method::GeneratesRequiredScalarAndRequiredExplodedArrayAndOptionalMix",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "5b0a103ee2d66d5389187601bed24077357a96353d0ddd326b81f481117eb2b7",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/Extensions/OpenApiUrlTreeNodeExtensionsTests.cs::method::KeepsExplodedSyntaxForOptionalExplodedArrayQueryParameter",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "05426518c4aa3a2fccf289758e7bae96aa41bc222dc7a546edd2c7d4b14fde6f",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/Extensions/OpenApiUrlTreeNodeExtensionsTests.cs::method::KeepsRequiredSyntaxForRequiredScalarQueryParameterWithExplode",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "515dcd2ca20895c12dcd056c12565adf1b38cb2009d923a6d1f85cc527a61ee3",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::AllOfInheritanceModelReferencedViaComposedTypeKeepsItsPropertiesAsync",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "514bd438e4a979b573e3ab45998e04beac9627d446c8fb9248006107b22b31c6",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::DoesntMarkErrorDefinitionDerivingFromAnotherErrorDefinitionAsync",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "920da4139b281e88b4be67f66877ff5ae6fa8435151779bcc5ad308568ee7d94",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::GeneratesModelsForInlineWebhookSchemasAsync",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "301abfc3ddf023ed4f86f274f5f6a4219c5dd7b64c2f224f35dabdbdaf9f40f3",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::GeneratesModelsReferencedByWebhookSchemasAsync",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "887defc07914cbee58abbeadd6b80c8c548f09ec49384798d73620fa911c2cea",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::GeneratesVoidReturnTypeForHeadRequests",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "c5ff0ca2190acd60e2dd78f0959f00ed8970104bea7f2205beb065a2d4325788",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::InlinePropertySchemaDoesNotOverwriteComponentWithTheSameNameAsync",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "5ae44f6542ddacbd6042682a3a40d5dba250fcb8f5ba70fddd7a4c17d08e22e7",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::InlinePropertySchemaSuffixDoesNotTakeASiblingInlinePropertyNameAsync",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "013dc8e4025c5a6f3eb16c24dc279b60ff2f9b117fe2896c834ba74067805eb1",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::KeepsBaseClassOfErrorDefinitionDerivingFromAnotherErrorDefinitionAsync",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "5d38e557ee17c272726b5015a4f065d186bf71704221784c969f6a2aaae77413",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::KeepsErrorDefinitionDerivingFromANonErrorBaseAsync",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "a7cd337321a71fe0c856f71b7378edcea27e1f5615b331742d326fd1e3715531",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::MarksTheNavigationPropertyToADeprecatedPathAsync",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "32a96cba673048ea99f3ced2ee425c8c45521ce65ae3bd61989dd18f3d08f691",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::ModelClassDescriptionIgnoresReferenceLevelDescriptionAsync",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "c8c6f4c51b733e942b2aa704ea52807fc92274b7e9d71260f527afda1a941658",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::ModelClassDescriptionUsesReferenceTargetDescriptionAsync",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "ca0ab094f76e38437f758f8d803f156c87bd099a2afb326a3d045e8a5809d9d6",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::NormalizesCompatiblePrimitiveDefaultsAndOmitsInvalidOnes",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "4f5afa108bb462dbc544041a78a379cf270ba0bd52e3d591d6ababb31843739e",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::NumericStringScalarUnionsMapToNumericTypes",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "ae9c2c9388fdd37fa7bb3188788b6f48ae6385b1897c9458b9c2ad0d414633c4",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::PreservesMultiMemberOneOfWithNull",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "49ca4bad9ccf683f3ac52ec7e1f2bd4de2c06ddc5635af326fc504fa868077f9",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::RegistersModelLifecycleBeforePublishingClass",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "1108385c13f53760d820d5ff6d4deb4237124b2d4cbc8ac95785d90108842c04",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::SanitizesGenerationConfigurationFromKiotaExtensionAsync",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "a60bf755eb93b3489b549079b1a6cce0a6943974fdee92d2f99ec42669e92d95",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::SingleUnionPreservesInheritedPropertiesAsync",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "a43135813a42d01f7aefd16879aa3eb8ae3ad32dcc7e0c506261e7b6c362805e",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::SquishesLonelyNullablesOneOf",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "fa4941dcd117fd3627b1af073cf3aa829d3e16e161d64f6f2207a03f8db4b566",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::SquishesNullableOneOfReferenceProperty",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "395a0ef0a48e18c89f599fbe3a6c0a91e1f295c4dc3e6b8dd399e8cb82fb02ee",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    },
+    {
+      "id": "tests/Kiota.Builder.Tests/KiotaBuilderTests.cs::method::SquishesNullableOneOfReferencePropertyNullBranchFirst",
+      "change": "added",
+      "priority": 3,
+      "recorded_status": null,
+      "kind": "method",
+      "old_signature": null,
+      "new_signature": "",
+      "old_id": null,
+      "in_scope": true,
+      "old_content_sha256": null,
+      "new_content_sha256": "9bda9c7f485d998ba8b1a318fc26405ddc15f74d7f98ccec0d4b24f4fc490404",
+      "reasons": [
+        "new upstream declaration outside the ledger"
+      ]
+    }
+  ],
+  "emit_refresh": {
+    "dir": "/Volumes/extreme_ssd/repos/github.com/dsisnero/openapi_cr/plans/generated/parity/csharp/refresh-v1.32.2-v1.40.0",
+    "refresh": "/Volumes/extreme_ssd/repos/github.com/dsisnero/openapi_cr/plans/generated/parity/csharp/refresh-v1.32.2-v1.40.0/refresh.json",
+    "proposal": "/Volumes/extreme_ssd/repos/github.com/dsisnero/openapi_cr/plans/generated/parity/csharp/refresh-v1.32.2-v1.40.0/proposal.json",
+    "migrate": null,
+    "stale_completion": "/Volumes/extreme_ssd/repos/github.com/dsisnero/openapi_cr/plans/generated/parity/csharp/refresh-v1.32.2-v1.40.0/stale-completion.json",
+    "old_sha256": "ab9086de86847b47b7e7c4b2a2e1392e001f1b661340e139f580d23e1c22b648",
+    "new_sha256": "3dd1e91df503795f4afb58f13b5c571603301a89c15c329678fb840088aba579",
+    "proposal_sha256": "6bc3b43efd0af615a0ed3e698b0b7f65802aca5cb65e711bd036385f5c560cae"
+  }
+}
