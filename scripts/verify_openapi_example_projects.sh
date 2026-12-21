@@ -48,7 +48,8 @@ if run_project azure; then
   echo "==> azure (generated AzureResources client + CLI wrapper)"
   require_path azure/spec
   require_path azure/src/main.cr
-  require_path azure/openapi/resources.json
+  require_path azure/openapi/specification/resources/resource-manager/Microsoft.Resources/resources/stable/2021-04-01/resources.json
+  require_path azure/openapi/specification/common-types/resource-management/v1/types.json
   require_path azure/src/generated/azure_resources.cr
   (cd "$examples_root" && crystal spec azure/spec)
   (cd "$examples_root" && crystal build azure/src/main.cr -o "$tmp_dir/azure")

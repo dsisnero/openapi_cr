@@ -160,9 +160,11 @@ per-project build/run commands (Azure, GitHub, Petstore, Microsoft Graph,
 bounded clients, union fixtures) and token requirements. `make examples`
 regenerates the generated clients in `../openapi_examples/<server>/src` using
 the current worktree. The Azure CLI uses a generated `AzureResources` client
-from `../openapi_examples/azure/openapi/resources.json` (regenerate with
-`make -C ../openapi_examples/azure generate`), and the local `examples/*.cr`
-scripts use the generated `LocalGraphClient` from
+from the official Azure Resource Manager schema downloaded into
+`../openapi_examples/azure/openapi/specification/` with `openapi download`
+(refresh with `make -C ../openapi_examples/azure update-schema`, regenerate
+with `make -C ../openapi_examples/azure generate`), and the local
+`examples/*.cr` scripts use the generated `LocalGraphClient` from
 `examples/msgraph/local_examples.json`. For a bounded client that is fast to
 compile and suitable for a focused smoke test, invoke the CLI with
 `-i '/path#METHOD'`. Keep an example program outside the generated output so

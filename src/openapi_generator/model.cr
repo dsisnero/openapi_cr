@@ -269,6 +269,7 @@ module OpenApiGenerator
       property paths : Hash(String, OpenApiPathItem)?
       property components : OpenApiComponents?
       property definitions : Hash(String, OpenApiSchema)?
+      property parameters : Hash(String, OpenApiParameter)?
       property tags : Array(OpenApiTag)?
 
       def base_path : String?
@@ -292,14 +293,15 @@ module OpenApiGenerator
       # component parameter references before the code-generation pipeline uses
       # operation and path-item parameters.
       def resolve_component_parameter_references! : Nil
-        component_parameters = components.try(&.parameters)
-        return unless component_parameters
+        component_parameters = components.try(&.parameters) || {} of String => OpenApiParameter
+        swagger_parameters = parameters || {} of String => OpenApiParameter
+        return if component_parameters.empty? && swagger_parameters.empty?
 
         paths.try do |path_items|
           path_items.each_value do |path_item|
-            path_item.parameters = resolve_parameter_references(path_item.parameters, component_parameters)
+            path_item.parameters = resolve_parameter_references(path_item.parameters, component_parameters, swagger_parameters)
             path_item.operations.each_value do |operation|
-              operation.parameters = resolve_parameter_references(operation.parameters, component_parameters)
+              operation.parameters = resolve_parameter_references(operation.parameters, component_parameters, swagger_parameters)
             end
           end
         end
@@ -313,14 +315,19 @@ module OpenApiGenerator
       private def resolve_parameter_references(
         parameters : Array(OpenApiParameter)?,
         component_parameters : Hash(String, OpenApiParameter),
+        swagger_parameters : Hash(String, OpenApiParameter),
       ) : Array(OpenApiParameter)?
         parameters.try do |items|
           items.map do |parameter|
             ref = parameter.ref
-            next parameter unless ref && ref.starts_with?("#/components/parameters/")
+            next parameter unless ref
 
-            component_name = ref.rpartition('/').last
-            target = component_parameters[component_name]?
+            parameter_name = ref.rpartition('/').last
+            target = if ref.starts_with?("#/components/parameters/")
+                       component_parameters[parameter_name]?
+                     elsif ref.starts_with?("#/parameters/")
+                       swagger_parameters[parameter_name]?
+                     end
             next parameter unless target
 
             resolved = OpenApiParameter.from_json(target.to_json)

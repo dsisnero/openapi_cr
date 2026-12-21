@@ -114,15 +114,30 @@ module OpenApiGenerator
       end
     end
 
+    # ameba:disable Metrics/CyclomaticComplexity
     private def resolve_external_reference(reference : String, source : String, root : Hash(String, JSON::Any), cache : Hash(String, JSON::Any), resolving : Set(String)) : String?
-      path, fragment = reference.split("#", 2)
-      return nil if path.empty? || fragment.nil?
-      parts = fragment.to_s.split('/').reject(&.empty?)
-      return nil unless parts.size == 3 && parts[0] == "components"
+      reference_parts = reference.split("#", 2)
+      return nil if reference_parts.size < 2
+      path = reference_parts[0]
+      fragment = reference_parts[1]
+      return nil if path.empty? || fragment.empty?
+
+      parts = fragment.split('/').reject(&.empty?)
+      if parts.size == 3 && parts[0] == "components"
+        bucket_name = parts[1]
+        definition_name = parts[2]
+        local_reference = "#/components/#{bucket_name}/#{definition_name}"
+      elsif parts.size == 2
+        bucket_name = parts[0]
+        definition_name = parts[1]
+        local_reference = "#/#{bucket_name}/#{definition_name}"
+      else
+        return nil
+      end
 
       target_source = resolve_source_path(path, source)
       reference_key = "#{target_source}##{fragment}"
-      return "#/components/#{parts[1]}/#{parts[2]}" if resolving.includes?(reference_key)
+      return local_reference if resolving.includes?(reference_key)
 
       target = cache[target_source]? || begin
         loaded = parse_json_document(read(target_source), target_source)
@@ -135,23 +150,38 @@ module OpenApiGenerator
       resolving << reference_key
       begin
         resolve_node(target, target_source, root, cache, resolving)
-        target_components = target.as_h["components"]?.try(&.as_h?)
-        target_bucket = target_components.try { |components| components[parts[1]]?.try(&.as_h?) }
-        definition = target_bucket.try(&.[parts[2]]?)
-        raise ArgumentError.new("Could not resolve external reference #{reference} from #{source}") unless definition
+        target_hash = target.as_h
+        target_bucket = if parts.size == 3
+                          target_hash["components"]?.try(&.as_h?).try { |components| components[bucket_name]?.try(&.as_h?) }
+                        else
+                          target_hash[bucket_name]?.try(&.as_h?)
+                        end
+        unless target_bucket && target_bucket.has_key?(definition_name)
+          raise ArgumentError.new("Could not resolve external reference #{reference} from #{source}")
+        end
 
-        root_components = root["components"]?.try(&.as_h?) || begin
-          components = {} of String => JSON::Any
-          root["components"] = JSON::Any.new(components)
-          components
+        root_bucket = if parts.size == 3
+                        root_components = root["components"]?.try(&.as_h?) || begin
+                          components = {} of String => JSON::Any
+                          root["components"] = JSON::Any.new(components)
+                          components
+                        end
+                        root_components[bucket_name]?.try(&.as_h?) || begin
+                          bucket = {} of String => JSON::Any
+                          root_components[bucket_name] = JSON::Any.new(bucket)
+                          bucket
+                        end
+                      else
+                        root[bucket_name]?.try(&.as_h?) || begin
+                          bucket = {} of String => JSON::Any
+                          root[bucket_name] = JSON::Any.new(bucket)
+                          bucket
+                        end
+                      end
+        target_bucket.each do |name, value|
+          root_bucket[name] ||= JSON.parse(value.to_json)
         end
-        root_bucket = root_components[parts[1]]?.try(&.as_h?) || begin
-          bucket = {} of String => JSON::Any
-          root_components[parts[1]] = JSON::Any.new(bucket)
-          bucket
-        end
-        root_bucket[parts[2]] ||= JSON.parse(definition.to_json)
-        "#/components/#{parts[1]}/#{parts[2]}"
+        local_reference
       ensure
         resolving.delete(reference_key)
       end

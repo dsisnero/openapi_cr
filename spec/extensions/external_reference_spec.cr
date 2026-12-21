@@ -133,6 +133,94 @@ describe OpenApiDocumentDownloadService do
     end
   end
 
+  it "loads Swagger 2 external definitions and parameters and ignores non-reference links" do
+    directory = File.tempname("openapi_swagger_external_reference", "")
+    Dir.mkdir(directory)
+    root_path = File.join(directory, "resources.json")
+    File.write(File.join(directory, "types.json"), <<-JSON)
+      {
+        "swagger": "2.0",
+        "info": {"title": "Types", "version": "1.0"},
+        "paths": {},
+        "definitions": {
+          "ErrorResponse": {
+            "type": "object",
+            "properties": {
+              "additionalInfo": {
+                "type": "array",
+                "items": {"$ref": "#/definitions/ErrorAdditionalInfo"}
+              }
+            }
+          },
+          "ErrorAdditionalInfo": {
+            "type": "object",
+            "properties": {"info": {"type": "object"}}
+          }
+        },
+        "parameters": {
+          "ApiVersionParameter": {
+            "name": "api-version",
+            "in": "query",
+            "required": true,
+            "type": "string"
+          }
+        }
+      }
+    JSON
+    File.write(root_path, <<-JSON)
+      {
+        "swagger": "2.0",
+        "info": {"title": "Resources", "version": "2021-04-01"},
+        "host": "management.azure.com",
+        "schemes": ["https"],
+        "paths": {
+          "/subscriptions/{subscriptionId}/resourcegroups": {
+            "get": {
+              "operationId": "ResourceGroups_List",
+              "parameters": [
+                {"$ref": "./types.json#/parameters/ApiVersionParameter"},
+                {"$ref": "#/parameters/SubscriptionIdParameter"}
+              ],
+              "responses": {
+                "200": {
+                  "description": "OK",
+                  "schema": {"$ref": "./types.json#/definitions/ErrorResponse"}
+                }
+              },
+              "x-ms-examples": {
+                "list": {"$ref": "./examples/list.json"}
+              }
+            }
+          }
+        },
+        "parameters": {
+          "SubscriptionIdParameter": {
+            "name": "subscriptionId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        }
+      }
+    JSON
+
+    begin
+      document = OpenApiDocumentDownloadService.new.load(root_path)
+      definitions = document.definitions.not_nil!
+      definitions.has_key?("ErrorResponse").should be_true
+      definitions.has_key?("ErrorAdditionalInfo").should be_true
+      document.parameters.not_nil!.has_key?("SubscriptionIdParameter").should be_true
+
+      operation = document.paths.not_nil!["/subscriptions/{subscriptionId}/resourcegroups"].get.not_nil!
+      operation.responses.not_nil!["200"].schema.not_nil!.ref.should eq("#/definitions/ErrorResponse")
+
+      document.resolve_component_parameter_references!
+      operation.parameters.not_nil!.map(&.name).should eq(["api-version", "subscriptionId"])
+    ensure
+      FileUtils.rm_rf(directory)
+    end
+  end
+
   it "resolves a relative component reference from a remote document" do
     server = HTTP::Server.new do |context|
       context.response.content_type = "application/json"

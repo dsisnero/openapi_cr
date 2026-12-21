@@ -113,8 +113,10 @@ crystal build msgraph_messages/src/main.cr -o bin/msgraph_messages
 See [`../openapi_examples/README.md`](../openapi_examples/README.md) for the
 project-by-project build/run instructions and token requirements, including the
 Azure example's `azure/README.md`. The Azure ARM CLI uses the generated
-`AzureResources` client from `azure/openapi/resources.json`; regenerate it with
-`make -C azure generate` in `../openapi_examples`.
+`AzureResources` client from the official Azure Resource Manager OpenAPI schema
+downloaded into `azure/openapi/specification/` with the `openapi download`
+CLI; refresh it with `make -C azure update-schema` and regenerate the client
+with `make -C azure generate`.
 
 ### Verify and regenerate examples from this repo
 

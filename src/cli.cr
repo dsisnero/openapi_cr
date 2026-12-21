@@ -201,7 +201,18 @@ module OpenApiGenerator
         puts "---                                                    --------"
         results.first(20).each do |api|
           key = api["key"]?.to_s[0..54].ljust(55)
-          versions = api["versions"]?.try(&.as_a?.try(&.map(&.to_s).join(", "))) || ""
+          versions = case raw_versions = api["versions"]?
+                     when JSON::Any
+                       if entries = raw_versions.as_a?
+                         entries.map(&.to_s).join(", ")
+                       elsif entries = raw_versions.as_h?
+                         entries.keys.join(", ")
+                       else
+                         ""
+                       end
+                     else
+                       ""
+                     end
           puts "#{key} #{versions}"
         end
         puts "  ... #{results.size} results total" if results.size > 20
@@ -302,8 +313,7 @@ module OpenApiGenerator
           apis = Array(Hash(String, JSON::Any)).from_json(File.read(cache_path))
           apis.each do |api|
             if api["key"]?.to_s == key
-              preferred = api["preferred"]?.to_s
-              return "https://api.apis.guru/v2/specs/#{key.gsub(":", "/")}/#{preferred}/openapi.json" unless preferred.empty?
+              return preferred_download_url(key, api)
             end
           end
         rescue
@@ -316,12 +326,27 @@ module OpenApiGenerator
       raw = JSON.parse(response.body)
       raw.as_h.each do |k, v|
         if k == key
-          h = v.as_h
-          preferred = h["preferred"]?.to_s
-          return "https://api.apis.guru/v2/specs/#{key.gsub(":", "/")}/#{preferred}/openapi.json" unless preferred.empty?
+          entry = v.as_h
+          entry["key"] = JSON::Any.new(k)
+          return preferred_download_url(key, entry)
         end
       end
       key
+    end
+
+    private def preferred_download_url(key : String, api : Hash(String, JSON::Any)) : String
+      preferred = api["preferred"]?.to_s
+      return key if preferred.empty?
+
+      if versions = api["versions"]?.try(&.as_h?)
+        if version = versions[preferred]?.try(&.as_h?)
+          return version["swaggerUrl"]?.to_s unless version["swaggerUrl"]?.to_s.empty?
+          return version["swaggerYamlUrl"]?.to_s unless version["swaggerYamlUrl"]?.to_s.empty?
+          return version["openapiUrl"]?.to_s unless version["openapiUrl"]?.to_s.empty?
+        end
+      end
+
+      "https://api.apis.guru/v2/specs/#{key.gsub(":", "/")}/#{preferred}/swagger.json"
     end
   end
 
