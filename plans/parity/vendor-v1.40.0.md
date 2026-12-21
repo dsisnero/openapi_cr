@@ -26,7 +26,8 @@ Status: baseline refreshed 2026-12-21. Live handoff:
   `f0de2fe07a4a009d87acd023232fc573d16ff74aa2d4d4015979e3c9bef99575`,
   63 scoped source/test paths).
 - Row status after refresh: 44 `ported`, 39 `partial`, 713 `missing`, 1
-  `intentional_divergence`.
+  `intentional_divergence`. Current v1.40 follow-up status (revision 20): 44
+  `ported`, 52 `partial`, 700 `missing`, 1 `intentional_divergence`.
 - Store: reinitialized as a refresh-enabled, completion-enabled SQLite store
   (project ID `0786228fa2fdfeeaf4df89482eb36d42`, revision 0, 797 rows) from the
   curated v1.40.0 manifest. `porting.json` keeps the curated 84-ID planning
@@ -73,7 +74,8 @@ lists **7 priority-0 changed `ported` methods** (all in
 - `CreateRequestBuilderClass` — child path deprecation propagation ported
 - `AddPropertyForQueryParameter` — singleton `allOf` schema unwrapping ported
 - `CreateModelDeclarations` — nullable `oneOf`/`anyOf` reference squish ported;
-  dynamicRef binding remains pending
+  dynamicRef/2020-12 binding remains pending (next feature; see
+  [`open-work.md`](open-work.md) for upstream test/fixture pointers)
 - `AddRequestBuilderMethodParameters` — multipart structured-mime priority,
   encoding/default property selection, and multipart model retention ported;
   covering specs in `spec/extensions/kiota_builder_v1_40_spec.cr`

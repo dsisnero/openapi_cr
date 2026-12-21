@@ -15,20 +15,27 @@ Detail pages: [open work](parity/open-work.md) · [vendor v1.40.0 refresh](parit
 
 - **Current focus:** Vendor baseline refreshed from Kiota `v1.32.2` to
   `v1.40.0` with the versioned `porting` CLI (`vendor-diff`, refresh manifest,
-  baseline, export, audit, typed reconcile). The first v1.40 builder batch
-  ports primitive/default/deprecation/query-schema/HEAD/nullable-squish fixes,
-  webhook model generation, and multipart default-encoding selection with specs
-  in `spec/extensions/kiota_builder_v1_40_spec.cr` and
-  `spec/extensions/schema_extensions_spec.cr`; dynamicRef binding remains
-  queued. Details: [vendor v1.40.0 refresh](parity/vendor-v1.40.0.md).
+  baseline, export, audit, typed reconcile). Three v1.40 builder batches are
+  committed: primitive/default/deprecation/query-schema/HEAD/nullable-squish
+  fixes, webhook model generation, and multipart default-encoding selection
+  with specs in `spec/extensions/kiota_builder_v1_40_spec.cr` and
+  `spec/extensions/schema_extensions_spec.cr`. Only dynamicRef/2020-12 binding
+  remains in the priority-0 stale queue. Details:
+  [vendor v1.40.0 refresh](parity/vendor-v1.40.0.md).
 - **Next up (ordered):**
-  1. Finish the remaining priority-0 `KiotaBuilder.cs` item in
-     `plans/generated/parity/csharp/refresh-v1.32.2-v1.40.0/stale-completion.json`
-     (`CreateModelDeclarations` dynamicRef/2020-12 binding) and configure
-     completion policies (`missing_policies: 7`).
-  2. Review the 31 changed `missing` declarations and 52 added declarations
-     from the `v1.32.2 -> v1.40.0` diff as the next feature batches.
-  3. Reopen deferred `rpc`/`client` CLI management only if explicitly required.
+  1. Finish `CreateModelDeclarations` dynamicRef/2020-12 binding in
+     `src/openapi_generator/kiota_builder.cr` / `model.cr` using
+     `vendor/kiota/tests/Kiota.Builder.Tests/KiotaBuilderDynamicRefTests.cs`
+     and `tests/Kiota.Builder.IntegrationTests/*binding*.yaml`; add focused
+     specs under `spec/extensions/kiota_builder_v1_40_spec.cr` and update the
+     `CreateModelDeclarations` ledger row.
+  2. Configure completion/verification policies (`missing_policies: 7`), issue
+     receipts for the 7 stale `ported` methods, rerun the stale/audit/update
+     gates, and export `plans/inventory/csharp_baseline.json`.
+  3. Port the remaining changed/added declarations in feature-sized batches;
+     candidate order and exact artifacts are in
+     [`plans/parity/open-work.md`](parity/open-work.md).
+  4. Reopen deferred `rpc`/`client` CLI management only if explicitly required.
 - **Area status:**
   - OpenAPI model, CodeDOM, URL tree, Crystal generator/runtime — complete per
     the feature history in [completed history](parity/completed.md).
@@ -42,16 +49,17 @@ Detail pages: [open work](parity/open-work.md) · [vendor v1.40.0 refresh](parit
     types and passing the compile gate; see
     [legacy Graph migration](parity/legacy-msgraph.md).
   - Inventory reconciliation and `porting-parity` adoption — complete; vendor
-    baseline refreshed to Kiota `v1.40.0`: 797 rows (44 `ported`, 39 `partial`,
-    713 `missing`, 1 `intentional_divergence`), 38 changed (7 `ported` stale,
-    31 `missing`), 52 added, 0 moved/retired; v1.40 builder fixes, webhook
-    models, and multipart defaults landed with specs; details in
+    baseline refreshed to Kiota `v1.40.0`: 797 rows at revision 20 (44
+    `ported`, 52 `partial`, 700 `missing`, 1 `intentional_divergence`), 38
+    changed (7 `ported` stale, 31 `missing`), 52 added, 0 moved/retired; v1.40
+    builder fixes, webhook models, and multipart defaults landed with specs;
+    only dynamicRef binding remains from the stale implementation queue; details in
     [vendor v1.40.0 refresh](parity/vendor-v1.40.0.md) and
     [migration record](parity/migration.md).
   - Kiota CLI compatibility — supported generate options complete; `rpc` and
     `client` management are intentionally deferred/out of scope, recorded in
     [deferred CLI](parity/deferred-cli.md).
-- **Last commit:** `d96549c0` — `port: select multipart bodies with structured mime defaults`.
+- **Last feature commit:** `bd7fb45d` — `port: select multipart bodies with structured mime defaults`.
 - **Gates (last verified 2026-12-21):** `make lint` passes; `make test` passes
   (829 examples, 0 failures); `make build`, `PROJECT=azure make example-projects`,
   and `PROJECT=local make example-projects` pass (the earlier full
@@ -81,10 +89,13 @@ Detail pages: [open work](parity/open-work.md) · [vendor v1.40.0 refresh](parit
 
 ## Open work
 
-Vendor `v1.40.0` refresh follow-up is active: 7 priority-0 stale `ported`
-methods, 31 changed `missing` declarations, and 52 added declarations; see
-[`plans/parity/open-work.md`](parity/open-work.md). The closed Feature 6
-deferral remains in [`plans/parity/deferred-cli.md`](parity/deferred-cli.md).
+Vendor `v1.40.0` refresh follow-up is active: 6 of 7 priority-0 stale
+`ported` methods are implemented and covered (only dynamicRef binding remains),
+completion policies are unconfigured (`missing_policies: 7`), and 31 changed
+`missing` plus 52 added declarations await review; the ordered queue and
+resume commands are in [`plans/parity/open-work.md`](parity/open-work.md). The
+closed Feature 6 deferral remains in
+[`plans/parity/deferred-cli.md`](parity/deferred-cli.md).
 
 ## Completed work and history
 
